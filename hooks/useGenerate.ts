@@ -1,0 +1,209 @@
+'use client'
+import { useRef } from 'react'
+import { useStore } from '@/store'
+import { uid, autoTitle } from '@/lib/utils'
+import type { Message } from '@/types'
+
+export function useGenerate() {
+  const ctrlRef = useRef<AbortController | null>(null)
+
+  async function generate(chatId: string) {
+    const store = useStore.getState()
+    if (ctrlRef.current || !store.online) return
+
+    const ctrl = new AbortController()
+    ctrlRef.current = ctrl
+    store.setGenerating(true)
+
+    const chat = store.chats.find(c => c.id === chatId)
+    if (!chat) {
+      ctrlRef.current = null
+      store.setGenerating(false)
+      return
+    }
+
+    const { settings, selectedModel } = store
+
+    // Build Ollama message history
+    const history: Message[] = chat.messages
+      .filter(m => m.content && ['user', 'assistant'].includes(m.role))
+      .map(m => {
+        const msg: Message = { role: m.role, content: m.content }
+        if (m.images?.length) {
+          msg.images = m.images.map(src => src.startsWith('data:') ? src.split(',')[1] : src)
+        }
+        return msg
+      })
+
+    if (settings.system.trim()) {
+      history.unshift({ role: 'system', content: settings.system.trim() })
+    }
+
+    if (!history.some(m => m.role === 'user')) {
+      ctrlRef.current = null
+      store.setGenerating(false)
+      return
+    }
+
+    // Add empty assistant placeholder
+    store.pushMessage(chatId, { role: 'assistant', content: '' })
+
+    let content = ''
+    let done = false
+
+    try {
+      const r = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: selectedModel,
+          messages: history,
+          stream: true,
+          options: {
+            num_ctx: settings.ctx,
+            num_predict: settings.predict,
+            temperature: settings.temp,
+          },
+        }),
+        signal: ctrl.signal,
+      })
+
+      if (!r.ok) {
+        const j = await r.json().catch(() => ({}))
+        throw new Error(j.error || 'Request failed')
+      }
+      if (!r.body) throw new Error('Streaming not supported')
+
+      const reader  = r.body.getReader()
+      const decoder = new TextDecoder()
+      let buffer = ''
+
+      while (true) {
+        const { value, done: ended } = await reader.read()
+        if (ended) break
+        buffer += decoder.decode(value, { stream: true })
+        let pos: number
+        while ((pos = buffer.indexOf('\n')) >= 0) {
+          const line = buffer.slice(0, pos).trim()
+          buffer = buffer.slice(pos + 1)
+          if (!line) continue
+          let item: Record<string, any>
+          try {
+            item = JSON.parse(line)
+          } catch {
+            continue
+          }
+          if (item.error) throw new Error(String(item.error))
+          content += item.message?.content || ''
+          done = done || item.done === true
+
+          // Live update
+          useStore.getState().updateLastAssistant(chatId, { content })
+
+          // Perf on final chunk
+          if (item.done && item.eval_count && item.eval_duration) {
+            const tps = item.eval_count / (item.eval_duration / 1e9)
+            const perfData = {
+              tps,
+              evalCount: item.eval_count,
+              promptTokens: item.prompt_eval_count || 0,
+              totalMs: Math.round((item.total_duration || 0) / 1e6),
+            }
+            useStore.getState().updateLastAssistant(chatId, { content, perf: perfData })
+            if (settings.showPerf) window.dispatchEvent(new CustomEvent('qq-perf', { detail: perfData }))
+          }
+        }
+      }
+
+      // Flush any remaining content in buffer (handles streams without trailing newline)
+      if (buffer.trim()) {
+        const line = buffer.trim()
+        try {
+          const item = JSON.parse(line)
+          if (item.error) throw new Error(String(item.error))
+          content += item.message?.content || ''
+          done = done || item.done === true
+          useStore.getState().updateLastAssistant(chatId, { content })
+          if (item.done && item.eval_count && item.eval_duration) {
+            const tps = item.eval_count / (item.eval_duration / 1e9)
+            const perfData = {
+              tps,
+              evalCount: item.eval_count,
+              promptTokens: item.prompt_eval_count || 0,
+              totalMs: Math.round((item.total_duration || 0) / 1e6),
+            }
+            useStore.getState().updateLastAssistant(chatId, { content, perf: perfData })
+            if (settings.showPerf) window.dispatchEvent(new CustomEvent('qq-perf', { detail: perfData }))
+          }
+        } catch { /* ignore malformed trailing line */ }
+      }
+
+      // Don't throw if done is false - just log warning (some streams may not send done:true)
+      if (!done) {
+        console.warn('Stream ended without done:true flag')
+        // Still update content so user sees the response
+        useStore.getState().updateLastAssistant(chatId, { content })
+      }
+    } catch (e) {
+      const err = e as Error
+      const st = useStore.getState()
+      if (err.name === 'AbortError') {
+        st.updateLastAssistant(chatId, { content, stopped: true })
+      } else {
+        const note = `⚠️ ${err.message || 'Something went wrong.'}`
+        st.updateLastAssistant(chatId, {
+          content: content ? `${content}\n\n${note}` : note,
+          stopped: true,
+        })
+      }
+    } finally {
+      ctrlRef.current = null
+      useStore.getState().setGenerating(false)
+      useStore.getState().persist()
+      window.dispatchEvent(new CustomEvent('qq-perf', { detail: null }))
+    }
+  }
+
+  async function send(text: string, images: string[]) {
+    const store = useStore.getState()
+    if (!store.online || ctrlRef.current) return
+    const { chats, activeId, settings } = store
+
+    let chatId = activeId
+    if (!chatId || !chats.find(c => c.id === chatId)) {
+      const newChat = {
+        id: uid(),
+        title: settings.autoTitle ? autoTitle(text) : 'New chat',
+        messages: [],
+        pinned: false,
+        createdAt: Date.now(),
+      }
+      store.addChat(newChat)
+      store.setActiveId(newChat.id)
+      chatId = newChat.id
+    }
+
+    const userMsg: Message = { role: 'user', content: text }
+    if (images.length) userMsg.images = images
+    store.pushMessage(chatId, userMsg)
+
+    await generate(chatId)
+  }
+
+  function stop() {
+    ctrlRef.current?.abort()
+    fetch('/api/stop', { method: 'POST' }).catch(() => {})
+  }
+
+  async function regenerate() {
+    const store = useStore.getState()
+    const chat = store.chats.find(c => c.id === store.activeId)
+    if (!chat || ctrlRef.current || !store.online) return
+    const last = chat.messages[chat.messages.length - 1]
+    if (!last || last.role !== 'assistant') return
+    store.popLastMessage(chat.id)
+    await generate(chat.id)
+  }
+
+  return { send, stop, regenerate }
+}
