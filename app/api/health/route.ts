@@ -9,25 +9,27 @@ export async function GET() {
   }
 
   // Check Ollama connection
+  let ollamaStatus = 'unreachable' as string
   try {
-    const ollamaRes = await fetch('http://127.0.0.1:11434/api/tags', {
-      timeout: 3000,
-    })
-    health.ollama = ollamaRes.ok ? 'connected' : 'unreachable'
-    health.ollamaStatus = ollamaRes.status
+    const res = await fetch('http://127.0.0.1:11434/api/tags')
+    ollamaStatus = res.ok ? 'connected' : 'unreachable'
+    ;(health as any).ollama = ollamaStatus
+    ;(health as any).ollamaStatus = res.status
   } catch {
-    health.ollama = 'unreachable'
-    health.ollamaError = 'Timeout or connection refused'
+    ;(health as any).ollama = 'unreachable'
+    ;(health as any).ollamaError = 'Timeout or connection refused'
   }
+
+  ;(health as any).ollama = ollamaStatus
 
   // Check for critical errors
   const errors: string[] = []
-  if ((health.ollama as string) === 'unreachable') {
+  if (ollamaStatus === 'unreachable') {
     errors.push('Ollama is not running. Start Ollama from the Windows Start menu.')
   }
 
-  health.errors = errors
-  health.errorCount = errors.length
+  ;(health as any).errors = errors
+  ;(health as any).errorCount = errors.length
 
   const statusCode = errors.length > 0 ? 503 : 200
   return NextResponse.json(health, { status: statusCode })

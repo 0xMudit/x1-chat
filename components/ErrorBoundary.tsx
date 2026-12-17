@@ -2,7 +2,10 @@
 
 import { ReactNode, useState, useEffect } from 'react'
 
-type ErrorBoundaryState = hasError: boolean; fallbackError?: string
+interface ErrorBoundaryState {
+  hasError: boolean
+  fallbackError?: string | null
+}
 
 interface ErrorBoundaryProps {
   children: ReactNode
@@ -11,18 +14,16 @@ interface ErrorBoundaryProps {
 }
 
 export function ErrorBoundary({ children, fallback, onError }: ErrorBoundaryProps) {
-  const [hasError, setHasError] = useState(false)
-  const [fallbackError, setFallbackError] = useState<string | undefined>(undefined)
+  const [state, setState] = useState<ErrorBoundaryState>({ hasError: false })
 
   useEffect(() => {
-    if (hasError && onError) {
-      onError(new Error(fallbackError || 'Unknown error'), 'componentDidCatch')
+    if (state.hasError && onError) {
+      onError(new Error(state.fallbackError || 'Unknown error'), 'componentDidCatch')
     }
-  }, [hasError, onError, fallbackError])
+  }, [state.hasError, onError, state.fallbackError])
 
-  let childNode: ReactNode = children
-  if (hasError) {
-    childNode = fallback || (
+  if (state.hasError) {
+    return fallback || (
       <div style={{
         padding: '20px',
         background: 'var(--danger-lo)',
@@ -33,7 +34,7 @@ export function ErrorBoundary({ children, fallback, onError }: ErrorBoundaryProp
       }}>
         <p>Something went wrong. The UI has recovered.</p>
         <button
-          onClick={() => setHasError(false)}
+          onClick={() => setState({ hasError: false }) }
           style={{
             marginTop: '10px',
             padding: '8px 16px',
@@ -50,5 +51,5 @@ export function ErrorBoundary({ children, fallback, onError }: ErrorBoundaryProp
     )
   }
 
-  return <childNode as={children.type} />
+  return children
 }
