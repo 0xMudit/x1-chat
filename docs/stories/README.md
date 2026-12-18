@@ -19,6 +19,9 @@ To claim a story, open a GitHub issue or comment on the existing issue. Then fol
 | [09](09-local-first-sync.md) | Local-first sync and fast load | Medium | — | Open |
 | [10](10-security-hardening.md) | Security hardening | Medium | 01 | Open |
 | [11](11-tests-and-ci.md) | Tests and CI | Medium | — | Open |
+| [12](12-local-sqlite-storage.md) | Local SQLite storage for desktop | Medium | — | Open |
+| [13](13-new-chat-sequence.md) | Create a chat before its messages | Medium | — | Open |
+| [14](14-desktop-launcher.md) | One-command desktop launcher | Small | 12 | Open |
 
 Size is a rough guide: Small is a few hours, Medium is a few days, Large is a week or more.
 
@@ -34,4 +37,15 @@ When you finish a story, tick its acceptance criteria and change its row to **Do
 
 If you are new to the codebase, start with **11 (Tests and CI)**, then **02 (Batched saves)**, **08 (Auto title)**, or **09 (Local-first sync)**.
 
-**01 (User accounts)** is the most important story. The database is shared by all visitors right now. Do it before you deploy the app for other people.
+## Desktop beta gaps
+
+The desktop beta (X1 Chat on a user's own PC) needs these stories first:
+
+1. **12 (Local SQLite storage)** replaces the shared cloud database for desktop use.
+2. **13 (Create a chat before its messages)** fixes data loss on the first exchange of a new chat.
+3. **02 (Batched saves)** stops one database write per streamed token.
+4. **14 (Desktop launcher)** gives a one-command start.
+5. **10 (Security hardening)** input validation, image limits, and safe Markdown.
+6. **11 (Tests and CI)** protects the beta from regressions.
+
+**01 (User accounts)** matters only for a shared cloud deployment. On a desktop install, story 12 gives each user their own local database.
