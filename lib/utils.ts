@@ -22,6 +22,13 @@ export function formatTokenCount(n: number): string {
   return n > 999 ? (n / 1000).toFixed(1) + 'k tok' : n + ' tok'
 }
 
+export function shortModelName(name: string): string {
+  if (!name) return ''
+  const clean = name.replace(/^hf\.co\//i, '')
+  const parts = clean.split('/')
+  return parts[parts.length - 1] || name
+}
+
 export function downloadText(text: string, filename: string, mime: string) {
   const url = URL.createObjectURL(new Blob([text], { type: mime }))
   const a = document.createElement('a')

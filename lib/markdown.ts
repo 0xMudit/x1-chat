@@ -47,6 +47,31 @@ function cleanNode(node: Node) {
   }
 }
 
+function enhanceCodeBlocks(root: HTMLElement) {
+  for (const pre of Array.from(root.querySelectorAll('pre'))) {
+    if (pre.parentElement?.classList.contains('code-block-wrap')) continue
+    const wrap = document.createElement('div')
+    wrap.className = 'code-block-wrap'
+    pre.parentNode?.insertBefore(wrap, pre)
+    wrap.appendChild(pre)
+    const btn = document.createElement('button')
+    btn.type = 'button'
+    btn.className = 'code-copy-btn'
+    btn.textContent = 'Copy'
+    btn.setAttribute('aria-label', 'Copy code')
+    btn.addEventListener('click', () => {
+      const code = pre.querySelector('code')?.textContent ?? pre.textContent ?? ''
+      const pending = navigator.clipboard?.writeText(code)
+      if (!pending) return
+      pending.then(() => {
+        btn.textContent = 'Copied'
+        window.setTimeout(() => { btn.textContent = 'Copy' }, 1500)
+      }).catch(() => {})
+    })
+    wrap.appendChild(btn)
+  }
+}
+
 export function renderMarkdown(target: HTMLElement, text: string) {
   const html = marked.parse(text, { renderer }) as string
   // Parse into an inert document, clean it there, then move the safe nodes
@@ -55,6 +80,7 @@ export function renderMarkdown(target: HTMLElement, text: string) {
   cleanNode(doc.body)
   const nodes = Array.from(doc.body.childNodes).map(n => document.importNode(n, true))
   target.replaceChildren(...nodes)
+  enhanceCodeBlocks(target)
   // Render LaTeX math ($...$, $$...$$, \(...\), \[...\]) in the cleaned DOM.
   try {
     renderMathInElement(target, {

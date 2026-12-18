@@ -1,9 +1,9 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { Activity, Braces, Download, FileText, Info, Keyboard, Menu } from 'lucide-react'
+import { Activity, Braces, Cpu, Download, FileText, Info, Keyboard, Menu } from 'lucide-react'
 import { useStore } from '@/store'
 import type { OllamaModel } from '@/types'
-import { cn } from '@/lib/utils'
+import { cn, shortModelName } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
@@ -112,16 +112,24 @@ export function Header({
           disabled={generating || models.length === 0}
         >
           <SelectTrigger
-            className="h-auto w-auto max-w-full gap-1.5 rounded-[10px] border-0 bg-transparent px-2.5 py-1 shadow-none hover:bg-accent/70 focus:ring-0 data-[state=open]:bg-accent/70"
+            className="h-auto w-auto max-w-full gap-2 rounded-xl border-0 bg-transparent px-2 py-1.5 shadow-none hover:bg-accent/70 focus:ring-0 data-[state=open]:bg-accent/70"
             aria-label="Active model"
           >
-            <div className="flex min-w-0 flex-col items-start gap-0.5 text-left">
-              <span className="text-[9px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                Active model
+            <div className="flex min-w-0 items-center gap-2.5 text-left">
+              <span className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-primary/10 text-primary ring-1 ring-primary/15 sm:flex">
+                <Cpu className="h-4 w-4" />
               </span>
-              <span className="max-w-[46vw] truncate text-[13px] font-medium text-foreground sm:max-w-[340px]">
-                {selectedModel || 'Loading…'}
-              </span>
+              <div className="flex min-w-0 flex-col items-start">
+                <span className="text-[9px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                  Active model
+                </span>
+                <span
+                  className="max-w-[46vw] truncate text-[13px] font-medium text-foreground sm:max-w-[320px]"
+                  title={selectedModel}
+                >
+                  {selectedModel ? shortModelName(selectedModel) : 'Loading…'}
+                </span>
+              </div>
             </div>
           </SelectTrigger>
           <SelectContent position="popper" align="start" className="max-w-[min(440px,90vw)]">
@@ -145,14 +153,22 @@ export function Header({
       {/* Connection status */}
       <Badge
         variant="outline"
-        className="hidden h-8 gap-1.5 rounded-full border-border/70 bg-card/60 px-3 text-[11px] font-medium text-muted-foreground sm:inline-flex"
+        className={cn(
+          'hidden h-8 gap-1.5 rounded-full bg-card/60 px-3 text-[11px] font-medium sm:inline-flex',
+          online ? 'border-border/70 text-muted-foreground' : 'border-destructive/30 text-destructive'
+        )}
       >
-        <span
-          className={cn(
-            'h-1.5 w-1.5 shrink-0 rounded-full',
-            online ? 'bg-success' : 'bg-destructive'
+        <span className="relative flex h-1.5 w-1.5 shrink-0">
+          {online && (
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-50" />
           )}
-        />
+          <span
+            className={cn(
+              'relative inline-flex h-1.5 w-1.5 rounded-full',
+              online ? 'bg-success' : 'bg-destructive'
+            )}
+          />
+        </span>
         {status}
         {!online && (
           <button

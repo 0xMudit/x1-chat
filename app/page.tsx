@@ -130,7 +130,11 @@ export default function Home() {
         />
 
         {/* Main panel */}
-        <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <main className="relative isolate flex min-w-0 flex-1 flex-col overflow-hidden">
+          <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+            <div className="absolute -top-32 left-1/2 h-[420px] w-[720px] -translate-x-1/2 rounded-full bg-primary/[0.07] blur-[120px]" />
+            <div className="absolute bottom-0 right-0 h-[300px] w-[460px] rounded-full bg-sky-400/[0.05] blur-[120px]" />
+          </div>
           <Header
             onMenuToggle={() => setSidebarOpen(v => !v)}
             onShortcuts={() => setShowShortcuts(true)}

@@ -27,7 +27,7 @@ interface Props {
 
 export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
   const {
-    chats, activeId, generating, theme,
+    chats, activeId, generating, theme, online,
     setActiveId, updateChat, deleteChat, toggleTheme,
   } = useStore()
 
@@ -98,6 +98,9 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
             : 'text-muted-foreground hover:bg-sidebar-accent/60 hover:text-foreground'
         )}
       >
+        {isActive && (
+          <span className="absolute left-0.5 top-1/2 h-4 w-[2.5px] -translate-y-1/2 rounded-full bg-primary" />
+        )}
         <button
           disabled={generating}
           onClick={() => { setActiveId(c.id); onClose() }}
@@ -118,7 +121,7 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
             <Button
               variant="ghost"
               size="icon-sm"
-              className="h-7 w-7 shrink-0 rounded-lg text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100"
+              className="h-7 w-7 shrink-0 rounded-lg text-muted-foreground opacity-100 transition-opacity focus-visible:opacity-100 data-[state=open]:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
               aria-label="Chat options"
             >
               <MoreHorizontal className="h-4 w-4" />
@@ -149,13 +152,7 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
 
   function ChatList({ list }: { list: Chat[] }) {
     const filtered = filter(list)
-    if (!filtered.length) {
-      return (
-        <p className="px-2.5 py-2 text-xs text-muted-foreground">
-          {q ? 'No matches' : 'No chats yet'}
-        </p>
-      )
-    }
+    if (!filtered.length) return null
     return (
       <div className="space-y-0.5">
         {filtered.map(c => <ChatRow key={c.id} c={c} />)}
@@ -213,20 +210,41 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
 
         {/* Chat lists */}
         <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 pb-2">
-          {pinned.length > 0 && (
+          {chats.length === 0 ? (
+            <div className="mx-1 mt-4 flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border/70 px-4 py-7 text-center">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-secondary/70 text-muted-foreground">
+                <MessageSquare className="h-4 w-4" />
+              </span>
+              <div className="text-xs font-medium text-foreground">No conversations yet</div>
+              <p className="text-[11px] leading-relaxed text-muted-foreground">
+                Start a chat and it will appear here.
+              </p>
+            </div>
+          ) : (
             <>
-              <div className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                Pinned
-              </div>
-              <div className="max-h-[148px] shrink-0 overflow-y-auto">
-                <ChatList list={pinned} />
-              </div>
+              {pinned.length > 0 && (
+                <>
+                  <div className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                    Pinned
+                  </div>
+                  <ChatList list={pinned} />
+                </>
+              )}
+              {unpinned.length > 0 && (
+                <>
+                  <div className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                    Recent
+                  </div>
+                  <ChatList list={unpinned} />
+                </>
+              )}
+              {q && filter(chats).length === 0 && (
+                <p className="px-2.5 py-2 text-xs text-muted-foreground">
+                  No chats match “{search.trim()}”
+                </p>
+              )}
             </>
           )}
-          <div className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-            Recent
-          </div>
-          <ChatList list={unpinned} />
         </nav>
 
         {/* Bottom actions */}
@@ -261,9 +279,16 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
               {theme === 'dark' ? 'Light appearance' : 'Dark appearance'}
             </Button>
           </div>
-          <div className="mt-2 flex items-center gap-2 rounded-full border border-border/60 bg-secondary/40 px-3 py-1.5 text-[10.5px] font-medium text-muted-foreground">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-success" />
-            Local only · No cloud
+          <div
+            className={cn(
+              'mt-2 flex items-center gap-2 rounded-full border px-3 py-1.5 text-[10.5px] font-medium',
+              online
+                ? 'border-border/60 bg-secondary/40 text-muted-foreground'
+                : 'border-destructive/25 bg-destructive/10 text-destructive'
+            )}
+          >
+            <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', online ? 'bg-success' : 'bg-destructive')} />
+            {online ? 'Local only · No cloud' : 'Offline · Ollama not connected'}
           </div>
         </div>
       </aside>

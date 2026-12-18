@@ -1,8 +1,8 @@
 'use client'
 import { useRef, useState, useEffect } from 'react'
-import { AlertTriangle, ArrowUp, ImagePlus, Square, X } from 'lucide-react'
+import { AlertTriangle, ArrowUp, ImagePlus, Lock, Square, X } from 'lucide-react'
 import { useStore } from '@/store'
-import { estimateTokens, formatTokenCount } from '@/lib/utils'
+import { cn, estimateTokens, formatTokenCount } from '@/lib/utils'
 import { MAX_IMAGES } from '@/lib/validate'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -19,23 +19,39 @@ interface Props {
 }
 
 export function Composer({ onSubmit, onStop }: Props) {
-  const { generating, online, chats, activeId } = useStore()
+  const { generating, online, chats, activeId, settings } = useStore()
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [attachments, setAttachments] = useState<{ dataUrl: string; name: string }[]>([])
   const [attachError, setAttachError] = useState('')
-  const [tokenCount, setTokenCount] = useState('0 tok')
+  const [tokenCount, setTokenCount] = useState(0)
+  const [hasText, setHasText] = useState(false)
+
+  function measure(text: string) {
+    const chat = chats.find(c => c.id === activeId)
+    let total = estimateTokens(text)
+    if (chat) chat.messages.forEach(m => { total += estimateTokens(m.content || '') })
+    setTokenCount(total)
+  }
 
   useEffect(() => {
-    // Update token count
     const ta = textareaRef.current
-    if (!ta) return
+    const text = ta ? ta.value : ''
+    setHasText(text.trim().length > 0)
     const chat = chats.find(c => c.id === activeId)
-    let total = estimateTokens(ta.value)
+    let total = estimateTokens(text)
     if (chat) chat.messages.forEach(m => { total += estimateTokens(m.content || '') })
-    setTokenCount(formatTokenCount(total))
-  })
+    setTokenCount(total)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chats, activeId])
+
+  function handleInput(e: React.FormEvent<HTMLTextAreaElement>) {
+    resize()
+    const text = e.currentTarget.value
+    setHasText(text.trim().length > 0)
+    measure(text)
+  }
 
   function resize() {
     const ta = textareaRef.current
@@ -86,10 +102,15 @@ export function Composer({ onSubmit, onStop }: Props) {
     onSubmit(text, images)
     ta.value = ''
     resize()
+    setHasText(false)
+    measure('')
     setAttachments([])
     setAttachError('')
     if (fileInputRef.current) fileInputRef.current.value = ''
   }
+
+  const ctx = settings.ctx > 0 ? settings.ctx : 4096
+  const usagePct = Math.min(100, Math.round((tokenCount / ctx) * 100))
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -131,7 +152,7 @@ export function Composer({ onSubmit, onStop }: Props) {
 
       <form id="chatForm" onSubmit={handleSubmit} className="mx-auto max-w-[800px]">
         <div
-          className="flex items-end gap-1 rounded-[22px] border border-border/80 bg-card/80 p-2 pl-2 shadow-lg shadow-black/20 backdrop-blur-2xl transition-all focus-within:border-ring/60 focus-within:ring-4 focus-within:ring-ring/15"
+          className="flex items-end gap-1 rounded-[24px] border border-border/70 bg-card/80 p-2 pl-2 shadow-xl shadow-black/20 backdrop-blur-2xl transition-all duration-200 focus-within:border-primary/50 focus-within:bg-card focus-within:ring-4 focus-within:ring-primary/10"
           onDragOver={e => { e.preventDefault() }}
           onDrop={e => { e.preventDefault(); addImages(e.dataTransfer.files) }}
         >
@@ -162,7 +183,7 @@ export function Composer({ onSubmit, onStop }: Props) {
             ref={textareaRef}
             rows={1}
             placeholder="Message X1 Chat…"
-            onInput={resize}
+            onInput={handleInput}
             onKeyDown={handleKeyDown}
             className="max-h-[200px] min-h-[40px] flex-1 resize-none rounded-none border-0 bg-transparent px-1.5 py-2 text-[14.5px] leading-relaxed shadow-none focus-visible:border-transparent focus-visible:ring-0"
           />
@@ -189,8 +210,8 @@ export function Composer({ onSubmit, onStop }: Props) {
                 <Button
                   type="submit"
                   size="icon"
-                  disabled={!online}
-                  className="h-9 w-9 shrink-0 rounded-full shadow-lg shadow-primary/25"
+                  disabled={!online || !hasText}
+                  className="h-9 w-9 shrink-0 rounded-full shadow-lg shadow-primary/25 disabled:bg-secondary disabled:text-muted-foreground disabled:opacity-100 disabled:shadow-none"
                   aria-label="Send message"
                 >
                   <ArrowUp className="h-4 w-4" />
@@ -210,14 +231,36 @@ export function Composer({ onSubmit, onStop }: Props) {
             <Kbd>Ctrl+/</Kbd> shortcuts
           </span>
           <div className="ml-auto flex items-center gap-2">
-            <Badge variant="outline" className="h-6 px-2.5 font-mono text-[10.5px] tabular-nums">
-              {tokenCount}
-            </Badge>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Badge
+                  variant="outline"
+                  className={cn(
+                    'h-6 gap-1.5 px-2.5 font-mono text-[10.5px] tabular-nums',
+                    usagePct >= 90 && 'border-destructive/40 text-destructive',
+                    usagePct >= 75 && usagePct < 90 && 'border-amber-500/40 text-amber-500'
+                  )}
+                >
+                  <span
+                    className={cn(
+                      'h-1.5 w-1.5 rounded-full',
+                      usagePct >= 90 ? 'bg-destructive' : usagePct >= 75 ? 'bg-amber-500' : 'bg-success/80'
+                    )}
+                  />
+                  {formatTokenCount(tokenCount)}
+                  <span className="text-muted-foreground/70">/ {formatTokenCount(ctx).replace(' tok', '')}</span>
+                </Badge>
+              </TooltipTrigger>
+              <TooltipContent>
+                Estimated chat and prompt tokens · {usagePct}% of the {ctx.toLocaleString()} token context
+              </TooltipContent>
+            </Tooltip>
           </div>
         </div>
       </form>
 
-      <p className="mt-2.5 text-center text-[10.5px] tracking-[0.01em] text-muted-foreground/80">
+      <p className="mt-2.5 flex items-center justify-center gap-1.5 text-center text-[10.5px] tracking-[0.01em] text-muted-foreground/80">
+        <Lock className="h-3 w-3 opacity-70" />
         Runs entirely on your device via Ollama · Responses may be inaccurate
       </p>
     </div>
