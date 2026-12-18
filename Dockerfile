@@ -31,6 +31,8 @@ RUN groupadd --system --gid 1001 nodejs \
 COPY --from=builder /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+# Next tracing copies only the JS of better-sqlite3; add the native prebuilds
+COPY --from=builder --chown=nextjs:nodejs /app/node_modules/better-sqlite3 ./node_modules/better-sqlite3
 RUN mkdir -p /app/data && chown -R nextjs:nodejs /app/data
 
 VOLUME ["/app/data"]

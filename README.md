@@ -40,19 +40,27 @@ A private, local AI chat app. It talks to [Ollama](https://ollama.com) on your m
    npm install
    ```
 
-3. Start the app:
+3. Start the desktop app:
 
    ```bash
    npm run desktop
    ```
 
-   On the first run this builds the app, starts the server at http://localhost:3000, and opens your browser. Keep the window open and press Ctrl+C to stop. Set `PORT=3001` if 3000 is busy.
+   On the first run this builds the app and opens X1 Chat in its own desktop window. The local server runs inside the app and stops when you close the window.
 
-The database file (`data/x1chat.db`) and its tables are created on the first request. The `data/` folder is gitignored.
+Chats are saved in `data/x1chat.db` in development, and in the app-data folder (`<userData>/data/x1chat.db`) in a packaged build. `X1_DB_PATH` overrides the path.
 
-For development with hot reload, use `npm run dev` instead.
+To open X1 Chat in a browser instead (dev mode with hot reload), use `npm run dev`.
 
 If Ollama is not running, the app shows "Not connected". Start Ollama and pull a model first.
+
+### Build a desktop installer
+
+```bash
+npm run dist
+```
+
+This uses electron-builder to write an installer to `dist-electron/` (NSIS on Windows, DMG on macOS, AppImage on Linux). Build on the target OS.
 
 ## Environment variables
 
@@ -116,8 +124,10 @@ lib/
   ollama.ts            Ollama URL from OLLAMA_URL
   markdown.ts          Markdown renderer with HTML allowlist
   utils.ts             Small helpers
-store/index.ts         Zustand store (chats, settings, theme)
+  store/index.ts         Zustand store (chats, settings, theme)
 types/index.ts         Shared TypeScript types
+desktop/main.cjs       Electron main process (window + local server)
+scripts/desktop.mjs    Build if needed, then launch Electron
 docs/stories/          Feature stories and roadmap
 public/                Icons and web manifest
 ```
