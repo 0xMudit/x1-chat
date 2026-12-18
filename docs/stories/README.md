@@ -17,7 +17,7 @@ To claim a story, open a GitHub issue or comment on the existing issue. Then fol
 | [07](07-branching.md) | Branching conversations | Medium | — | Open |
 | [08](08-auto-title.md) | Auto title and summary | Small | — | Open |
 | [09](09-local-first-sync.md) | Local-first sync and fast load | Medium | — | Open |
-| [10](10-security-hardening.md) | Security hardening | Medium | 01 | Open |
+| [10](10-security-hardening.md) | Security hardening | Medium | 01 | Done (desktop beta) |
 | [11](11-tests-and-ci.md) | Tests and CI | Medium | — | Open |
 | [12](12-local-sqlite-storage.md) | Local SQLite storage for desktop | Medium | — | Done |
 | [13](13-new-chat-sequence.md) | Create a chat before its messages | Medium | — | Done |

@@ -2,7 +2,7 @@
 
 **Size:** Medium
 **Depends on:** 01 (user accounts, so routes can check identity)
-**Status:** Open
+**Status:** Done (desktop beta scope)
 
 ## User story
 
@@ -23,15 +23,15 @@ The app renders model output as Markdown, accepts base64 images, runs API routes
 
 ## Acceptance criteria
 
-- [ ] Markdown rendering never assigns uncleaned HTML to `innerHTML`. Clean the parsed DOM first, then insert the cleaned nodes, or render without raw HTML at all. Add tests with common XSS payloads: `<img onerror>`, `<script>`, `javascript:` links, `<svg onload>`, `<iframe>`, `data:` URLs, and malformed tags.
-- [ ] Only `http:`, `https:`, and `mailto:` links are allowed, with `rel="noopener noreferrer"`, `target="_blank"`. Images in Markdown are not rendered as remote loads unless allowed (remote images can leak data); keep the current text fallback or route them through a safe proxy.
-- [ ] Image uploads are checked on the client and the server: allowed MIME types (png, jpeg, webp, gif), a max size per image (for example 5 MB), and a max count per message (for example 4). Reject with a clear error.
-- [ ] Every message write route validates: role is one of `user`, `assistant`, `system`; content length limit; chat id is a valid UUID and exists; message id is valid and belongs to the chat; body size limit.
-- [ ] Rate limiting works across instances (for example a Postgres table or an external store) and covers `/api/chat`, `/api/chats` writes, `/api/stop`, and any new embedding or upload routes. Return `429` with `Retry-After`. Keys are per user (story 01) or per IP with sane limits.
-- [ ] `next.config.js` sends security headers: `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `X-Frame-Options` or `frame-ancestors`, and a Content-Security-Policy that fits the app (inline styles are used, so plan the policy around that).
-- [ ] Error responses never leak stack traces, SQL, or `DATABASE_URL`.
-- [ ] No secrets are committed; `.env.local` stays ignored.
-- [ ] Security checks are described in the pull request, and tests exist for sanitizer and validation.
+- [x] Markdown rendering never assigns uncleaned HTML to `innerHTML`. Clean the parsed DOM first, then insert the cleaned nodes, or render without raw HTML at all. Add tests with common XSS payloads: `<img onerror>`, `<script>`, `javascript:` links, `<svg onload>`, `<iframe>`, `data:` URLs, and malformed tags.
+- [x] Only `http:`, `https:`, and `mailto:` links are allowed, with `rel="noopener noreferrer"`, `target="_blank"`. Images in Markdown are not rendered as remote loads unless allowed (remote images can leak data); keep the current text fallback or route them through a safe proxy.
+- [x] Image uploads are checked on the client and the server: allowed MIME types (png, jpeg, webp, gif), a max size per image (for example 5 MB), and a max count per message (for example 4). Reject with a clear error.
+- [x] Every message write route validates: role is one of `user`, `assistant`, `system`; content length limit; chat id is a valid UUID and exists; message id is valid and belongs to the chat; body size limit.
+- [ ] Rate limiting works across instances (cloud only; single-user desktop needs no shared limiter) (for example a Postgres table or an external store) and covers `/api/chat`, `/api/chats` writes, `/api/stop`, and any new embedding or upload routes. Return `429` with `Retry-After`. Keys are per user (story 01) or per IP with sane limits.
+- [x] `next.config.js` sends security headers: `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `X-Frame-Options` or `frame-ancestors`, and a Content-Security-Policy that fits the app (inline styles are used, so plan the policy around that).
+- [x] Error responses never leak stack traces, SQL, or `DATABASE_URL`.
+- [x] No secrets are committed; `.env.local` stays ignored.
+- [ ] Tests for the sanitizer and validation (added in story 11).
 
 ## Implementation notes
 

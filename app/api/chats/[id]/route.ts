@@ -1,11 +1,15 @@
 import { NextResponse } from 'next/server'
 import { getChat, updateChat, deleteChat } from '@/lib/db'
+import { isUuid, MAX_TITLE_LEN } from '@/lib/validate'
 
 export async function GET(
   request: Request,
   { params }: { params: { id: string } }
 ) {
   try {
+    if (!isUuid(params.id)) {
+      return NextResponse.json({ error: 'Invalid chat id' }, { status: 400 })
+    }
     const chat = await getChat(params.id)
     if (!chat) {
       return NextResponse.json(
@@ -28,10 +32,35 @@ export async function PUT(
   { params }: { params: { id: string } }
 ) {
   try {
-    const body = await request.json()
-    const { title, pinned } = body
+    if (!isUuid(params.id)) {
+      return NextResponse.json({ error: 'Invalid chat id' }, { status: 400 })
+    }
 
-    const chat = await updateChat(params.id, { title, pinned })
+    let body: Record<string, unknown>
+    try {
+      body = await request.json()
+    } catch {
+      return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+    }
+
+    const { title, pinned } = body
+    if (
+      title !== undefined &&
+      (typeof title !== 'string' || title.trim().length === 0 || title.length > MAX_TITLE_LEN)
+    ) {
+      return NextResponse.json({ error: `Invalid title (max ${MAX_TITLE_LEN} chars)` }, { status: 400 })
+    }
+    if (pinned !== undefined && typeof pinned !== 'boolean') {
+      return NextResponse.json({ error: 'pinned must be a boolean' }, { status: 400 })
+    }
+
+    const chat = await updateChat(params.id, {
+      title: title as string | undefined,
+      pinned: pinned as boolean | undefined,
+    })
+    if (!chat) {
+      return NextResponse.json({ error: 'Chat not found' }, { status: 404 })
+    }
     return NextResponse.json(chat)
   } catch (error) {
     console.error('Error updating chat:', error)
@@ -47,6 +76,9 @@ export async function DELETE(
   { params }: { params: { id: string } }
 ) {
   try {
+    if (!isUuid(params.id)) {
+      return NextResponse.json({ error: 'Invalid chat id' }, { status: 400 })
+    }
     await deleteChat(params.id)
     return NextResponse.json({ deleted: true })
   } catch (error) {
