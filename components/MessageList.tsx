@@ -35,8 +35,11 @@ function fillPrompt(prompt: string) {
 function WelcomeScreen() {
   return (
     <div className="m-auto w-full max-w-[760px] animate-fade-in px-1 pb-3 pt-3">
-      <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-b from-[#2f9bff] to-[#0071e3] text-sm font-bold tracking-tight text-white shadow-xl shadow-primary/25 ring-1 ring-white/15">
-        X1
+      <div className="mb-5 flex items-center gap-3">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-b from-[#2f9bff] to-[#0071e3] text-sm font-bold tracking-tight text-white shadow-xl shadow-primary/25 ring-1 ring-white/15">
+          X1
+        </div>
+        <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary">Beta</span>
       </div>
       <h1 className="mb-1.5 text-[clamp(26px,3.5vw,36px)] font-bold leading-[1.08] tracking-[-0.035em] text-foreground">
         What can I help with?

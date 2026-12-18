@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useRef } from 'react'
+import 'katex/dist/katex.min.css'
 import { renderMarkdown } from '@/lib/markdown'
 
 interface Props {

@@ -8,6 +8,7 @@ import { Header } from '@/components/Header'
 import { MessageList } from '@/components/MessageList'
 import { Composer } from '@/components/Composer'
 import { SettingsDialog, ModelInfoDialog, ShortcutsDialog } from '@/components/Dialogs'
+import { UpdateBanner } from '@/components/UpdateBanner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { downloadText, cn } from '@/lib/utils'
 
@@ -156,6 +157,8 @@ export default function Home() {
         <SettingsDialog open={showSettings} onClose={() => setShowSettings(false)} />
         <ModelInfoDialog open={showModelInfo} onClose={() => setShowModelInfo(false)} modelName={selectedModel} />
         <ShortcutsDialog open={showShortcuts} onClose={() => setShowShortcuts(false)} />
+
+        <UpdateBanner />
 
         {/* Hidden import input */}
         <input

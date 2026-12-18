@@ -3,6 +3,9 @@ node_modules/
 data/
 dist-electron/
 desktop-server/
+model/
+*.gguf
+tsconfig.tsbuildinfo
 *.db
 *.db-wal
 *.db-shm

@@ -177,7 +177,10 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
             X1
           </div>
           <div className="min-w-0 leading-tight">
-            <div className="truncate text-[15px] font-semibold tracking-tight">X1 Chat</div>
+            <div className="flex items-center gap-2">
+              <div className="truncate text-[15px] font-semibold tracking-tight">X1 Chat</div>
+              <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-primary">Beta</span>
+            </div>
             <div className="mt-0.5 text-[10.5px] font-medium text-muted-foreground">Private · Local</div>
           </div>
         </div>

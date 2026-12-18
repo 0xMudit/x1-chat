@@ -9,6 +9,7 @@ const http = require('node:http')
 const net = require('node:net')
 const path = require('node:path')
 const fs = require('node:fs')
+const { initUpdater } = require('./updater.cjs')
 
 const isDev = !app.isPackaged
 const projectRoot = isDev ? path.join(__dirname, '..') : path.join(process.resourcesPath, 'app')
@@ -334,12 +335,14 @@ function createWindow(url) {
     backgroundColor: '#000000',
     autoHideMenuBar: true,
     webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
     },
   })
 
+  initUpdater(mainWindow)
   mainWindow.loadURL(url)
   mainWindow.webContents.setWindowOpenHandler(({ url: target }) => {
     if (/^https?:\/\//i.test(target)) shell.openExternal(target)
@@ -358,7 +361,12 @@ function createWindow(url) {
   if (process.env.X1_DESKTOP_SMOKE) {
     mainWindow.webContents.once('did-finish-load', () => {
       log('smoke ok')
-      setTimeout(() => app.quit(), 400)
+      mainWindow.webContents
+        .executeJavaScript('typeof window.x1Updater === "object" ? "updater-bridge-ok" : "missing"')
+        .then(result => log(result))
+        .catch(() => log('bridge check failed'))
+      const wait = process.env.X1_DESKTOP_SMOKE === 'update' ? 4000 : 400
+      setTimeout(() => app.quit(), wait)
     })
   }
 }

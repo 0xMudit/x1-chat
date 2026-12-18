@@ -1,4 +1,6 @@
 import { marked, type Renderer } from 'marked'
+// @ts-ignore - katex contrib auto-render has no resolvable types under bundler resolution
+import renderMathInElement from 'katex/contrib/auto-render'
 
 const ALLOWED = new Set('P H1 H2 H3 H4 H5 H6 UL OL LI STRONG B EM I DEL S BLOCKQUOTE PRE CODE HR BR TABLE THEAD TBODY TR TH TD A SPAN'.split(' '))
 
@@ -53,4 +55,16 @@ export function renderMarkdown(target: HTMLElement, text: string) {
   cleanNode(doc.body)
   const nodes = Array.from(doc.body.childNodes).map(n => document.importNode(n, true))
   target.replaceChildren(...nodes)
+  // Render LaTeX math ($...$, $$...$$, \(...\), \[...\]) in the cleaned DOM.
+  try {
+    renderMathInElement(target, {
+      delimiters: [
+        { left: '$$', right: '$$', display: true },
+        { left: '$', right: '$', display: false },
+        { left: '\\(', right: '\\)', display: false },
+        { left: '\\[', right: '\\]', display: true },
+      ],
+      throwOnError: false,
+    })
+  } catch {}
 }
