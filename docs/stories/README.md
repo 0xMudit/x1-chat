@@ -23,6 +23,7 @@ To claim a story, open a GitHub issue or comment on the existing issue. Then fol
 | [13](13-new-chat-sequence.md) | Create a chat before its messages | Medium | — | Done |
 | [14](14-desktop-launcher.md) | One-command desktop launcher (browser) | Small | 12 | Superseded by 15 |
 | [15](15-electron-desktop.md) | Native desktop app (Electron window) | Medium | 12, 14 | Done |
+| [16](16-native-performance.md) | Native acceleration (C/C++/Go/Rust) spike | Large | 11 | Open |
 
 Size is a rough guide: Small is a few hours, Medium is a few days, Large is a week or more.
 
