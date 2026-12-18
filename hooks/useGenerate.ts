@@ -179,9 +179,19 @@ export function useGenerate() {
         pinned: false,
         createdAt: Date.now(),
       }
-      store.addChat(newChat)
-      store.setActiveId(newChat.id)
-      chatId = newChat.id
+      // Wait for the server chat id before any message is pushed or sent
+      const createdId = await store.addChat(newChat)
+      if (!createdId) {
+        store.setActiveId(newChat.id)
+        store.appendLocalMessage(newChat.id, {
+          role: 'assistant',
+          content: '⚠️ Could not create chat. Make sure the server is running, then try again.',
+          stopped: true,
+        })
+        return
+      }
+      store.setActiveId(createdId)
+      chatId = createdId
     }
 
     const userMsg: Message = { role: 'user', content: text }

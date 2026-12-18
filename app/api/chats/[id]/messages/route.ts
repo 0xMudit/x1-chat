@@ -40,7 +40,7 @@ export async function POST(
 
     const message = await addMessage({
       chatId: params.id,
-      role,
+      role: role as 'user' | 'assistant' | 'system',
       content,
       images,
       stopped,

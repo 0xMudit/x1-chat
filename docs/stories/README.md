@@ -20,7 +20,7 @@ To claim a story, open a GitHub issue or comment on the existing issue. Then fol
 | [10](10-security-hardening.md) | Security hardening | Medium | 01 | Open |
 | [11](11-tests-and-ci.md) | Tests and CI | Medium | — | Open |
 | [12](12-local-sqlite-storage.md) | Local SQLite storage for desktop | Medium | — | Done |
-| [13](13-new-chat-sequence.md) | Create a chat before its messages | Medium | — | Open |
+| [13](13-new-chat-sequence.md) | Create a chat before its messages | Medium | — | Done |
 | [14](14-desktop-launcher.md) | One-command desktop launcher | Small | 12 | Open |
 
 Size is a rough guide: Small is a few hours, Medium is a few days, Large is a week or more.

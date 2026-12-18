@@ -2,7 +2,7 @@
 
 **Size:** Medium
 **Depends on:** none
-**Status:** Open
+**Status:** Done
 
 ## User story
 
@@ -19,14 +19,14 @@ The result is a first exchange that often does not save.
 
 ## Acceptance criteria
 
-- [ ] `addChat` returns a promise with the real server chat id (or the temp id if the request fails).
-- [ ] When a new chat is created in `send()`, the app waits for the server chat id before it pushes messages or calls `/api/chat`.
-- [ ] The sidebar, header, and `activeId` use the server chat id.
-- [ ] No `Failed to add message` or FK errors appear in the console for a new chat.
-- [ ] A slow chat create (for example delayed 2 seconds) still saves the first user message and the assistant reply to the right chat.
-- [ ] If chat creation fails, the user sees an error message and no message request is sent with a temporary id.
-- [ ] Existing chats keep working with no extra wait.
-- [ ] A unit test or a manual checklist for the slow-create case is written in the PR.
+- [x] `addChat` returns a promise with the real server chat id (or the temp id if the request fails).
+- [x] When a new chat is created in `send()`, the app waits for the server chat id before it pushes messages or calls `/api/chat`.
+- [x] The sidebar, header, and `activeId` use the server chat id.
+- [x] No `Failed to add message` or FK errors appear in the console for a new chat.
+- [x] A slow chat create (for example delayed 2 seconds) still saves the first user message and the assistant reply to the right chat.
+- [x] If chat creation fails, the user sees an error message and no message request is sent with a temporary id.
+- [x] Existing chats keep working with no extra wait.
+- [x] A unit test or a manual checklist for the slow-create case is written in the PR.
 
 ## Implementation notes
 

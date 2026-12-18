@@ -16,7 +16,8 @@ interface Store {
   chats: Chat[]
   activeId: string | null
   setActiveId: (id: string | null) => void
-  addChat: (chat: Chat) => void
+  addChat: (chat: Chat) => Promise<string | null>
+  appendLocalMessage: (chatId: string, msg: Message) => void
   updateChat: (id: string, patch: Partial<Chat>) => void
   deleteChat: (id: string) => void
   pushMessage: (chatId: string, msg: Message) => void
@@ -91,16 +92,16 @@ export const useStore = create<Store>((set, get) => ({
 
   setActiveId: (id) => { set({ activeId: id }) },
 
-  addChat: (chat) => {
+  addChat: async (chat) => {
     const chats = [chat, ...get().chats]
     set({ chats })
-    // Fire and forget - API call
-    apiCall('/api/chats', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title: chat.title, pinned: chat.pinned }),
-    }).then((data) => {
-      // Update chat ID from server response
+    try {
+      const data = await apiCall('/api/chats', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: chat.title, pinned: chat.pinned }),
+      })
+      // Swap the temporary id for the server id
       set({
         chats: get().chats.map(c =>
           c.id === chat.id ? { ...c, id: data.id } : c
@@ -109,9 +110,18 @@ export const useStore = create<Store>((set, get) => ({
       if (get().activeId === chat.id) {
         set({ activeId: data.id })
       }
-    }).catch((err) => {
+      return data.id as string
+    } catch (err) {
       console.error('Failed to create chat:', err)
-    })
+      return null
+    }
+  },
+
+  appendLocalMessage: (chatId, msg) => {
+    const chats = get().chats.map(c =>
+      c.id === chatId ? { ...c, messages: [...c.messages, msg] } : c
+    )
+    set({ chats })
   },
 
   updateChat: (id, patch) => {
