@@ -94,7 +94,7 @@ export function Composer({ onSubmit, onStop }: Props) {
   }
 
   return (
-    <div style={{ flexShrink: 0, padding: '8px 20px 14px', background: 'var(--bg)' }}>
+    <div style={{ flexShrink: 0, padding: '8px 20px 14px', background: 'linear-gradient(180deg, transparent, var(--bg) 72%)' }}>
       {attachError && (
         <div style={{ maxWidth: '760px', margin: '0 auto 8px', fontSize: '12px', color: 'var(--danger)' }}>
           {attachError}
@@ -103,8 +103,9 @@ export function Composer({ onSubmit, onStop }: Props) {
       {attachments.length > 0 && (
         <div style={{
           maxWidth: '760px', margin: '0 auto 8px',
-          display: 'flex', flexWrap: 'wrap', gap: '8px', padding: '8px 10px',
+          display: 'flex', flexWrap: 'wrap', gap: '8px', padding: '9px 10px',
           background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 'var(--r-lg)',
+          backdropFilter: 'blur(12px)', boxShadow: 'var(--shadow-md)',
         }}>
           {attachments.map((att, i) => (
             <div key={i} style={{ position: 'relative' }}>
@@ -123,16 +124,18 @@ export function Composer({ onSubmit, onStop }: Props) {
 
       <form id="chatForm" onSubmit={handleSubmit} style={{ maxWidth: '760px', margin: 'auto' }}>
         <div
+          className="qq-composer"
           style={{
             display: 'flex', alignItems: 'flex-end', gap: '6px',
-            background: 'var(--surface)', border: '1.5px solid var(--line2)',
-            borderRadius: '20px', padding: '10px 10px 8px 12px',
-            transition: 'border-color .2s, box-shadow .2s',
+            background: 'var(--surface)', border: '1px solid var(--line2)',
+            borderRadius: '22px', padding: '10px 10px 8px 12px',
+            backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)',
+            boxShadow: 'var(--shadow-md)',
           }}
           onDragOver={e => { e.preventDefault() }}
           onDrop={e => { e.preventDefault(); addImages(e.dataTransfer.files) }}
         >
-          <label style={{ cursor: 'pointer', flexShrink: 0, width: '32px', height: '32px', borderRadius: 'var(--r-md)', display: 'grid', placeItems: 'center', color: 'var(--text3)', marginBottom: '2px' }} title="Attach image">
+          <label className="qq-icon-btn" style={{ cursor: 'pointer', flexShrink: 0, width: '36px', height: '36px', borderRadius: '12px', display: 'grid', placeItems: 'center', color: 'var(--text3)', marginBottom: '1px' }} title="Attach image">
             <svg width="17" height="17" viewBox="0 0 17 17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <path d="M14.5 10.5v2a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2"/>
               <path d="M11 2h4v4M15 2l-5.5 5.5"/>
@@ -150,26 +153,26 @@ export function Composer({ onSubmit, onStop }: Props) {
             style={{
               flex: 1, resize: 'none', border: 'none', background: 'none',
               minHeight: '42px', maxHeight: '200px',
-              padding: '6px 4px', outline: 'none',
-              fontSize: '14px', lineHeight: 1.6, color: 'var(--text)',
+              padding: '7px 4px', outline: 'none',
+              fontSize: '14.5px', lineHeight: 1.6, color: 'var(--text)',
             }}
           />
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', maxWidth: '760px', margin: '6px auto 0', padding: '0 2px' }}>
-          <span style={{ fontSize: '11px', color: 'var(--text3)' }}>↵ send · Shift+↵ new line · Ctrl+/ shortcuts</span>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', maxWidth: '760px', margin: '8px auto 0', padding: '0 4px' }}>
+          <span style={{ fontSize: '11px', color: 'var(--text3)', letterSpacing: '.1px' }}>Enter send · Shift+Enter new line · Ctrl+/ shortcuts</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text3)', background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: '99px', padding: '2px 8px' }}>{tokenCount}</span>
+            <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text3)', background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: '99px', padding: '3px 9px', letterSpacing: '.1px' }}>{tokenCount}</span>
             {generating ? (
               <button
                 type="button"
                 onClick={onStop}
                 style={{
-                  width: '36px', height: '36px', flexShrink: 0, borderRadius: '11px',
-                  background: 'linear-gradient(135deg, #ef4444, #dc2626)',
+                  width: '38px', height: '38px', flexShrink: 0, borderRadius: '12px',
+                  background: 'linear-gradient(135deg, #fb7185, #e11d48)',
                   color: '#fff', display: 'grid', placeItems: 'center',
-                  border: 'none', cursor: 'pointer',
-                  boxShadow: '0 4px 12px rgba(239,68,68,.3)',
+                  border: '1px solid rgba(255,255,255,.15)', cursor: 'pointer',
+                  boxShadow: '0 6px 18px rgba(225,29,72,.35)',
                 }}
                 aria-label="Stop generation"
               >
@@ -179,12 +182,13 @@ export function Composer({ onSubmit, onStop }: Props) {
               <button
                 type="submit"
                 disabled={!online}
+                className="qq-send-btn"
                 style={{
-                  width: '36px', height: '36px', flexShrink: 0, borderRadius: '11px',
+                  width: '38px', height: '38px', flexShrink: 0, borderRadius: '12px',
                   background: 'linear-gradient(135deg, var(--g-start), var(--g-end))',
                   color: '#fff', display: 'grid', placeItems: 'center',
-                  border: 'none', cursor: online ? 'pointer' : 'not-allowed',
-                  boxShadow: '0 4px 12px rgba(99,102,241,.35)',
+                  border: '1px solid rgba(255,255,255,.16)', cursor: online ? 'pointer' : 'not-allowed',
+                  boxShadow: 'var(--shadow-glow)',
                   opacity: online ? 1 : .5,
                 }}
                 aria-label="Send message"
@@ -198,7 +202,7 @@ export function Composer({ onSubmit, onStop }: Props) {
         </div>
       </form>
 
-      <div style={{ textAlign: 'center', fontSize: '11px', color: 'var(--text3)', marginTop: '8px' }}>
+      <div style={{ textAlign: 'center', fontSize: '10.5px', color: 'var(--text3)', marginTop: '9px', letterSpacing: '.15px' }}>
         Runs entirely on your device via Ollama · Responses may be inaccurate
       </div>
     </div>

@@ -2,7 +2,7 @@
 import { useEffect, useRef } from 'react'
 import { useStore } from '@/store'
 import { MarkdownContent } from './MarkdownContent'
-import type { Message, Chat } from '@/types'
+import type { Message } from '@/types'
 
 interface Props {
   onRegenerate: () => void
@@ -10,45 +10,48 @@ interface Props {
 
 function WelcomeScreen() {
   const prompts = [
-    ['💡 Learn',    'Understand a complex idea',   'Explain a complex idea in simple terms.'],
-    ['✍ Write',     'Draft, brainstorm or refine',  'Help me brainstorm ideas for a project.'],
-    ['💻 Code',     'Debug and build software',     'Help me write a Python program.'],
-    ['📚 Study',    'Practice with active recall',  'Create five active recall questions on a topic.'],
-    ['🔍 Analyse',  'Break down data or arguments', 'Analyse the pros and cons of this idea:'],
-    ['🌐 Translate','Multi-language tasks',          'Translate the following text to French:'],
+    { icon: '✦', title: 'Learn',     sub: 'Understand a complex idea',    prompt: 'Explain a complex idea in simple terms.' },
+    { icon: '✎', title: 'Write',     sub: 'Draft, brainstorm or refine',  prompt: 'Help me brainstorm ideas for a project.' },
+    { icon: '</>', title: 'Code',    sub: 'Debug and build software',     prompt: 'Help me write a Python program.' },
+    { icon: '◎', title: 'Study',     sub: 'Practice with active recall',  prompt: 'Create five active recall questions on a topic.' },
+    { icon: '◈', title: 'Analyse',   sub: 'Break down data or arguments', prompt: 'Analyse the pros and cons of this idea:' },
+    { icon: '⇄', title: 'Translate', sub: 'Multi-language tasks',         prompt: 'Translate the following text to French:' },
   ]
 
   return (
-    <div style={{ margin: 'auto', width: '100%', maxWidth: '600px', padding: '48px 0 24px', animation: 'fadeIn .4s var(--ease)' }}>
+    <div style={{ margin: 'auto', width: '100%', maxWidth: '680px', padding: '40px 0 24px', animation: 'fadeIn .45s var(--ease)' }}>
       <div style={{
-        width: '56px', height: '56px',
+        width: '60px', height: '60px',
         background: 'linear-gradient(135deg, var(--g-start), var(--g-end))',
-        borderRadius: '18px', display: 'grid', placeItems: 'center',
-        color: '#fff', fontSize: '18px', fontWeight: 800, letterSpacing: '-.5px',
-        marginBottom: '24px', boxShadow: '0 8px 24px rgba(99,102,241,.3)',
+        borderRadius: '19px', display: 'grid', placeItems: 'center',
+        color: '#fff', fontSize: '19px', fontWeight: 800, letterSpacing: '-.5px',
+        marginBottom: '26px',
+        boxShadow: 'var(--shadow-glow), inset 0 1px 0 rgba(255,255,255,.28)',
       }}>X1</div>
-      <h1 style={{ fontSize: 'clamp(24px, 3.5vw, 36px)', fontWeight: 800, letterSpacing: '-1.2px', lineHeight: 1.15, color: 'var(--text)', marginBottom: '8px' }}>
+      <h1 className="qq-gradient-text" style={{ fontSize: 'clamp(26px, 4vw, 40px)', fontWeight: 800, letterSpacing: '-1.4px', lineHeight: 1.1, marginBottom: '10px' }}>
         What can I help with?
       </h1>
-      <p style={{ fontSize: '14px', color: 'var(--text2)', marginBottom: '32px', lineHeight: 1.6 }}>
+      <p style={{ fontSize: '14.5px', color: 'var(--text2)', marginBottom: '34px', lineHeight: 1.65, maxWidth: '460px' }}>
         Your private AI, running entirely on your machine.
       </p>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
-        {prompts.map(([title, sub, prompt]) => (
+      <div className="suggestions" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
+        {prompts.map(({ icon, title, sub, prompt }) => (
           <button
             key={title}
+            className="qq-prompt-card"
             onClick={() => {
               const ta = document.getElementById('promptInput') as HTMLTextAreaElement | null
               if (ta) { ta.value = prompt; ta.focus(); ta.dispatchEvent(new Event('input', { bubbles: true })) }
             }}
-            style={{
-              background: 'var(--surface)', border: '1px solid var(--line)',
-              borderRadius: 'var(--r-lg)', padding: '14px 15px', textAlign: 'left',
-              cursor: 'pointer', transition: 'border-color .15s, background .15s, transform .1s',
-            }}
+            style={{ padding: '16px', textAlign: 'left', cursor: 'pointer' }}
           >
-            <strong style={{ display: 'block', fontSize: '13px', fontWeight: 600, color: 'var(--text)', marginBottom: '3px' }}>{title}</strong>
-            <small style={{ fontSize: '12px', color: 'var(--text2)' }}>{sub}</small>
+            <span style={{
+              width: '28px', height: '28px', borderRadius: '9px', display: 'grid', placeItems: 'center',
+              background: 'var(--accent-lo)', border: '1px solid var(--accent-bd)',
+              color: 'var(--accent)', fontSize: '12px', fontWeight: 700, marginBottom: '11px',
+            }}>{icon}</span>
+            <strong style={{ display: 'block', fontSize: '13.5px', fontWeight: 650, color: 'var(--text)', marginBottom: '3px', letterSpacing: '-.1px' }}>{title}</strong>
+            <small style={{ fontSize: '12px', color: 'var(--text2)', lineHeight: 1.45, display: 'block' }}>{sub}</small>
           </button>
         ))}
       </div>
@@ -58,22 +61,23 @@ function WelcomeScreen() {
 
 function UserMessage({ msg }: { msg: Message }) {
   return (
-    <article style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', animation: 'msgIn .2s var(--ease)' }}>
+    <article style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', animation: 'msgIn .22s var(--ease)' }}>
       {msg.images && msg.images.length > 0 && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', justifyContent: 'flex-end', marginBottom: '6px' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'flex-end', marginBottom: '8px' }}>
           {msg.images.map((src, i) => (
-            <img key={i} src={src.startsWith('data:') ? src : 'data:image/png;base64,' + src} alt="Attached" style={{ maxWidth: '200px', maxHeight: '160px', objectFit: 'cover', borderRadius: 'var(--r-lg)', border: '1px solid var(--line2)' }} />
+            <img key={i} src={src.startsWith('data:') ? src : 'data:image/png;base64,' + src} alt="Attached" style={{ maxWidth: '200px', maxHeight: '160px', objectFit: 'cover', borderRadius: 'var(--r-lg)', border: '1px solid var(--line2)', boxShadow: 'var(--shadow-sm)' }} />
           ))}
         </div>
       )}
       <div style={{
-        maxWidth: '76%',
+        maxWidth: '78%',
         background: 'linear-gradient(135deg, var(--g-start), var(--g-end))',
         color: '#fff', padding: '11px 16px',
-        borderRadius: '18px 18px 4px 18px',
-        fontSize: '14px', lineHeight: 1.6,
+        borderRadius: '18px 18px 6px 18px',
+        fontSize: '14.5px', lineHeight: 1.65,
         whiteSpace: 'pre-wrap', overflowWrap: 'anywhere',
-        boxShadow: '0 4px 16px rgba(99,102,241,.25)',
+        boxShadow: 'var(--shadow-glow), inset 0 1px 0 rgba(255,255,255,.18)',
+        border: '1px solid rgba(255,255,255,.12)',
       }}>
         {msg.content}
       </div>
@@ -81,7 +85,7 @@ function UserMessage({ msg }: { msg: Message }) {
   )
 }
 
-function AssistantMessage({ msg, isLast, onRegenerate, chat }: { msg: Message; isLast: boolean; onRegenerate: () => void; chat: Chat }) {
+function AssistantMessage({ msg, isLast, onRegenerate }: { msg: Message; isLast: boolean; onRegenerate: () => void }) {
   const generating = useStore(s => s.generating)
   const isPending = isLast && generating && !msg.content
 
@@ -92,51 +96,65 @@ function AssistantMessage({ msg, isLast, onRegenerate, chat }: { msg: Message; i
   }
 
   return (
-    <article style={{ display: 'grid', gridTemplateColumns: '32px 1fr', gap: '12px', alignItems: 'start', animation: 'msgIn .2s var(--ease)' }}>
+    <article style={{ display: 'grid', gridTemplateColumns: '36px 1fr', gap: '13px', alignItems: 'start', animation: 'msgIn .22s var(--ease)' }}>
       <div style={{
-        width: '32px', height: '32px', flexShrink: 0,
-        borderRadius: 'var(--r-md)',
+        width: '36px', height: '36px', flexShrink: 0,
+        borderRadius: '12px',
         background: 'linear-gradient(135deg, var(--g-start), var(--g-end))',
         color: '#fff', display: 'grid', placeItems: 'center',
-        fontSize: '11px', fontWeight: 800, letterSpacing: '-.3px',
-        boxShadow: '0 2px 8px rgba(99,102,241,.3)', marginTop: '2px',
+        fontSize: '11.5px', fontWeight: 800, letterSpacing: '-.3px',
+        boxShadow: 'var(--shadow-glow), inset 0 1px 0 rgba(255,255,255,.25)', marginTop: '2px',
       }}>X1</div>
 
       <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text2)', marginBottom: '7px', display: 'flex', alignItems: 'center', gap: '7px' }}>
-          X1 Chat
-          <span style={{ flex: 1, height: '1px', background: 'var(--line)', opacity: .5 }} />
+        <div style={{
+          background: 'var(--surface)',
+          border: '1px solid var(--line)',
+          borderRadius: '6px 18px 18px 18px',
+          padding: '14px 18px 12px',
+          backdropFilter: 'blur(12px)',
+          WebkitBackdropFilter: 'blur(12px)',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
+            <span style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text)', letterSpacing: '-.1px' }}>X1 Chat</span>
+            <span style={{
+              fontSize: '8.5px', fontWeight: 700, letterSpacing: '1.3px', textTransform: 'uppercase',
+              color: 'var(--accent)', background: 'var(--accent-lo)', border: '1px solid var(--accent-bd)',
+              borderRadius: '99px', padding: '2px 7px',
+            }}>Local</span>
+            <span style={{ flex: 1, height: '1px', background: 'var(--line)' }} />
+          </div>
+
+          {isPending ? (
+            <span className="pending-indicator" style={{ color: 'var(--text3)', fontStyle: 'normal', display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '13.5px' }}>
+              Generating
+            </span>
+          ) : (
+            <MarkdownContent content={msg.content} />
+          )}
+
+          {msg.stopped && (
+            <div style={{ fontSize: '12px', color: 'var(--text3)', fontStyle: 'italic', marginTop: '8px' }}>Generation stopped.</div>
+          )}
+
+          {msg.perf && (
+            <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px solid var(--line)', fontSize: '11px', color: 'var(--text3)', fontWeight: 500, display: 'flex', gap: '10px', alignItems: 'center' }}>
+              <span style={{ display: 'inline-block', width: '5px', height: '5px', borderRadius: '50%', background: 'var(--accent)', opacity: .7 }} />
+              {msg.perf.tps ? msg.perf.tps.toFixed(1) + ' t/s' : ''}
+              {msg.perf.evalCount ? msg.perf.evalCount + ' tokens' : ''}
+              {msg.perf.totalMs ? (msg.perf.totalMs / 1000).toFixed(1) + 's' : ''}
+            </div>
+          )}
+
+          {!generating && (
+            <div style={{ display: 'flex', gap: '6px', marginTop: '12px', opacity: 0 }} className="msg-actions">
+              <button onClick={copyText} className="qq-chip" style={{ fontSize: '11.5px', color: 'var(--text3)', padding: '4px 11px', borderRadius: '99px', border: '1px solid var(--line)', fontWeight: 500, background: 'transparent', cursor: 'pointer' }}>Copy</button>
+              {isLast && (
+                <button onClick={onRegenerate} className="qq-chip" style={{ fontSize: '11.5px', color: 'var(--text3)', padding: '4px 11px', borderRadius: '99px', border: '1px solid var(--line)', fontWeight: 500, background: 'transparent', cursor: 'pointer' }}>Regenerate</button>
+              )}
+            </div>
+          )}
         </div>
-
-        {isPending ? (
-          <span className="pending-indicator" style={{ color: 'var(--text3)', fontStyle: 'normal', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            Generating
-          </span>
-        ) : (
-          <MarkdownContent content={msg.content} />
-        )}
-
-        {msg.stopped && (
-          <div style={{ fontSize: '12px', color: 'var(--text3)', fontStyle: 'italic', marginTop: '6px' }}>Generation stopped.</div>
-        )}
-
-        {msg.perf && (
-          <div style={{ marginTop: '10px', fontSize: '11px', color: 'var(--text3)', fontWeight: 500, display: 'flex', gap: '10px', alignItems: 'center' }}>
-            <span style={{ display: 'inline-block', width: '5px', height: '5px', borderRadius: '50%', background: 'var(--accent)', opacity: .5 }} />
-            {msg.perf.tps ? msg.perf.tps.toFixed(1) + ' t/s' : ''}
-            {msg.perf.evalCount ? msg.perf.evalCount + ' tokens' : ''}
-            {msg.perf.totalMs ? (msg.perf.totalMs / 1000).toFixed(1) + 's' : ''}
-          </div>
-        )}
-
-        {!generating && (
-          <div style={{ display: 'flex', gap: '4px', marginTop: '10px', opacity: 0 }} className="msg-actions">
-            <button onClick={copyText} style={{ fontSize: '11.5px', color: 'var(--text3)', padding: '3px 10px', borderRadius: 'var(--r-sm)', border: '1px solid transparent', fontWeight: 500, background: 'none', cursor: 'pointer', transition: 'background .1s, border-color .1s, color .1s' }}>Copy</button>
-            {isLast && (
-              <button onClick={onRegenerate} style={{ fontSize: '11.5px', color: 'var(--text3)', padding: '3px 10px', borderRadius: 'var(--r-sm)', border: '1px solid transparent', fontWeight: 500, background: 'none', cursor: 'pointer' }}>Regenerate</button>
-            )}
-          </div>
-        )}
       </div>
     </article>
   )
@@ -159,7 +177,7 @@ export function MessageList({ onRegenerate }: Props) {
   if (!chat || !chat.messages.length) {
     return (
       <div ref={ref} style={{ flex: 1, overflowY: 'auto', scrollBehavior: 'smooth' }}>
-        <div style={{ maxWidth: '780px', margin: '0 auto', padding: '32px 24px 24px', minHeight: '100%', display: 'flex', flexDirection: 'column', gap: '24px' }}>
+        <div style={{ maxWidth: '820px', margin: '0 auto', padding: '32px 24px 24px', minHeight: '100%', display: 'flex', flexDirection: 'column', gap: '24px' }}>
           <WelcomeScreen />
         </div>
       </div>
@@ -169,11 +187,11 @@ export function MessageList({ onRegenerate }: Props) {
   return (
     <div ref={ref} style={{ flex: 1, overflowY: 'auto', scrollBehavior: 'smooth' }}>
       <style>{`.msg-actions { transition: opacity .15s; } article:hover .msg-actions { opacity: 1 !important; }`}</style>
-      <div ref={msgRef} style={{ maxWidth: '780px', margin: '0 auto', padding: '32px 24px 24px', minHeight: '100%', display: 'flex', flexDirection: 'column', gap: '24px' }}>
+      <div ref={msgRef} style={{ maxWidth: '820px', margin: '0 auto', padding: '32px 24px 24px', minHeight: '100%', display: 'flex', flexDirection: 'column', gap: '26px' }}>
         {chat.messages.map((msg, i) =>
           msg.role === 'user'
             ? <UserMessage key={i} msg={msg} />
-            : <AssistantMessage key={i} msg={msg} isLast={i === chat.messages.length - 1} onRegenerate={onRegenerate} chat={chat} />
+            : <AssistantMessage key={i} msg={msg} isLast={i === chat.messages.length - 1} onRegenerate={onRegenerate} />
         )}
       </div>
     </div>

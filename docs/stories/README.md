@@ -25,6 +25,7 @@ To claim a story, open a GitHub issue or comment on the existing issue. Then fol
 | [15](15-electron-desktop.md) | Native desktop app (Electron window) | Medium | 12, 14 | Done |
 | [16](16-native-performance.md) | Native acceleration (C/C++/Go/Rust) spike | Large | 11 | Open |
 | [17](17-startup-preflight.md) | Startup preflight (Ollama and model setup) | Medium | 15 | Done |
+| [18](18-premium-ui.md) | Premium UI refresh | Medium | 15 | Done |
 
 Size is a rough guide: Small is a few hours, Medium is a few days, Large is a week or more.
 

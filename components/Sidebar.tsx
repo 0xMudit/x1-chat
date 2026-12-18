@@ -1,7 +1,6 @@
 'use client'
 import { useState, useRef } from 'react'
 import { useStore } from '@/store'
-import { uid, autoTitle } from '@/lib/utils'
 import type { Chat } from '@/types'
 
 interface Props {
@@ -65,17 +64,38 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
     const isActive = c.id === activeId
     const isMenuOpen = menuId === c.id
 
+    const menu = [
+      {
+        label: c.pinned ? 'Unpin' : 'Pin to top',
+        danger: false,
+        action: () => { updateChat(c.id, { pinned: !c.pinned }); setMenuId(null) },
+        icon: <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M9.5 2.5 13.5 6.5 11 7.5 8.5 10 6 7.5 8.5 5 9.5 2.5Z"/><path d="M6 10 2.5 13.5"/></svg>,
+      },
+      {
+        label: 'Rename',
+        danger: false,
+        action: () => openRename(c),
+        icon: <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M11 2.5 13.5 5 6 12.5 2.5 13.5 3.5 10 11 2.5Z"/></svg>,
+      },
+      {
+        label: 'Delete',
+        danger: true,
+        action: () => handleDelete(c.id),
+        icon: <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.6 8.5h6.8l.6-8.5"/></svg>,
+      },
+    ]
+
     return (
       <div
         style={{
           position: 'relative',
           borderRadius: 'var(--r-md)',
-          margin: '1px 0',
+          margin: '2px 0',
           background: isActive ? 'var(--active-bg)' : undefined,
           border: isActive ? '1px solid var(--active-bd)' : '1px solid transparent',
-          transition: 'background .12s',
+          boxShadow: isActive ? 'inset 2px 0 0 var(--accent)' : undefined,
         }}
-        className="group"
+        className="group qq-chat-row"
       >
         {renameId === c.id ? (
           <div style={{ padding: '4px 6px' }}>
@@ -90,10 +110,10 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
               }}
               style={{
                 width: '100%',
-                background: 'var(--surface)',
+                background: 'var(--surface2)',
                 border: '1px solid var(--accent-bd)',
                 borderRadius: 'var(--r-sm)',
-                padding: '5px 8px',
+                padding: '6px 9px',
                 fontSize: '13px',
                 color: 'var(--text)',
                 outline: 'none',
@@ -101,28 +121,33 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
             />
           </div>
         ) : (
-          <div style={{ display: 'flex', alignItems: 'center', padding: '2px 4px', gap: '2px' }}>
-            {c.pinned && <span style={{ fontSize: '10px', padding: '0 2px', opacity: .7 }}>📌</span>}
+          <div style={{ display: 'flex', alignItems: 'center', padding: '3px 4px', gap: '2px' }}>
+            {c.pinned && (
+              <span style={{ display: 'flex', alignItems: 'center', color: 'var(--accent)', opacity: .85, paddingLeft: '3px' }} title="Pinned">
+                <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><path d="M9.5 2 14 6.5l-2 .9-1.9.6-2.7 2.7.4 2.8-1.1 1.1-2.6-2.6L1 15l-1-1 2.9-3.1-2.6-2.6L1.4 7l2.8.4L6.9 4.7l.6-1.9L9.5 2Z"/></svg>
+              </span>
+            )}
             <button
               disabled={generating}
               onClick={() => { setActiveId(c.id); onClose() }}
               style={{
-                flex: 1, minWidth: 0, textAlign: 'left', padding: '7px 6px',
+                flex: 1, minWidth: 0, textAlign: 'left', padding: '8px 8px',
                 borderRadius: 'var(--r-sm)', fontSize: '13px', fontWeight: isActive ? 600 : 450,
                 color: isActive ? 'var(--text)' : 'var(--text2)',
                 overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                background: 'none', border: 'none', cursor: 'pointer',
+                background: 'none', border: 'none', cursor: 'pointer', letterSpacing: '-.005em',
               }}
             >
               {c.title || 'New chat'}
             </button>
             <button
               onClick={e => { e.stopPropagation(); setMenuId(isMenuOpen ? null : c.id) }}
+              className="qq-row-menu qq-icon-btn"
               style={{
                 flexShrink: 0, width: '26px', height: '26px', borderRadius: 'var(--r-sm)',
                 display: 'grid', placeItems: 'center', fontSize: '15px', color: 'var(--text3)',
                 background: 'none', border: 'none', cursor: 'pointer',
-                transition: 'opacity .12s, background .12s',
+                opacity: isMenuOpen ? 1 : undefined,
               }}
               aria-label="Chat options"
             >⋮</button>
@@ -135,28 +160,24 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
               position: 'absolute', left: 0, top: '100%', zIndex: 60,
               background: 'var(--surface2)', border: '1px solid var(--line2)',
               borderRadius: 'var(--r-lg)', padding: '5px',
-              boxShadow: 'var(--shadow-lg)', minWidth: '155px',
+              boxShadow: 'var(--shadow-lg)', minWidth: '160px',
               display: 'flex', flexDirection: 'column', gap: '2px',
               animation: 'fadeUp .15s var(--ease)',
             }}
           >
-            {(['📌 ' + (c.pinned ? 'Unpin' : 'Pin'), '✏ Rename', '🗑 Delete'] as const).map((label) => (
+            {menu.map(item => (
               <button
-                key={label}
-                onClick={() => {
-                  if (label.includes('Pin')) { updateChat(c.id, { pinned: !c.pinned }); setMenuId(null) }
-                  else if (label.includes('Rename')) openRename(c)
-                  else handleDelete(c.id)
-                }}
+                key={item.label}
+                onClick={item.action}
+                className="qq-menu-item"
                 style={{
-                  display: 'flex', alignItems: 'center', gap: '8px',
-                  textAlign: 'left', padding: '7px 10px',
-                  borderRadius: 'var(--r-sm)', fontSize: '13px',
-                  color: label.includes('Delete') ? 'var(--danger)' : 'var(--text2)',
+                  display: 'flex', alignItems: 'center', gap: '9px',
+                  textAlign: 'left', padding: '8px 10px',
+                  borderRadius: 'var(--r-sm)', fontSize: '12.5px', fontWeight: 500,
+                  color: item.danger ? 'var(--danger)' : 'var(--text2)',
                   width: '100%', background: 'none', border: 'none', cursor: 'pointer',
-                  transition: 'background .1s, color .1s',
                 }}
-              >{label}</button>
+              >{item.icon}{item.label}</button>
             ))}
           </div>
         )}
@@ -167,7 +188,11 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
   function ChatList({ list }: { list: Chat[] }) {
     const filtered = filter(list)
     if (!filtered.length)
-      return <div style={{ fontSize: '12px', color: 'var(--text3)', padding: '8px 10px', fontStyle: 'italic' }}>{q ? 'No matches' : 'No chats yet'}</div>
+      return (
+        <div style={{ fontSize: '12px', color: 'var(--text3)', padding: '8px 10px', fontStyle: 'italic' }}>
+          {q ? 'No matches' : 'No chats yet'}
+        </div>
+      )
     return <>{filtered.map(c => <ChatRow key={c.id} c={c} />)}</>
   }
 
@@ -190,29 +215,31 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
       <aside
         style={{
           background: 'var(--side)',
+          backdropFilter: 'blur(22px)',
+          WebkitBackdropFilter: 'blur(22px)',
           borderRight: '1px solid var(--line)',
           display: 'flex', flexDirection: 'column',
-          padding: '16px 10px 12px',
-          gap: '8px',
+          padding: '18px 12px 14px',
+          gap: '10px',
           overflow: 'hidden',
-          width: '260px',
+          width: '272px',
           flexShrink: 0,
           height: '100vh',
         }}
       >
         {/* Brand */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '11px', padding: '6px 8px 14px', borderBottom: '1px solid var(--line)', userSelect: 'none' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '4px 6px 14px', borderBottom: '1px solid var(--line)', userSelect: 'none' }}>
           <div style={{
-            width: '38px', height: '38px', flexShrink: 0,
+            width: '40px', height: '40px', flexShrink: 0,
             background: 'linear-gradient(135deg, var(--g-start), var(--g-end))',
-            borderRadius: 'var(--r-md)', display: 'grid', placeItems: 'center',
-            color: '#fff', fontSize: '14px', fontWeight: 800, letterSpacing: '-.5px',
-            boxShadow: '0 4px 12px rgba(99,102,241,.35)',
+            borderRadius: '13px', display: 'grid', placeItems: 'center',
+            color: '#fff', fontSize: '13px', fontWeight: 800, letterSpacing: '-.4px',
+            boxShadow: 'var(--shadow-glow), inset 0 1px 0 rgba(255,255,255,.25)',
           }}>X1</div>
-          <div style={{ fontSize: '16px', fontWeight: 700, lineHeight: 1.2, color: 'var(--text)' }}>
+          <div style={{ fontSize: '15.5px', fontWeight: 700, lineHeight: 1.2, color: 'var(--text)', letterSpacing: '-.2px' }}>
             X1 Chat
-            <small style={{ display: 'block', fontSize: '9px', letterSpacing: '1.8px', fontWeight: 600, color: 'var(--text3)', textTransform: 'uppercase', marginTop: '2px' }}>
-              PRIVATE · LOCAL
+            <small style={{ display: 'block', fontSize: '8.5px', letterSpacing: '2px', fontWeight: 700, color: 'var(--accent)', textTransform: 'uppercase', marginTop: '3px', opacity: .9 }}>
+              Private · Local
             </small>
           </div>
         </div>
@@ -221,13 +248,15 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
         <button
           disabled={generating}
           onClick={newChat}
+          className="qq-new-chat"
           style={{
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '7px',
-            padding: '9px 14px',
-            border: '1.5px dashed var(--accent-bd)', borderRadius: 'var(--r-lg)',
-            color: 'var(--accent)', fontSize: '13.5px', fontWeight: 600,
-            background: 'none', cursor: 'pointer', flexShrink: 0,
-            transition: 'background .15s, border-color .15s',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
+            padding: '10px 14px',
+            border: '1px solid rgba(255,255,255,.14)', borderRadius: 'var(--r-lg)',
+            color: '#fff', fontSize: '13.5px', fontWeight: 600,
+            background: 'linear-gradient(135deg, var(--g-start), var(--g-end))',
+            cursor: 'pointer', flexShrink: 0,
+            boxShadow: 'var(--shadow-glow)',
           }}
         >
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
@@ -238,7 +267,7 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
 
         {/* Search */}
         <div style={{ position: 'relative', flexShrink: 0 }}>
-          <svg style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', width: '14px', height: '14px', opacity: .45, pointerEvents: 'none' }} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+          <svg style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)', width: '14px', height: '14px', opacity: .5, pointerEvents: 'none', color: 'var(--text3)' }} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
             <circle cx="6.5" cy="6.5" r="4"/><path d="M11 11l2.5 2.5"/>
           </svg>
           <input
@@ -246,8 +275,9 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
             placeholder="Search chats…"
             value={search}
             onChange={e => setSearch(e.target.value)}
+            className="qq-search"
             style={{
-              width: '100%', padding: '8px 10px 8px 32px',
+              width: '100%', padding: '9px 11px 9px 34px',
               background: 'var(--surface)', border: '1px solid var(--line)',
               borderRadius: 'var(--r-md)', fontSize: '13px', color: 'var(--text)',
               outline: 'none',
@@ -256,13 +286,17 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
         </div>
 
         {/* Pinned */}
-        <div style={{ fontSize: '10px', letterSpacing: '1.5px', fontWeight: 700, color: 'var(--text3)', padding: '2px 10px 0', textTransform: 'uppercase', flexShrink: 0 }}>Pinned</div>
-        <nav style={{ overflowY: 'auto', maxHeight: '148px', flexShrink: 0 }}>
-          <ChatList list={pinned} />
-        </nav>
+        {pinned.length > 0 && (
+          <>
+            <div style={{ fontSize: '9.5px', letterSpacing: '1.7px', fontWeight: 700, color: 'var(--text3)', padding: '4px 10px 0', textTransform: 'uppercase', flexShrink: 0 }}>Pinned</div>
+            <nav style={{ overflowY: 'auto', maxHeight: '148px', flexShrink: 0 }}>
+              <ChatList list={pinned} />
+            </nav>
+          </>
+        )}
 
         {/* Recent */}
-        <div style={{ fontSize: '10px', letterSpacing: '1.5px', fontWeight: 700, color: 'var(--text3)', padding: '2px 10px 0', textTransform: 'uppercase', flexShrink: 0 }}>Recent</div>
+        <div style={{ fontSize: '9.5px', letterSpacing: '1.7px', fontWeight: 700, color: 'var(--text3)', padding: '4px 10px 0', textTransform: 'uppercase', flexShrink: 0 }}>Recent</div>
         <nav style={{ overflowY: 'auto', flex: 1, minHeight: 0 }}>
           <ChatList list={unpinned} />
         </nav>
@@ -274,18 +308,21 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
             { label: 'Settings', icon: <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="8" cy="8" r="2.5"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M2.93 2.93l1.41 1.41M11.66 11.66l1.41 1.41M2.93 13.07l1.41-1.41M11.66 4.34l1.41-1.41"/></svg>, action: onSettings },
             { label: 'Switch theme', icon: <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M8 1a7 7 0 1 0 0 14V1Z" fill="currentColor" stroke="none" opacity=".5"/><circle cx="8" cy="8" r="7"/></svg>, action: toggleTheme },
           ].map(({ label, icon, action }) => (
-            <button key={label} onClick={action} style={{
-              display: 'flex', alignItems: 'center', gap: '8px',
-              padding: '7px 10px', borderRadius: 'var(--r-md)',
-              fontSize: '13px', color: 'var(--text2)',
-              background: 'none', border: 'none', cursor: 'pointer',
-              transition: 'background .12s, color .12s',
+            <button key={label} onClick={action} className="qq-icon-btn" style={{
+              display: 'flex', alignItems: 'center', gap: '9px',
+              padding: '8px 10px', borderRadius: 'var(--r-md)',
+              fontSize: '13px', color: 'var(--text2)', fontWeight: 500,
+              background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left',
             }}>
               {icon} {label}
             </button>
           ))}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'var(--text3)', padding: '7px 10px 2px' }}>
-            <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--success)', boxShadow: '0 0 6px var(--success)', flexShrink: 0, display: 'inline-block' }} />
+          <div style={{
+            display: 'flex', alignItems: 'center', gap: '7px', fontSize: '10.5px', color: 'var(--text3)',
+            margin: '6px 2px 0', padding: '6px 10px', border: '1px solid var(--line)',
+            borderRadius: '99px', background: 'var(--surface)', fontWeight: 500,
+          }}>
+            <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--success)', boxShadow: '0 0 8px var(--success)', flexShrink: 0, display: 'inline-block' }} />
             Local only · No cloud
           </div>
         </div>

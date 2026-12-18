@@ -24,18 +24,20 @@ function Dialog({ open, onClose, children, title }: { open: boolean; onClose: ()
 
   const dialogStyle: React.CSSProperties = {
     background: 'var(--surface2)', color: 'var(--text)',
-    border: '1px solid var(--line2)', borderRadius: 'var(--r-2xl)',
-    padding: '24px 26px', width: 'min(490px, calc(100% - 24px))',
-    boxShadow: 'var(--shadow-xl)', animation: 'dialogIn .2s var(--ease)',
+    border: '1px solid var(--line2)', borderRadius: '22px',
+    padding: '26px 28px', width: 'min(490px, calc(100% - 24px))',
+    backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)',
+    boxShadow: 'var(--shadow-xl), inset 0 1px 0 rgba(255,255,255,.06)',
+    animation: 'dialogIn .2s var(--ease)',
     maxHeight: '90vh', overflowY: 'auto',
   }
 
   return (
     <dialog ref={ref} style={dialogStyle}>
-      <style>{`dialog::backdrop { background: rgba(0,0,0,.7); backdrop-filter: blur(4px); } @keyframes dialogIn { from { opacity: 0; transform: scale(.96) translateY(-8px); } to { opacity: 1; transform: none; } }`}</style>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-        <h2 style={{ fontSize: '17px', fontWeight: 700 }}>{title}</h2>
-        <button onClick={onClose} style={{ width: '30px', height: '30px', borderRadius: 'var(--r-md)', display: 'grid', placeItems: 'center', color: 'var(--text3)', background: 'none', border: 'none', cursor: 'pointer' }} aria-label="Close">
+      <style>{`dialog::backdrop { background: rgba(4,4,10,.72); backdrop-filter: blur(8px); } @keyframes dialogIn { from { opacity: 0; transform: scale(.96) translateY(-8px); } to { opacity: 1; transform: none; } }`}</style>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
+        <h2 style={{ fontSize: '17px', fontWeight: 700, letterSpacing: '-.3px' }}>{title}</h2>
+        <button onClick={onClose} className="qq-icon-btn" style={{ width: '32px', height: '32px', borderRadius: '10px', display: 'grid', placeItems: 'center', color: 'var(--text3)', background: 'none', border: 'none', cursor: 'pointer' }} aria-label="Close">
           <svg width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" fill="none"><path d="M2 2l10 10M12 2 2 12"/></svg>
         </button>
       </div>
@@ -82,8 +84,8 @@ export function SettingsDialog({ open, onClose }: { open: boolean; onClose: () =
         Auto-generate chat titles
       </label>
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '20px', paddingTop: '16px', borderTop: '1px solid var(--line)' }}>
-        <button onClick={() => setForm(DEFAULTS)} style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '7px 10px', borderRadius: 'var(--r-md)', fontSize: '13px', color: 'var(--text2)', background: 'none', border: 'none', cursor: 'pointer' }}>Reset defaults</button>
-        <button onClick={() => { setSettings(form); onClose() }} style={{ background: 'linear-gradient(135deg, var(--g-start), var(--g-end))', color: '#fff', fontWeight: 700, borderRadius: 'var(--r-md)', padding: '8px 18px', fontSize: '13.5px', border: 'none', cursor: 'pointer', boxShadow: '0 4px 12px rgba(99,102,241,.3)' }}>Save settings</button>
+        <button onClick={() => setForm(DEFAULTS)} className="qq-chip" style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px', borderRadius: '11px', fontSize: '13px', color: 'var(--text2)', background: 'none', border: '1px solid transparent', cursor: 'pointer' }}>Reset defaults</button>
+        <button onClick={() => { setSettings(form); onClose() }} className="qq-new-chat" style={{ background: 'linear-gradient(135deg, var(--g-start), var(--g-end))', color: '#fff', fontWeight: 700, borderRadius: '11px', padding: '9px 20px', fontSize: '13.5px', border: '1px solid rgba(255,255,255,.14)', cursor: 'pointer', boxShadow: 'var(--shadow-glow)' }}>Save settings</button>
       </div>
     </Dialog>
   )
@@ -182,9 +184,9 @@ export function ExportMenu({ onMd, onJson, onClose }: { onMd: () => void; onJson
   }, [onClose])
 
   return (
-    <div style={{ position: 'fixed', zIndex: 100, right: '20px', top: '72px', background: 'var(--surface2)', border: '1px solid var(--line2)', borderRadius: 'var(--r-lg)', padding: '5px', minWidth: '165px', boxShadow: 'var(--shadow-lg)', display: 'flex', flexDirection: 'column', gap: '2px', animation: 'fadeUp .15s var(--ease)' }}>
+    <div style={{ position: 'fixed', zIndex: 100, right: '20px', top: '72px', background: 'var(--surface2)', border: '1px solid var(--line2)', borderRadius: 'var(--r-lg)', padding: '6px', minWidth: '175px', boxShadow: 'var(--shadow-lg)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)', display: 'flex', flexDirection: 'column', gap: '2px', animation: 'fadeUp .15s var(--ease)' }}>
       {[['Export Markdown', onMd], ['Export JSON', onJson]].map(([label, handler]) => (
-        <button key={label as string} onClick={handler as () => void} style={{ textAlign: 'left', padding: '8px 12px', borderRadius: 'var(--r-sm)', fontSize: '13px', color: 'var(--text2)', background: 'none', border: 'none', cursor: 'pointer', transition: 'background .1s' }}>{label as string}</button>
+        <button key={label as string} onClick={handler as () => void} className="qq-menu-item" style={{ textAlign: 'left', padding: '8px 11px', borderRadius: 'var(--r-sm)', fontSize: '13px', color: 'var(--text2)', background: 'none', border: 'none', cursor: 'pointer' }}>{label as string}</button>
       ))}
     </div>
   )

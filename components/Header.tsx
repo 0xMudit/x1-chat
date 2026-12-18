@@ -68,14 +68,15 @@ export function Header({ onMenuToggle, onShortcuts, onExport, onModelInfo }: Pro
     <header style={{
       height: '64px', flexShrink: 0,
       display: 'flex', alignItems: 'center', gap: '10px',
-      padding: '0 20px', borderBottom: '1px solid var(--line)',
-      background: 'var(--bg)',
+      padding: '0 22px', borderBottom: '1px solid var(--line)',
+      background: 'var(--topbar)',
+      backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)',
     }}>
       {/* Mobile menu toggle */}
       <button
         onClick={onMenuToggle}
-        className="mobile-only"
-        style={{ width: '34px', height: '34px', borderRadius: 'var(--r-md)', display: 'grid', placeItems: 'center', color: 'var(--text3)', background: 'none', border: 'none', cursor: 'pointer' }}
+        className="mobile-only qq-icon-btn"
+        style={{ width: '34px', height: '34px', borderRadius: '11px', display: 'grid', placeItems: 'center', color: 'var(--text3)', background: 'none', border: 'none', cursor: 'pointer' }}
         aria-label="Toggle sidebar"
       >
         <svg width="17" height="17" viewBox="0 0 17 17" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round">
@@ -84,21 +85,28 @@ export function Header({ onMenuToggle, onShortcuts, onExport, onModelInfo }: Pro
       </button>
 
       {/* Model select */}
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: 'block', fontSize: '9.5px', letterSpacing: '1.5px', fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', lineHeight: 1, marginBottom: '3px' }}>Active model</span>
-        <select
-          disabled={generating}
-          value={selectedModel}
-          onChange={e => setSelectedModel(e.target.value)}
-          style={{ border: 'none', background: 'transparent', fontSize: '14px', fontWeight: 600, color: 'var(--text)', cursor: 'pointer', maxWidth: '100%', appearance: 'none', WebkitAppearance: 'none', outline: 'none' }}
-        >
-          {models.length === 0 && <option value="">Loading…</option>}
-          {models.map(m => <option key={m} value={m}>{m}</option>)}
-        </select>
+      <div style={{ flex: 1, minWidth: 0, display: 'flex' }}>
+        <div style={{
+          display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start',
+          padding: '6px 13px', maxWidth: '100%', minWidth: 0,
+          background: 'var(--surface)', border: '1px solid var(--line)',
+          borderRadius: '13px', backdropFilter: 'blur(10px)',
+        }}>
+          <span style={{ display: 'block', fontSize: '8.5px', letterSpacing: '1.5px', fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', lineHeight: 1, marginBottom: '3px' }}>Active model</span>
+          <select
+            disabled={generating}
+            value={selectedModel}
+            onChange={e => setSelectedModel(e.target.value)}
+            style={{ border: 'none', background: 'transparent', fontSize: '13.5px', fontWeight: 600, color: 'var(--text)', cursor: 'pointer', maxWidth: '100%', appearance: 'none', WebkitAppearance: 'none', outline: 'none', letterSpacing: '-.1px' }}
+          >
+            {models.length === 0 && <option value="">Loading…</option>}
+            {models.map(m => <option key={m} value={m}>{m}</option>)}
+          </select>
+        </div>
       </div>
 
       {/* Model info */}
-      <button onClick={onModelInfo} style={{ width: '34px', height: '34px', flexShrink: 0, borderRadius: 'var(--r-md)', display: 'grid', placeItems: 'center', color: 'var(--text3)', background: 'none', border: 'none', cursor: 'pointer' }} title="Model info" aria-label="Model info">
+      <button onClick={onModelInfo} className="qq-icon-btn" style={{ width: '34px', height: '34px', flexShrink: 0, borderRadius: '11px', display: 'grid', placeItems: 'center', color: 'var(--text3)', background: 'none', border: 'none', cursor: 'pointer' }} title="Model info" aria-label="Model info">
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
           <circle cx="8" cy="8" r="6.5"/>
           <path d="M8 7v4.5M8 5v.5"/>
@@ -106,7 +114,7 @@ export function Header({ onMenuToggle, onShortcuts, onExport, onModelInfo }: Pro
       </button>
 
       {/* Connection status */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '11.5px', color: 'var(--text3)', whiteSpace: 'nowrap', flexShrink: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11.5px', color: 'var(--text2)', whiteSpace: 'nowrap', flexShrink: 0, padding: '6px 11px', background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: '99px' }}>
         <span style={{
           width: '6px', height: '6px', borderRadius: '50%',
           background: online ? 'var(--success)' : 'var(--danger)',
@@ -117,7 +125,8 @@ export function Header({ onMenuToggle, onShortcuts, onExport, onModelInfo }: Pro
         {!online && (
           <button
             onClick={() => { loadedRef.current = false; loadModels() }}
-            style={{ fontSize: '12px', padding: '3px 8px', borderRadius: 'var(--r-sm)', background: 'var(--hover2)', border: 'none', cursor: 'pointer', color: 'var(--text2)' }}
+            className="qq-chip"
+            style={{ fontSize: '11.5px', padding: '3px 8px', borderRadius: '99px', background: 'transparent', border: '1px solid var(--line)', cursor: 'pointer', color: 'var(--accent)' }}
           >Retry</button>
         )}
       </div>
@@ -131,7 +140,7 @@ export function Header({ onMenuToggle, onShortcuts, onExport, onModelInfo }: Pro
       )}
 
       {/* Shortcuts */}
-      <button onClick={onShortcuts} style={{ width: '34px', height: '34px', flexShrink: 0, borderRadius: 'var(--r-md)', display: 'grid', placeItems: 'center', color: 'var(--text3)', background: 'none', border: 'none', cursor: 'pointer' }} title="Keyboard shortcuts (Ctrl+/)" aria-label="Keyboard shortcuts">
+      <button onClick={onShortcuts} className="qq-icon-btn" style={{ width: '34px', height: '34px', flexShrink: 0, borderRadius: '11px', display: 'grid', placeItems: 'center', color: 'var(--text3)', background: 'none', border: 'none', cursor: 'pointer' }} title="Keyboard shortcuts (Ctrl+/)" aria-label="Keyboard shortcuts">
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
           <rect x="1.5" y="3.5" width="13" height="9" rx="2"/>
           <path d="M4 7h1M7 7h1M10 7h1M5.5 10h5"/>
@@ -139,7 +148,7 @@ export function Header({ onMenuToggle, onShortcuts, onExport, onModelInfo }: Pro
       </button>
 
       {/* Export */}
-      <button onClick={onExport} style={{ width: '34px', height: '34px', flexShrink: 0, borderRadius: 'var(--r-md)', display: 'grid', placeItems: 'center', color: 'var(--text3)', background: 'none', border: 'none', cursor: 'pointer' }} title="Export chat" aria-label="Export chat">
+      <button onClick={onExport} className="qq-icon-btn" style={{ width: '34px', height: '34px', flexShrink: 0, borderRadius: '11px', display: 'grid', placeItems: 'center', color: 'var(--text3)', background: 'none', border: 'none', cursor: 'pointer' }} title="Export chat" aria-label="Export chat">
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d="M8 2v9M4.5 7.5 8 11l3.5-3.5"/>
           <path d="M2 13h12"/>

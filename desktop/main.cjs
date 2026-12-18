@@ -175,14 +175,14 @@ function createSetupWindow(title, status) {
     maximizable: false,
     title: 'X1 Chat setup',
     autoHideMenuBar: true,
-    backgroundColor: '#0e0a1a',
+    backgroundColor: '#07070d',
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
     },
   })
-  const html = `<!doctype html><html><body style="margin:0;font-family:system-ui,sans-serif;background:#0e0a1a;color:#e9e4ff;display:flex;flex-direction:column;justify-content:center;padding:26px;box-sizing:border-box;height:100vh">
+  const html = `<!doctype html><html><body style="margin:0;font-family:system-ui,sans-serif;background:#07070d;color:#f4f4fb;display:flex;flex-direction:column;justify-content:center;padding:26px;box-sizing:border-box;height:100vh">
     <div style="font-size:17px;font-weight:700;margin-bottom:10px">${title}</div>
     <div id="status" style="font-size:13px;color:#b9b2d6;word-break:break-word">${status}</div>
   </body></html>`
@@ -313,7 +313,7 @@ function createWindow(url) {
     minWidth: 820,
     minHeight: 560,
     title: 'X1 Chat',
-    backgroundColor: '#0e0a1a',
+    backgroundColor: '#07070d',
     autoHideMenuBar: true,
     webPreferences: {
       contextIsolation: true,
