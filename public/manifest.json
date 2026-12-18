@@ -1,6 +1,6 @@
 {
-  "name": "QQ Chat",
-  "short_name": "QQ Chat",
+  "name": "X1 Chat",
+  "short_name": "X1 Chat",
   "description": "Private local AI chat powered by Ollama",
   "start_url": "/",
   "display": "standalone",

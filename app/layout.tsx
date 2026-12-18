@@ -3,7 +3,7 @@ import './globals.css'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 
 export const metadata: Metadata = {
-  title: 'QQ Chat',
+  title: 'X1 Chat',
   description: 'Private local AI chat powered by Ollama',
   manifest: '/manifest.json',
 }

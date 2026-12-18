@@ -115,7 +115,7 @@ export function Composer({ onSubmit, onStop }: Props) {
             id="promptInput"
             ref={textareaRef}
             rows={1}
-            placeholder="Message QQ Chat…"
+            placeholder="Message X1 Chat…"
             onInput={resize}
             onKeyDown={handleKeyDown}
             style={{

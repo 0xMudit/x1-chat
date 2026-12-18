@@ -26,7 +26,7 @@ function WelcomeScreen() {
         borderRadius: '18px', display: 'grid', placeItems: 'center',
         color: '#fff', fontSize: '18px', fontWeight: 800, letterSpacing: '-.5px',
         marginBottom: '24px', boxShadow: '0 8px 24px rgba(99,102,241,.3)',
-      }}>QQ</div>
+      }}>X1</div>
       <h1 style={{ fontSize: 'clamp(24px, 3.5vw, 36px)', fontWeight: 800, letterSpacing: '-1.2px', lineHeight: 1.15, color: 'var(--text)', marginBottom: '8px' }}>
         What can I help with?
       </h1>
@@ -100,11 +100,11 @@ function AssistantMessage({ msg, isLast, onRegenerate, chat }: { msg: Message; i
         color: '#fff', display: 'grid', placeItems: 'center',
         fontSize: '11px', fontWeight: 800, letterSpacing: '-.3px',
         boxShadow: '0 2px 8px rgba(99,102,241,.3)', marginTop: '2px',
-      }}>QQ</div>
+      }}>X1</div>
 
       <div style={{ minWidth: 0 }}>
         <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text2)', marginBottom: '7px', display: 'flex', alignItems: 'center', gap: '7px' }}>
-          QQ Chat
+          X1 Chat
           <span style={{ flex: 1, height: '1px', background: 'var(--line)', opacity: .5 }} />
         </div>
 

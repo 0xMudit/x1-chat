@@ -66,11 +66,11 @@ export default function Home() {
     if (!chat) { setErrorMsg('Start a chat before exporting.'); return }
     const lines = [`# ${chat.title}\n`]
     chat.messages.forEach(m => {
-      lines.push(`## ${m.role === 'user' ? 'You' : 'QQ Chat'}\n`)
+      lines.push(`## ${m.role === 'user' ? 'You' : 'X1 Chat'}\n`)
       if (m.images?.length) lines.push(`*[${m.images.length} image(s) attached]*\n`)
       lines.push(m.content + '\n')
     })
-    downloadText(lines.join('\n'), 'qqchat-' + chat.id.slice(0, 8) + '.md', 'text/markdown;charset=utf-8')
+    downloadText(lines.join('\n'), 'x1chat-' + chat.id.slice(0, 8) + '.md', 'text/markdown;charset=utf-8')
     setShowExport(false)
   }
 
@@ -79,7 +79,7 @@ export default function Home() {
     if (!chat) { setErrorMsg('Start a chat before exporting.'); return }
     downloadText(
       JSON.stringify({ exported: new Date().toISOString(), chat }, null, 2),
-      'qqchat-' + chat.id.slice(0, 8) + '.json',
+      'x1chat-' + chat.id.slice(0, 8) + '.json',
       'application/json;charset=utf-8'
     )
     setShowExport(false)
@@ -91,7 +91,7 @@ export default function Home() {
       try {
         const data = JSON.parse(reader.result as string)
         const chat = data.chat || data
-        if (!chat.id || !Array.isArray(chat.messages)) throw new Error('Invalid QQ Chat JSON')
+        if (!chat.id || !Array.isArray(chat.messages)) throw new Error('Invalid X1 Chat JSON')
         const st = useStore.getState()
         if (!st.chats.find(c => c.id === chat.id)) {
           st.addChat({ ...chat, pinned: chat.pinned || false })

@@ -208,9 +208,9 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
             borderRadius: 'var(--r-md)', display: 'grid', placeItems: 'center',
             color: '#fff', fontSize: '14px', fontWeight: 800, letterSpacing: '-.5px',
             boxShadow: '0 4px 12px rgba(99,102,241,.35)',
-          }}>QQ</div>
+          }}>X1</div>
           <div style={{ fontSize: '16px', fontWeight: 700, lineHeight: 1.2, color: 'var(--text)' }}>
-            QQ Chat
+            X1 Chat
             <small style={{ display: 'block', fontSize: '9px', letterSpacing: '1.8px', fontWeight: 600, color: 'var(--text3)', textTransform: 'uppercase', marginTop: '2px' }}>
               PRIVATE · LOCAL
             </small>
