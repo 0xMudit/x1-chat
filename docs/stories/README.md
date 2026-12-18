@@ -26,6 +26,9 @@ To claim a story, open a GitHub issue or comment on the existing issue. Then fol
 | [16](16-native-performance.md) | Native acceleration (C/C++/Go/Rust) spike | Large | 11 | Open |
 | [17](17-startup-preflight.md) | Startup preflight (Ollama and model setup) | Medium | 15 | Done |
 | [18](18-premium-ui.md) | Premium UI refresh | Medium | 15 | Done |
+| [19](19-apple-shadcn-ui.md) | Apple-style dark UI with shadcn/ui components | Medium | 18 | Done |
+| [20](20-caching-and-streaming.md) | Caching and streaming | Medium | 02, 12 | Done |
+| [21](21-max-performance.md) | Max performance mode (use all PC resources) | Medium | 15, 17 | Done |
 
 Size is a rough guide: Small is a few hours, Medium is a few days, Large is a week or more.
 

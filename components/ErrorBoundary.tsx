@@ -1,6 +1,8 @@
 'use client'
 
 import { ReactNode, useState, useEffect } from 'react'
+import { AlertTriangle } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 
 interface ErrorBoundaryState {
   hasError: boolean
@@ -24,29 +26,12 @@ export function ErrorBoundary({ children, fallback, onError }: ErrorBoundaryProp
 
   if (state.hasError) {
     return fallback || (
-      <div style={{
-        padding: '20px',
-        background: 'var(--danger-lo)',
-        border: '1px solid rgba(248,113,113,.25)',
-        borderRadius: 'var(--r-md)',
-        color: 'var(--danger)',
-        textAlign: 'center',
-      }}>
+      <div className="m-4 flex flex-col items-center gap-3 rounded-2xl border border-destructive/25 bg-destructive/10 p-6 text-center text-sm text-destructive">
+        <AlertTriangle className="h-5 w-5" />
         <p>Something went wrong. The UI has recovered.</p>
-        <button
-          onClick={() => setState({ hasError: false }) }
-          style={{
-            marginTop: '10px',
-            padding: '8px 16px',
-            background: 'var(--accent)',
-            color: '#fff',
-            border: 'none',
-            borderRadius: 'var(--r-sm)',
-            cursor: 'pointer',
-          }}
-        >
+        <Button variant="outline" size="sm" onClick={() => setState({ hasError: false })}>
           Try again
-        </button>
+        </Button>
       </div>
     )
   }

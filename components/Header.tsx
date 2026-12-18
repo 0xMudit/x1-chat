@@ -1,25 +1,51 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
+import { Activity, Braces, Download, FileText, Info, Keyboard, Menu } from 'lucide-react'
 import { useStore } from '@/store'
 import type { OllamaModel } from '@/types'
+import { cn } from '@/lib/utils'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Separator } from '@/components/ui/separator'
+import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select'
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
 interface Props {
   onMenuToggle: () => void
   onShortcuts: () => void
-  onExport: () => void
   onModelInfo: () => void
+  exportOpen: boolean
+  onExportOpenChange: (open: boolean) => void
+  onExportMd: () => void
+  onExportJson: () => void
 }
 
-export function Header({ onMenuToggle, onShortcuts, onExport, onModelInfo }: Props) {
+export function Header({
+  onMenuToggle, onShortcuts, onModelInfo,
+  exportOpen, onExportOpenChange, onExportMd, onExportJson,
+}: Props) {
   const { online, setOnline, selectedModel, setSelectedModel, generating } = useStore()
   const [models, setModels] = useState<string[]>([])
   const [status, setStatus] = useState('Connecting…')
   const [perf, setPerf] = useState<{ tps: number; evalCount: number } | null>(null)
   const loadedRef = useRef(false)
 
-  async function loadModels() {
+  function preloadModel(name: string) {
+    if (!name) return
+    // Load the model into RAM/VRAM at startup and keep it warm.
+    fetch('/api/preload', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: name }),
+    }).catch(() => {})
+  }
+
+  async function loadModels(refresh = false) {
     try {
-      const r = await fetch('/api/models')
+      const r = await fetch(refresh ? '/api/models?refresh=1' : '/api/models')
       const data = await r.json()
       if (!r.ok) throw new Error(data.error)
       const list: string[] = (data.models || [])
@@ -31,6 +57,7 @@ export function Header({ onMenuToggle, onShortcuts, onExport, onModelInfo }: Pro
       const saved = useStore.getState().selectedModel
       const sel = list.includes(saved) ? saved : list[0]
       setSelectedModel(sel)
+      preloadModel(sel)
       setOnline(true)
       setStatus('Connected')
     } catch (e: unknown) {
@@ -65,95 +92,123 @@ export function Header({ onMenuToggle, onShortcuts, onExport, onModelInfo }: Pro
   }, [])
 
   return (
-    <header style={{
-      height: '64px', flexShrink: 0,
-      display: 'flex', alignItems: 'center', gap: '10px',
-      padding: '0 22px', borderBottom: '1px solid var(--line)',
-      background: 'var(--topbar)',
-      backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)',
-    }}>
+    <header className="flex h-14 shrink-0 items-center gap-1 border-b border-border/60 bg-background/75 px-2 backdrop-blur-xl sm:px-4">
       {/* Mobile menu toggle */}
-      <button
+      <Button
+        variant="ghost"
+        size="icon"
         onClick={onMenuToggle}
-        className="mobile-only qq-icon-btn"
-        style={{ width: '34px', height: '34px', borderRadius: '11px', display: 'grid', placeItems: 'center', color: 'var(--text3)', background: 'none', border: 'none', cursor: 'pointer' }}
+        className="md:hidden"
         aria-label="Toggle sidebar"
       >
-        <svg width="17" height="17" viewBox="0 0 17 17" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round">
-          <path d="M2 4h13M2 8.5h13M2 13h13"/>
-        </svg>
-      </button>
+        <Menu className="h-4 w-4" />
+      </Button>
 
-      {/* Model select */}
-      <div style={{ flex: 1, minWidth: 0, display: 'flex' }}>
-        <div style={{
-          display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start',
-          padding: '6px 13px', maxWidth: '100%', minWidth: 0,
-          background: 'var(--surface)', border: '1px solid var(--line)',
-          borderRadius: '13px', backdropFilter: 'blur(10px)',
-        }}>
-          <span style={{ display: 'block', fontSize: '8.5px', letterSpacing: '1.5px', fontWeight: 700, color: 'var(--text3)', textTransform: 'uppercase', lineHeight: 1, marginBottom: '3px' }}>Active model</span>
-          <select
-            disabled={generating}
-            value={selectedModel}
-            onChange={e => setSelectedModel(e.target.value)}
-            style={{ border: 'none', background: 'transparent', fontSize: '13.5px', fontWeight: 600, color: 'var(--text)', cursor: 'pointer', maxWidth: '100%', appearance: 'none', WebkitAppearance: 'none', outline: 'none', letterSpacing: '-.1px' }}
+      {/* Model selector */}
+      <div className="min-w-0 flex-1">
+        <Select
+          value={selectedModel}
+          onValueChange={m => { setSelectedModel(m); preloadModel(m) }}
+          disabled={generating || models.length === 0}
+        >
+          <SelectTrigger
+            className="h-auto w-auto max-w-full gap-1.5 rounded-[10px] border-0 bg-transparent px-2.5 py-1 shadow-none hover:bg-accent/70 focus:ring-0 data-[state=open]:bg-accent/70"
+            aria-label="Active model"
           >
-            {models.length === 0 && <option value="">Loading…</option>}
-            {models.map(m => <option key={m} value={m}>{m}</option>)}
-          </select>
-        </div>
+            <div className="flex min-w-0 flex-col items-start gap-0.5 text-left">
+              <span className="text-[9px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                Active model
+              </span>
+              <span className="max-w-[46vw] truncate text-[13px] font-medium text-foreground sm:max-w-[340px]">
+                {selectedModel || 'Loading…'}
+              </span>
+            </div>
+          </SelectTrigger>
+          <SelectContent position="popper" align="start" className="max-w-[min(440px,90vw)]">
+            {models.map(m => (
+              <SelectItem key={m} value={m}>{m}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       {/* Model info */}
-      <button onClick={onModelInfo} className="qq-icon-btn" style={{ width: '34px', height: '34px', flexShrink: 0, borderRadius: '11px', display: 'grid', placeItems: 'center', color: 'var(--text3)', background: 'none', border: 'none', cursor: 'pointer' }} title="Model info" aria-label="Model info">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-          <circle cx="8" cy="8" r="6.5"/>
-          <path d="M8 7v4.5M8 5v.5"/>
-        </svg>
-      </button>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button variant="ghost" size="icon" onClick={onModelInfo} aria-label="Model info">
+            <Info className="h-4 w-4" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>Model info</TooltipContent>
+      </Tooltip>
 
       {/* Connection status */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11.5px', color: 'var(--text2)', whiteSpace: 'nowrap', flexShrink: 0, padding: '6px 11px', background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: '99px' }}>
-        <span style={{
-          width: '6px', height: '6px', borderRadius: '50%',
-          background: online ? 'var(--success)' : 'var(--danger)',
-          boxShadow: `0 0 6px ${online ? 'var(--success)' : 'var(--danger)'}`,
-          flexShrink: 0, display: 'inline-block',
-        }} />
-        <span style={{ fontWeight: 500 }}>{status}</span>
+      <Badge
+        variant="outline"
+        className="hidden h-8 gap-1.5 rounded-full border-border/70 bg-card/60 px-3 text-[11px] font-medium text-muted-foreground sm:inline-flex"
+      >
+        <span
+          className={cn(
+            'h-1.5 w-1.5 shrink-0 rounded-full',
+            online ? 'bg-success' : 'bg-destructive'
+          )}
+        />
+        {status}
         {!online && (
           <button
-            onClick={() => { loadedRef.current = false; loadModels() }}
-            className="qq-chip"
-            style={{ fontSize: '11.5px', padding: '3px 8px', borderRadius: '99px', background: 'transparent', border: '1px solid var(--line)', cursor: 'pointer', color: 'var(--accent)' }}
-          >Retry</button>
+            onClick={() => { loadedRef.current = false; loadModels(true) }}
+            className="ml-1 font-medium text-primary hover:underline"
+          >
+            Retry
+          </button>
         )}
-      </div>
+      </Badge>
 
       {/* Perf overlay */}
       {perf && generating && (
-        <div className="perf-pulse" style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', fontWeight: 600, whiteSpace: 'nowrap', color: 'var(--accent)', background: 'var(--accent-lo)', border: '1px solid var(--accent-bd)', borderRadius: '99px', padding: '3px 10px', flexShrink: 0 }}>
-          <span>{perf.tps.toFixed(1)} t/s</span>
-          <span>{perf.evalCount} tok</span>
-        </div>
+        <Badge variant="default" className="h-7 shrink-0 gap-1.5 px-2.5 text-[11px] tabular-nums">
+          <Activity className="h-3 w-3 animate-pulse" />
+          {perf.tps.toFixed(1)} t/s
+          <span className="opacity-70">·</span>
+          {perf.evalCount} tok
+        </Badge>
       )}
 
-      {/* Shortcuts */}
-      <button onClick={onShortcuts} className="qq-icon-btn" style={{ width: '34px', height: '34px', flexShrink: 0, borderRadius: '11px', display: 'grid', placeItems: 'center', color: 'var(--text3)', background: 'none', border: 'none', cursor: 'pointer' }} title="Keyboard shortcuts (Ctrl+/)" aria-label="Keyboard shortcuts">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-          <rect x="1.5" y="3.5" width="13" height="9" rx="2"/>
-          <path d="M4 7h1M7 7h1M10 7h1M5.5 10h5"/>
-        </svg>
-      </button>
+      <Separator orientation="vertical" className="mx-1 hidden h-5 sm:block" />
 
-      {/* Export */}
-      <button onClick={onExport} className="qq-icon-btn" style={{ width: '34px', height: '34px', flexShrink: 0, borderRadius: '11px', display: 'grid', placeItems: 'center', color: 'var(--text3)', background: 'none', border: 'none', cursor: 'pointer' }} title="Export chat" aria-label="Export chat">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M8 2v9M4.5 7.5 8 11l3.5-3.5"/>
-          <path d="M2 13h12"/>
-        </svg>
-      </button>
+      {/* Shortcuts */}
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button variant="ghost" size="icon" onClick={onShortcuts} aria-label="Keyboard shortcuts">
+            <Keyboard className="h-4 w-4" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>Keyboard shortcuts (Ctrl+/)</TooltipContent>
+      </Tooltip>
+
+      {/* Export menu */}
+      <DropdownMenu open={exportOpen} onOpenChange={onExportOpenChange}>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label="Export chat">
+                <Download className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+          </TooltipTrigger>
+          <TooltipContent>Export chat (Ctrl+E)</TooltipContent>
+        </Tooltip>
+        <DropdownMenuContent align="end" className="w-48">
+          <DropdownMenuItem onSelect={onExportMd}>
+            <FileText />
+            Export Markdown
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={onExportJson}>
+            <Braces />
+            Export JSON
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </header>
   )
 }

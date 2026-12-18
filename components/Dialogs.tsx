@@ -1,50 +1,17 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useStore, DEFAULTS } from '@/store'
 import type { Settings, ModelInfo } from '@/types'
-
-/* ── shared dialog shell ── */
-function Dialog({ open, onClose, children, title }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null)
-
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    if (open) el.showModal()
-    else el.close()
-  }, [open])
-
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const handler = () => onClose()
-    el.addEventListener('cancel', handler)
-    return () => el.removeEventListener('cancel', handler)
-  }, [onClose])
-
-  const dialogStyle: React.CSSProperties = {
-    background: 'var(--surface2)', color: 'var(--text)',
-    border: '1px solid var(--line2)', borderRadius: '22px',
-    padding: '26px 28px', width: 'min(490px, calc(100% - 24px))',
-    backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)',
-    boxShadow: 'var(--shadow-xl), inset 0 1px 0 rgba(255,255,255,.06)',
-    animation: 'dialogIn .2s var(--ease)',
-    maxHeight: '90vh', overflowY: 'auto',
-  }
-
-  return (
-    <dialog ref={ref} style={dialogStyle}>
-      <style>{`dialog::backdrop { background: rgba(4,4,10,.72); backdrop-filter: blur(8px); } @keyframes dialogIn { from { opacity: 0; transform: scale(.96) translateY(-8px); } to { opacity: 1; transform: none; } }`}</style>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px' }}>
-        <h2 style={{ fontSize: '17px', fontWeight: 700, letterSpacing: '-.3px' }}>{title}</h2>
-        <button onClick={onClose} className="qq-icon-btn" style={{ width: '32px', height: '32px', borderRadius: '10px', display: 'grid', placeItems: 'center', color: 'var(--text3)', background: 'none', border: 'none', cursor: 'pointer' }} aria-label="Close">
-          <svg width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" fill="none"><path d="M2 2l10 10M12 2 2 12"/></svg>
-        </button>
-      </div>
-      {children}
-    </dialog>
-  )
-}
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Kbd } from '@/components/ui/kbd'
+import { Label } from '@/components/ui/label'
+import { Separator } from '@/components/ui/separator'
+import { Switch } from '@/components/ui/switch'
+import { Textarea } from '@/components/ui/textarea'
+import {
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+} from '@/components/ui/dialog'
 
 /* ── Settings dialog ── */
 export function SettingsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -53,40 +20,93 @@ export function SettingsDialog({ open, onClose }: { open: boolean; onClose: () =
 
   useEffect(() => { if (open) setForm(settings) }, [open])
 
-  function input(key: keyof Settings) {
+  function bind(key: keyof Settings, numeric = false) {
     return {
       value: String(form[key]),
       onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        const val = e.target.type === 'checkbox' ? (e.target as HTMLInputElement).checked : (e.target.type === 'number' ? Number(e.target.value) : e.target.value)
-        setForm(f => ({ ...f, [key]: val }))
+        setForm(f => ({ ...f, [key]: numeric ? Number(e.target.value) : e.target.value }))
       },
     }
   }
 
-  const labelStyle: React.CSSProperties = { display: 'grid', gap: '5px', fontSize: '12.5px', fontWeight: 600, color: 'var(--text2)', marginBottom: '14px' }
-  const inputStyle: React.CSSProperties = { background: 'var(--surface)', border: '1px solid var(--line2)', borderRadius: 'var(--r-md)', padding: '8px 11px', width: '100%', color: 'var(--text)', fontSize: '13.5px', outline: 'none', fontFamily: 'inherit' }
-
   return (
-    <Dialog open={open} onClose={onClose} title="Settings">
-      <p style={{ fontSize: '13px', color: 'var(--text2)', marginBottom: '16px', lineHeight: 1.6 }}>
-        Changes apply from your next message. Set max tokens to −1 for no generation limit.
-      </p>
-      <label style={labelStyle}>System prompt<textarea {...input('system')} rows={4} placeholder="You are a helpful assistant." style={{ ...inputStyle, resize: 'vertical' }} /></label>
-      <label style={labelStyle}>Context window (tokens)<input type="number" min={512} max={262144} {...input('ctx')} style={inputStyle} /></label>
-      <label style={labelStyle}>Max output tokens<input type="number" min={-1} max={262144} {...input('predict')} style={inputStyle} /></label>
-      <label style={labelStyle}>Temperature<input type="number" min={0} max={2} step={0.05} {...input('temp')} style={inputStyle} /></label>
-      <label style={{ display: 'flex', alignItems: 'center', gap: '9px', fontSize: '13px', fontWeight: 500, color: 'var(--text2)', marginBottom: '10px', cursor: 'pointer' }}>
-        <input type="checkbox" checked={form.showPerf} onChange={e => setForm(f => ({ ...f, showPerf: e.target.checked }))} style={{ width: '15px', height: '15px', accentColor: 'var(--accent)' }} />
-        Show performance stats
-      </label>
-      <label style={{ display: 'flex', alignItems: 'center', gap: '9px', fontSize: '13px', fontWeight: 500, color: 'var(--text2)', marginBottom: '10px', cursor: 'pointer' }}>
-        <input type="checkbox" checked={form.autoTitle} onChange={e => setForm(f => ({ ...f, autoTitle: e.target.checked }))} style={{ width: '15px', height: '15px', accentColor: 'var(--accent)' }} />
-        Auto-generate chat titles
-      </label>
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '20px', paddingTop: '16px', borderTop: '1px solid var(--line)' }}>
-        <button onClick={() => setForm(DEFAULTS)} className="qq-chip" style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '8px 12px', borderRadius: '11px', fontSize: '13px', color: 'var(--text2)', background: 'none', border: '1px solid transparent', cursor: 'pointer' }}>Reset defaults</button>
-        <button onClick={() => { setSettings(form); onClose() }} className="qq-new-chat" style={{ background: 'linear-gradient(135deg, var(--g-start), var(--g-end))', color: '#fff', fontWeight: 700, borderRadius: '11px', padding: '9px 20px', fontSize: '13.5px', border: '1px solid rgba(255,255,255,.14)', cursor: 'pointer', boxShadow: 'var(--shadow-glow)' }}>Save settings</button>
-      </div>
+    <Dialog open={open} onOpenChange={o => { if (!o) onClose() }}>
+      <DialogContent className="max-w-[500px]">
+        <DialogHeader>
+          <DialogTitle>Settings</DialogTitle>
+          <DialogDescription>
+            Changes apply from your next message. Set max output tokens to −1 for no limit.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="grid gap-3">
+          <div className="grid gap-1.5">
+            <Label htmlFor="set-system">System prompt</Label>
+            <Textarea
+              id="set-system"
+              rows={3}
+              placeholder="You are a helpful assistant."
+              className="min-h-[60px] resize-y"
+              {...bind('system')}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-1.5">
+              <Label htmlFor="set-ctx">Context window (tokens)</Label>
+              <Input id="set-ctx" type="number" min={512} max={262144} {...bind('ctx', true)} />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="set-predict">Max output tokens</Label>
+              <Input id="set-predict" type="number" min={-1} max={262144} {...bind('predict', true)} />
+            </div>
+          </div>
+
+          <div className="grid gap-1.5">
+            <Label htmlFor="set-temp">Temperature</Label>
+            <Input id="set-temp" type="number" min={0} max={2} step={0.05} {...bind('temp', true)} />
+          </div>
+
+          <div className="overflow-hidden rounded-xl border border-border/70 bg-card/50">
+            <div className="flex items-center justify-between gap-4 px-3.5 py-2.5">
+              <div className="space-y-0.5">
+                <Label htmlFor="set-perf" className="text-[13px] font-medium text-foreground">
+                  Show performance stats
+                </Label>
+                <p className="text-xs text-muted-foreground">Show tokens per second while generating.</p>
+              </div>
+              <Switch
+                id="set-perf"
+                checked={form.showPerf}
+                onCheckedChange={v => setForm(f => ({ ...f, showPerf: v }))}
+              />
+            </div>
+            <Separator />
+            <div className="flex items-center justify-between gap-4 px-3.5 py-2.5">
+              <div className="space-y-0.5">
+                <Label htmlFor="set-title" className="text-[13px] font-medium text-foreground">
+                  Auto-generate chat titles
+                </Label>
+                <p className="text-xs text-muted-foreground">Name new chats from the first message.</p>
+              </div>
+              <Switch
+                id="set-title"
+                checked={form.autoTitle}
+                onCheckedChange={v => setForm(f => ({ ...f, autoTitle: v }))}
+              />
+            </div>
+          </div>
+        </div>
+
+        <DialogFooter className="gap-2 border-t border-border/60 pt-3 sm:justify-between">
+          <Button type="button" variant="ghost" onClick={() => setForm({ ...DEFAULTS })}>
+            Reset defaults
+          </Button>
+          <Button type="button" onClick={() => { setSettings(form); onClose() }}>
+            Save settings
+          </Button>
+        </DialogFooter>
+      </DialogContent>
     </Dialog>
   )
 }
@@ -117,29 +137,47 @@ export function ModelInfoDialog({ open, onClose, modelName }: { open: boolean; o
   ].filter(([, v]) => v) : []
 
   return (
-    <Dialog open={open} onClose={onClose} title="Model info">
-      {loading && <p style={{ color: 'var(--text3)' }}>Loading…</p>}
-      {error   && <p style={{ color: 'var(--danger)' }}>Error: {error}</p>}
-      {info && (
-        <>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
-            <tbody>
-              {rows.map(([k, v]) => (
-                <tr key={k as string} style={{ borderBottom: '1px solid var(--line)' }}>
-                  <td style={{ color: 'var(--text3)', padding: '7px 14px 7px 0', fontWeight: 600, whiteSpace: 'nowrap', width: '40%' }}>{k}</td>
-                  <td style={{ padding: '6px 4px' }}>{v}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {info.modelfile && (
-            <>
-              <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text3)', letterSpacing: '1px', textTransform: 'uppercase', margin: '16px 0 6px' }}>Modelfile (truncated)</div>
-              <pre style={{ background: 'var(--surface)', border: '1px solid var(--line2)', borderRadius: 'var(--r-md)', padding: '12px 14px', fontSize: '12px', overflow: 'auto', maxHeight: '200px', fontFamily: 'Consolas, monospace', whiteSpace: 'pre', color: 'var(--text2)' }}>{info.modelfile.slice(0, 2000)}</pre>
-            </>
-          )}
-        </>
-      )}
+    <Dialog open={open} onOpenChange={o => { if (!o) onClose() }}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Model info</DialogTitle>
+        </DialogHeader>
+
+        {loading && <p className="text-[13px] text-muted-foreground">Loading…</p>}
+        {error && (
+          <p className="rounded-xl border border-destructive/25 bg-destructive/10 px-3 py-2 text-[13px] text-destructive">
+            Error: {error}
+          </p>
+        )}
+        {info && (
+          <div className="space-y-4">
+            <div className="overflow-hidden rounded-xl border border-border/70 bg-card/50">
+              <table className="w-full border-collapse text-[13px]">
+                <tbody>
+                  {rows.map(([k, v]) => (
+                    <tr key={k as string} className="border-b border-border/60 last:border-b-0">
+                      <td className="w-[40%] whitespace-nowrap px-3.5 py-2.5 text-xs font-medium text-muted-foreground">
+                        {k}
+                      </td>
+                      <td className="break-all px-3.5 py-2.5 text-[13px] text-foreground">{v}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {info.modelfile && (
+              <div>
+                <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                  Modelfile (truncated)
+                </div>
+                <pre className="max-h-[200px] overflow-auto whitespace-pre rounded-xl border border-border/70 bg-secondary/50 p-3 font-mono text-xs leading-relaxed text-muted-foreground">
+                  {info.modelfile.slice(0, 2000)}
+                </pre>
+              </div>
+            )}
+          </div>
+        )}
+      </DialogContent>
     </Dialog>
   )
 }
@@ -157,37 +195,25 @@ export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () 
     ['Escape', 'Close / stop generation'],
     ['Ctrl + ↑ / ↓', 'Switch chat'],
   ]
+
   return (
-    <Dialog open={open} onClose={onClose} title="Keyboard shortcuts">
-      <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-        <tbody>
+    <Dialog open={open} onOpenChange={o => { if (!o) onClose() }}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Keyboard shortcuts</DialogTitle>
+        </DialogHeader>
+        <div className="overflow-hidden rounded-xl border border-border/70 bg-card/50">
           {shortcuts.map(([k, v]) => (
-            <tr key={k} style={{ borderBottom: '1px solid var(--line)' }}>
-              <td style={{ padding: '10px 6px', fontSize: '13px', width: '44%' }}>
-                <kbd style={{ display: 'inline-block', background: 'var(--surface)', border: '1px solid var(--line2)', borderBottomWidth: '2px', borderRadius: 'var(--r-sm)', padding: '2px 7px', fontSize: '11.5px', fontFamily: 'Consolas, monospace', whiteSpace: 'nowrap', color: 'var(--text2)' }}>{k}</kbd>
-              </td>
-              <td style={{ padding: '10px 6px', fontSize: '13px' }}>{v}</td>
-            </tr>
+            <div
+              key={k}
+              className="flex items-center justify-between gap-4 border-b border-border/60 px-3.5 py-2.5 last:border-b-0"
+            >
+              <span className="text-[13px] text-foreground">{v}</span>
+              <Kbd>{k}</Kbd>
+            </div>
           ))}
-        </tbody>
-      </table>
+        </div>
+      </DialogContent>
     </Dialog>
-  )
-}
-
-/* ── Export menu ── */
-export function ExportMenu({ onMd, onJson, onClose }: { onMd: () => void; onJson: () => void; onClose: () => void }) {
-  useEffect(() => {
-    const handler = () => onClose()
-    setTimeout(() => document.addEventListener('click', handler), 10)
-    return () => document.removeEventListener('click', handler)
-  }, [onClose])
-
-  return (
-    <div style={{ position: 'fixed', zIndex: 100, right: '20px', top: '72px', background: 'var(--surface2)', border: '1px solid var(--line2)', borderRadius: 'var(--r-lg)', padding: '6px', minWidth: '175px', boxShadow: 'var(--shadow-lg)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)', display: 'flex', flexDirection: 'column', gap: '2px', animation: 'fadeUp .15s var(--ease)' }}>
-      {[['Export Markdown', onMd], ['Export JSON', onJson]].map(([label, handler]) => (
-        <button key={label as string} onClick={handler as () => void} className="qq-menu-item" style={{ textAlign: 'left', padding: '8px 11px', borderRadius: 'var(--r-sm)', fontSize: '13px', color: 'var(--text2)', background: 'none', border: 'none', cursor: 'pointer' }}>{label as string}</button>
-      ))}
-    </div>
   )
 }

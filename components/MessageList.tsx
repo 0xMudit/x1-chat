@@ -1,57 +1,61 @@
 'use client'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import {
+  BarChart3, Check, Code2, Copy, GraduationCap, Languages, Lightbulb, PenLine, RotateCcw,
+} from 'lucide-react'
 import { useStore } from '@/store'
 import { MarkdownContent } from './MarkdownContent'
 import type { Message } from '@/types'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
 interface Props {
   onRegenerate: () => void
 }
 
-function WelcomeScreen() {
-  const prompts = [
-    { icon: '✦', title: 'Learn',     sub: 'Understand a complex idea',    prompt: 'Explain a complex idea in simple terms.' },
-    { icon: '✎', title: 'Write',     sub: 'Draft, brainstorm or refine',  prompt: 'Help me brainstorm ideas for a project.' },
-    { icon: '</>', title: 'Code',    sub: 'Debug and build software',     prompt: 'Help me write a Python program.' },
-    { icon: '◎', title: 'Study',     sub: 'Practice with active recall',  prompt: 'Create five active recall questions on a topic.' },
-    { icon: '◈', title: 'Analyse',   sub: 'Break down data or arguments', prompt: 'Analyse the pros and cons of this idea:' },
-    { icon: '⇄', title: 'Translate', sub: 'Multi-language tasks',         prompt: 'Translate the following text to French:' },
-  ]
+const PROMPTS = [
+  { icon: Lightbulb, title: 'Learn', sub: 'Understand a complex idea', prompt: 'Explain a complex idea in simple terms.' },
+  { icon: PenLine, title: 'Write', sub: 'Draft, brainstorm or refine', prompt: 'Help me brainstorm ideas for a project.' },
+  { icon: Code2, title: 'Code', sub: 'Debug and build software', prompt: 'Help me write a Python program.' },
+  { icon: GraduationCap, title: 'Study', sub: 'Practice with active recall', prompt: 'Create five active recall questions on a topic.' },
+  { icon: BarChart3, title: 'Analyse', sub: 'Break down data or arguments', prompt: 'Analyse the pros and cons of this idea:' },
+  { icon: Languages, title: 'Translate', sub: 'Multi-language tasks', prompt: 'Translate the following text to French:' },
+]
 
+function fillPrompt(prompt: string) {
+  const ta = document.getElementById('promptInput') as HTMLTextAreaElement | null
+  if (ta) {
+    ta.value = prompt
+    ta.focus()
+    ta.dispatchEvent(new Event('input', { bubbles: true }))
+  }
+}
+
+function WelcomeScreen() {
   return (
-    <div style={{ margin: 'auto', width: '100%', maxWidth: '680px', padding: '40px 0 24px', animation: 'fadeIn .45s var(--ease)' }}>
-      <div style={{
-        width: '60px', height: '60px',
-        background: 'linear-gradient(135deg, var(--g-start), var(--g-end))',
-        borderRadius: '19px', display: 'grid', placeItems: 'center',
-        color: '#fff', fontSize: '19px', fontWeight: 800, letterSpacing: '-.5px',
-        marginBottom: '26px',
-        boxShadow: 'var(--shadow-glow), inset 0 1px 0 rgba(255,255,255,.28)',
-      }}>X1</div>
-      <h1 className="qq-gradient-text" style={{ fontSize: 'clamp(26px, 4vw, 40px)', fontWeight: 800, letterSpacing: '-1.4px', lineHeight: 1.1, marginBottom: '10px' }}>
+    <div className="m-auto w-full max-w-[760px] animate-fade-in px-1 pb-3 pt-3">
+      <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-b from-[#2f9bff] to-[#0071e3] text-sm font-bold tracking-tight text-white shadow-xl shadow-primary/25 ring-1 ring-white/15">
+        X1
+      </div>
+      <h1 className="mb-1.5 text-[clamp(26px,3.5vw,36px)] font-bold leading-[1.08] tracking-[-0.035em] text-foreground">
         What can I help with?
       </h1>
-      <p style={{ fontSize: '14.5px', color: 'var(--text2)', marginBottom: '34px', lineHeight: 1.65, maxWidth: '460px' }}>
+      <p className="mb-6 max-w-md text-sm leading-relaxed text-muted-foreground">
         Your private AI, running entirely on your machine.
       </p>
-      <div className="suggestions" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
-        {prompts.map(({ icon, title, sub, prompt }) => (
+      <div className="suggestions grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+        {PROMPTS.map(({ icon: Icon, title, sub, prompt }) => (
           <button
             key={title}
-            className="qq-prompt-card"
-            onClick={() => {
-              const ta = document.getElementById('promptInput') as HTMLTextAreaElement | null
-              if (ta) { ta.value = prompt; ta.focus(); ta.dispatchEvent(new Event('input', { bubbles: true })) }
-            }}
-            style={{ padding: '16px', textAlign: 'left', cursor: 'pointer' }}
+            onClick={() => fillPrompt(prompt)}
+            className="group flex flex-col items-start gap-1 rounded-2xl border border-border/70 bg-card/70 p-3.5 text-left backdrop-blur-xl transition-all duration-200 hover:-translate-y-0.5 hover:border-border hover:bg-card hover:shadow-lg hover:shadow-black/20 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
           >
-            <span style={{
-              width: '28px', height: '28px', borderRadius: '9px', display: 'grid', placeItems: 'center',
-              background: 'var(--accent-lo)', border: '1px solid var(--accent-bd)',
-              color: 'var(--accent)', fontSize: '12px', fontWeight: 700, marginBottom: '11px',
-            }}>{icon}</span>
-            <strong style={{ display: 'block', fontSize: '13.5px', fontWeight: 650, color: 'var(--text)', marginBottom: '3px', letterSpacing: '-.1px' }}>{title}</strong>
-            <small style={{ fontSize: '12px', color: 'var(--text2)', lineHeight: 1.45, display: 'block' }}>{sub}</small>
+            <span className="mb-1 flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+              <Icon className="h-3.5 w-3.5" />
+            </span>
+            <span className="text-[13px] font-semibold tracking-tight text-foreground">{title}</span>
+            <span className="text-xs leading-relaxed text-muted-foreground">{sub}</span>
           </button>
         ))}
       </div>
@@ -61,100 +65,120 @@ function WelcomeScreen() {
 
 function UserMessage({ msg }: { msg: Message }) {
   return (
-    <article style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', animation: 'msgIn .22s var(--ease)' }}>
+    <article className="flex animate-msg-in flex-col items-end gap-2">
       {msg.images && msg.images.length > 0 && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'flex-end', marginBottom: '8px' }}>
+        <div className="flex flex-wrap justify-end gap-2">
           {msg.images.map((src, i) => (
-            <img key={i} src={src.startsWith('data:') ? src : 'data:image/png;base64,' + src} alt="Attached" style={{ maxWidth: '200px', maxHeight: '160px', objectFit: 'cover', borderRadius: 'var(--r-lg)', border: '1px solid var(--line2)', boxShadow: 'var(--shadow-sm)' }} />
+            <img
+              key={i}
+              src={src.startsWith('data:') ? src : 'data:image/png;base64,' + src}
+              alt="Attached"
+              className="max-h-40 max-w-[200px] rounded-xl border border-border/70 object-cover shadow-md"
+            />
           ))}
         </div>
       )}
-      <div style={{
-        maxWidth: '78%',
-        background: 'linear-gradient(135deg, var(--g-start), var(--g-end))',
-        color: '#fff', padding: '11px 16px',
-        borderRadius: '18px 18px 6px 18px',
-        fontSize: '14.5px', lineHeight: 1.65,
-        whiteSpace: 'pre-wrap', overflowWrap: 'anywhere',
-        boxShadow: 'var(--shadow-glow), inset 0 1px 0 rgba(255,255,255,.18)',
-        border: '1px solid rgba(255,255,255,.12)',
-      }}>
+      <div className="max-w-[80%] whitespace-pre-wrap break-words rounded-[20px] rounded-br-[6px] bg-primary px-4 py-2.5 text-[14.5px] leading-relaxed text-primary-foreground shadow-md shadow-primary/20">
         {msg.content}
       </div>
     </article>
   )
 }
 
+function TypingDots() {
+  return (
+    <span className="inline-flex items-center gap-1 py-1.5" aria-label="Generating reply">
+      {[0, 1, 2].map(i => (
+        <span
+          key={i}
+          className="h-1.5 w-1.5 animate-bounce-dot rounded-full bg-muted-foreground"
+          style={{ animationDelay: `${i * 0.15}s` }}
+        />
+      ))}
+    </span>
+  )
+}
+
 function AssistantMessage({ msg, isLast, onRegenerate }: { msg: Message; isLast: boolean; onRegenerate: () => void }) {
   const generating = useStore(s => s.generating)
   const isPending = isLast && generating && !msg.content
+  const [copied, setCopied] = useState(false)
 
   async function copyText() {
     try {
       await navigator.clipboard.writeText(msg.content)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1500)
     } catch {}
   }
 
   return (
-    <article style={{ display: 'grid', gridTemplateColumns: '36px 1fr', gap: '13px', alignItems: 'start', animation: 'msgIn .22s var(--ease)' }}>
-      <div style={{
-        width: '36px', height: '36px', flexShrink: 0,
-        borderRadius: '12px',
-        background: 'linear-gradient(135deg, var(--g-start), var(--g-end))',
-        color: '#fff', display: 'grid', placeItems: 'center',
-        fontSize: '11.5px', fontWeight: 800, letterSpacing: '-.3px',
-        boxShadow: 'var(--shadow-glow), inset 0 1px 0 rgba(255,255,255,.25)', marginTop: '2px',
-      }}>X1</div>
+    <article className="group grid animate-msg-in grid-cols-[32px_1fr] items-start gap-3">
+      <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-primary/10 text-[10px] font-bold tracking-tight text-primary ring-1 ring-primary/20">
+        X1
+      </div>
 
-      <div style={{ minWidth: 0 }}>
-        <div style={{
-          background: 'var(--surface)',
-          border: '1px solid var(--line)',
-          borderRadius: '6px 18px 18px 18px',
-          padding: '14px 18px 12px',
-          backdropFilter: 'blur(12px)',
-          WebkitBackdropFilter: 'blur(12px)',
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
-            <span style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text)', letterSpacing: '-.1px' }}>X1 Chat</span>
-            <span style={{
-              fontSize: '8.5px', fontWeight: 700, letterSpacing: '1.3px', textTransform: 'uppercase',
-              color: 'var(--accent)', background: 'var(--accent-lo)', border: '1px solid var(--accent-bd)',
-              borderRadius: '99px', padding: '2px 7px',
-            }}>Local</span>
-            <span style={{ flex: 1, height: '1px', background: 'var(--line)' }} />
-          </div>
-
-          {isPending ? (
-            <span className="pending-indicator" style={{ color: 'var(--text3)', fontStyle: 'normal', display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '13.5px' }}>
-              Generating
-            </span>
-          ) : (
-            <MarkdownContent content={msg.content} />
-          )}
-
-          {msg.stopped && (
-            <div style={{ fontSize: '12px', color: 'var(--text3)', fontStyle: 'italic', marginTop: '8px' }}>Generation stopped.</div>
-          )}
-
-          {msg.perf && (
-            <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px solid var(--line)', fontSize: '11px', color: 'var(--text3)', fontWeight: 500, display: 'flex', gap: '10px', alignItems: 'center' }}>
-              <span style={{ display: 'inline-block', width: '5px', height: '5px', borderRadius: '50%', background: 'var(--accent)', opacity: .7 }} />
-              {msg.perf.tps ? msg.perf.tps.toFixed(1) + ' t/s' : ''}
-              {msg.perf.evalCount ? msg.perf.evalCount + ' tokens' : ''}
-              {msg.perf.totalMs ? (msg.perf.totalMs / 1000).toFixed(1) + 's' : ''}
-            </div>
-          )}
-
-          {!generating && (
-            <div style={{ display: 'flex', gap: '6px', marginTop: '12px', opacity: 0 }} className="msg-actions">
-              <button onClick={copyText} className="qq-chip" style={{ fontSize: '11.5px', color: 'var(--text3)', padding: '4px 11px', borderRadius: '99px', border: '1px solid var(--line)', fontWeight: 500, background: 'transparent', cursor: 'pointer' }}>Copy</button>
-              {isLast && (
-                <button onClick={onRegenerate} className="qq-chip" style={{ fontSize: '11.5px', color: 'var(--text3)', padding: '4px 11px', borderRadius: '99px', border: '1px solid var(--line)', fontWeight: 500, background: 'transparent', cursor: 'pointer' }}>Regenerate</button>
-              )}
-            </div>
-          )}
+      <div className="min-w-0 pt-0.5">
+        <div className="mb-1.5 flex items-center gap-2">
+          <span className="text-xs font-semibold tracking-tight text-foreground">X1 Chat</span>
+          <Badge variant="outline" className="h-[18px] rounded-full border-border/60 px-1.5 text-[9px] font-medium">
+            Local
+          </Badge>
         </div>
+
+        {isPending ? (
+          <TypingDots />
+        ) : (
+          <MarkdownContent content={msg.content} />
+        )}
+
+        {msg.stopped && (
+          <p className="mt-2 text-xs italic text-muted-foreground">Generation stopped.</p>
+        )}
+
+        {msg.perf && (
+          <div className="mt-3 flex items-center gap-2 text-[11px] font-medium tabular-nums text-muted-foreground">
+            <span className="h-1 w-1 rounded-full bg-primary/70" />
+            {msg.perf.tps ? msg.perf.tps.toFixed(1) + ' t/s' : ''}
+            {msg.perf.evalCount ? <span>· {msg.perf.evalCount} tokens</span> : null}
+            {msg.perf.totalMs ? <span>· {(msg.perf.totalMs / 1000).toFixed(1)}s</span> : null}
+          </div>
+        )}
+
+        {!generating && (
+          <div className="mt-1.5 flex items-center gap-0.5 opacity-0 transition-opacity duration-150 focus-within:opacity-100 group-hover:opacity-100">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={copyText}
+                  className="h-7 w-7 rounded-lg text-muted-foreground"
+                  aria-label={copied ? 'Copied' : 'Copy reply'}
+                >
+                  {copied ? <Check className="h-3.5 w-3.5 text-success" /> : <Copy className="h-3.5 w-3.5" />}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{copied ? 'Copied' : 'Copy'}</TooltipContent>
+            </Tooltip>
+            {isLast && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={onRegenerate}
+                    className="h-7 w-7 rounded-lg text-muted-foreground"
+                    aria-label="Regenerate reply"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Regenerate</TooltipContent>
+              </Tooltip>
+            )}
+          </div>
+        )}
       </div>
     </article>
   )
@@ -162,9 +186,8 @@ function AssistantMessage({ msg, isLast, onRegenerate }: { msg: Message; isLast:
 
 export function MessageList({ onRegenerate }: Props) {
   const { chats, activeId } = useStore()
-  const chat  = chats.find(c => c.id === activeId) ?? null
-  const ref   = useRef<HTMLDivElement>(null)
-  const msgRef = useRef<HTMLDivElement>(null)
+  const chat = chats.find(c => c.id === activeId) ?? null
+  const ref = useRef<HTMLDivElement>(null)
 
   // Scroll to bottom on new content
   useEffect(() => {
@@ -174,24 +197,24 @@ export function MessageList({ onRegenerate }: Props) {
     if (near) el.scrollTop = el.scrollHeight
   })
 
-  if (!chat || !chat.messages.length) {
-    return (
-      <div ref={ref} style={{ flex: 1, overflowY: 'auto', scrollBehavior: 'smooth' }}>
-        <div style={{ maxWidth: '820px', margin: '0 auto', padding: '32px 24px 24px', minHeight: '100%', display: 'flex', flexDirection: 'column', gap: '24px' }}>
-          <WelcomeScreen />
-        </div>
-      </div>
-    )
-  }
-
   return (
-    <div ref={ref} style={{ flex: 1, overflowY: 'auto', scrollBehavior: 'smooth' }}>
-      <style>{`.msg-actions { transition: opacity .15s; } article:hover .msg-actions { opacity: 1 !important; }`}</style>
-      <div ref={msgRef} style={{ maxWidth: '820px', margin: '0 auto', padding: '32px 24px 24px', minHeight: '100%', display: 'flex', flexDirection: 'column', gap: '26px' }}>
-        {chat.messages.map((msg, i) =>
-          msg.role === 'user'
-            ? <UserMessage key={i} msg={msg} />
-            : <AssistantMessage key={i} msg={msg} isLast={i === chat.messages.length - 1} onRegenerate={onRegenerate} />
+    <div ref={ref} className="flex-1 scroll-smooth overflow-y-auto">
+      <div className="mx-auto flex min-h-full w-full max-w-[800px] flex-col gap-7 px-4 pb-4 pt-6 sm:px-6">
+        {!chat || !chat.messages.length ? (
+          <WelcomeScreen />
+        ) : (
+          chat.messages.map((msg, i) =>
+            msg.role === 'user'
+              ? <UserMessage key={i} msg={msg} />
+              : (
+                <AssistantMessage
+                  key={i}
+                  msg={msg}
+                  isLast={i === chat.messages.length - 1}
+                  onRegenerate={onRegenerate}
+                />
+              )
+          )
         )}
       </div>
     </div>

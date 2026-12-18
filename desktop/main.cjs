@@ -16,6 +16,23 @@ const serverDir = isDev ? path.join(projectRoot, '.next', 'standalone') : projec
 const serverScript = path.join(serverDir, 'server.js')
 const DEFAULT_MODEL = 'llama3.2'
 
+// Use the GPU for rendering and keep the UI responsive when the window is in
+// the background.
+app.commandLine.appendSwitch('enable-gpu-rasterization')
+app.commandLine.appendSwitch('enable-zero-copy')
+app.commandLine.appendSwitch('ignore-gpu-blocklist')
+app.commandLine.appendSwitch('disable-renderer-backgrounding')
+app.commandLine.appendSwitch('disable-background-timer-throttling')
+
+// Max-performance settings for an Ollama server that this app starts.
+const OLLAMA_PERF_ENV = {
+  OLLAMA_FLASH_ATTENTION: '1',
+  OLLAMA_KV_CACHE_TYPE: 'q8_0',
+  OLLAMA_NUM_PARALLEL: '1',
+  OLLAMA_MAX_LOADED_MODELS: '1',
+  OLLAMA_KEEP_ALIVE: '-1',
+}
+
 let mainWindow = null
 let serverProcess = null
 
@@ -115,6 +132,7 @@ function startOllama() {
       detached: true,
       stdio: 'ignore',
       windowsHide: true,
+      env: { ...process.env, ...OLLAMA_PERF_ENV },
     })
     child.on('error', () => {})
     child.unref()
@@ -175,14 +193,14 @@ function createSetupWindow(title, status) {
     maximizable: false,
     title: 'X1 Chat setup',
     autoHideMenuBar: true,
-    backgroundColor: '#07070d',
+    backgroundColor: '#000000',
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
     },
   })
-  const html = `<!doctype html><html><body style="margin:0;font-family:system-ui,sans-serif;background:#07070d;color:#f4f4fb;display:flex;flex-direction:column;justify-content:center;padding:26px;box-sizing:border-box;height:100vh">
+  const html = `<!doctype html><html><body style="margin:0;font-family:system-ui,sans-serif;background:#000000;color:#f5f5f7;display:flex;flex-direction:column;justify-content:center;padding:26px;box-sizing:border-box;height:100vh">
     <div style="font-size:17px;font-weight:700;margin-bottom:10px">${title}</div>
     <div id="status" style="font-size:13px;color:#b9b2d6;word-break:break-word">${status}</div>
   </body></html>`
@@ -313,7 +331,7 @@ function createWindow(url) {
     minWidth: 820,
     minHeight: 560,
     title: 'X1 Chat',
-    backgroundColor: '#07070d',
+    backgroundColor: '#000000',
     autoHideMenuBar: true,
     webPreferences: {
       contextIsolation: true,

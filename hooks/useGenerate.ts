@@ -8,7 +8,7 @@ import type { Message } from '@/types'
 export function useGenerate() {
   const ctrlRef = useRef<AbortController | null>(null)
 
-  async function generate(chatId: string) {
+  async function generate(chatId: string, opts: { cache?: boolean } = {}) {
     const store = useStore.getState()
     if (ctrlRef.current || !store.online) return
 
@@ -60,6 +60,7 @@ export function useGenerate() {
           model: selectedModel,
           messages: history,
           stream: true,
+          ...(opts.cache === false ? { cache: false } : {}),
           options: {
             num_ctx: settings.ctx,
             num_predict: settings.predict,
@@ -214,7 +215,7 @@ export function useGenerate() {
     const last = chat.messages[chat.messages.length - 1]
     if (!last || last.role !== 'assistant') return
     store.popLastMessage(chat.id)
-    await generate(chat.id)
+    await generate(chat.id, { cache: false })
   }
 
   return { send, stop, regenerate }

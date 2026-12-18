@@ -1,13 +1,15 @@
 'use client'
 import { useEffect, useState, useRef } from 'react'
+import { AlertTriangle } from 'lucide-react'
 import { useStore } from '@/store'
 import { useGenerate } from '@/hooks/useGenerate'
 import { Sidebar } from '@/components/Sidebar'
 import { Header } from '@/components/Header'
 import { MessageList } from '@/components/MessageList'
 import { Composer } from '@/components/Composer'
-import { SettingsDialog, ModelInfoDialog, ShortcutsDialog, ExportMenu } from '@/components/Dialogs'
-import { downloadText } from '@/lib/utils'
+import { SettingsDialog, ModelInfoDialog, ShortcutsDialog } from '@/components/Dialogs'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { downloadText, cn } from '@/lib/utils'
 
 export default function Home() {
   const { hydrate, chats, activeId, selectedModel, generating, setActiveId } = useStore()
@@ -107,100 +109,67 @@ export default function Home() {
   }
 
   return (
-    <>
-      {/* Responsive overrides */}
-      <style>{`
-        @media (max-width: 660px) {
-          .qq-sidebar {
-            position: fixed !important;
-            inset: 0 auto 0 0 !important;
-            z-index: 200 !important;
-            transform: translateX(-100%) !important;
-            transition: transform .25s cubic-bezier(.16,1,.3,1) !important;
-            box-shadow: var(--shadow-xl) !important;
-          }
-          .qq-sidebar.open { transform: translateX(0) !important; }
-          .qq-overlay { display: block !important; }
-          .mobile-only { display: grid !important; }
-        }
-        @media (min-width: 661px) {
-          .mobile-only { display: none !important; }
-          .qq-overlay  { display: none !important; }
-        }
-        @media (max-width: 900px) { .suggestions { grid-template-columns: repeat(2,1fr) !important; } }
-        @media (max-width: 660px) { .suggestions { grid-template-columns: 1fr !important; } }
-      `}</style>
+    <TooltipProvider delayDuration={350}>
+      <div className="flex h-screen overflow-hidden bg-background">
+        {/* Mobile sidebar overlay */}
+        <div
+          onClick={() => setSidebarOpen(false)}
+          className={cn(
+            'fixed inset-0 z-40 bg-black/50 backdrop-blur-sm transition-opacity duration-300 md:hidden',
+            sidebarOpen ? 'opacity-100' : 'pointer-events-none opacity-0'
+          )}
+          aria-hidden
+        />
 
-      {/* Mobile sidebar overlay */}
-      <div
-        className="qq-overlay"
-        onClick={() => setSidebarOpen(false)}
-        style={{
-          display: 'none', position: 'fixed', inset: 0, zIndex: 199,
-          background: 'rgba(0,0,0,.55)', backdropFilter: 'blur(2px)',
-        }}
-      />
-
-      {/* Shell */}
-      <div style={{ display: 'flex', height: '100vh', overflow: 'hidden' }}>
-
-        {/* Sidebar */}
-        <div className={`qq-sidebar${sidebarOpen ? ' open' : ''}`}>
-          <Sidebar
-            open={sidebarOpen}
-            onClose={() => setSidebarOpen(false)}
-            onSettings={() => setShowSettings(true)}
-            onImport={() => importRef.current?.click()}
-          />
-        </div>
+        <Sidebar
+          open={sidebarOpen}
+          onClose={() => setSidebarOpen(false)}
+          onSettings={() => setShowSettings(true)}
+          onImport={() => importRef.current?.click()}
+        />
 
         {/* Main panel */}
-        <main style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, overflow: 'hidden' }}>
+        <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <Header
             onMenuToggle={() => setSidebarOpen(v => !v)}
             onShortcuts={() => setShowShortcuts(true)}
-            onExport={() => setShowExport(v => !v)}
             onModelInfo={() => setShowModelInfo(true)}
+            exportOpen={showExport}
+            onExportOpenChange={setShowExport}
+            onExportMd={exportMd}
+            onExportJson={exportJson}
           />
 
           <MessageList onRegenerate={regenerate} />
 
           {errorMsg && (
-            <div style={{
-              margin: '0 20px 8px',
-              fontSize: '12.5px', color: 'var(--danger)',
-              background: 'var(--danger-lo)',
-              border: '1px solid rgba(248,113,113,.25)',
-              borderRadius: 'var(--r-md)', padding: '7px 12px',
-            }}>
+            <div className="mx-4 mb-2 flex items-center gap-2 rounded-xl border border-destructive/25 bg-destructive/10 px-3.5 py-2 text-xs text-destructive sm:mx-6">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
               {errorMsg}
             </div>
           )}
 
           <Composer onSubmit={send} onStop={stop} />
         </main>
+
+        {/* Dialogs */}
+        <SettingsDialog open={showSettings} onClose={() => setShowSettings(false)} />
+        <ModelInfoDialog open={showModelInfo} onClose={() => setShowModelInfo(false)} modelName={selectedModel} />
+        <ShortcutsDialog open={showShortcuts} onClose={() => setShowShortcuts(false)} />
+
+        {/* Hidden import input */}
+        <input
+          ref={importRef}
+          type="file"
+          accept=".json"
+          hidden
+          onChange={e => {
+            const f = e.target.files?.[0]
+            if (f) importJson(f)
+            e.target.value = ''
+          }}
+        />
       </div>
-
-      {/* Dialogs */}
-      <SettingsDialog  open={showSettings}  onClose={() => setShowSettings(false)} />
-      <ModelInfoDialog open={showModelInfo} onClose={() => setShowModelInfo(false)} modelName={selectedModel} />
-      <ShortcutsDialog open={showShortcuts} onClose={() => setShowShortcuts(false)} />
-      {showExport && (
-        <ExportMenu onMd={exportMd} onJson={exportJson} onClose={() => setShowExport(false)} />
-      )}
-
-      {/* Hidden import input */}
-      <input
-        ref={importRef}
-        type="file"
-        accept=".json"
-        hidden
-        onChange={e => {
-          const f = e.target.files?.[0]
-          if (f) importJson(f)
-          e.target.value = ''
-        }}
-      />
-    </>
+    </TooltipProvider>
   )
 }

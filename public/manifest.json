@@ -4,7 +4,7 @@
   "description": "Private local AI chat powered by Ollama",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0e0a1a",
+  "background_color": "#000000",
   "theme_color": "#8b5cf6",
   "orientation": "any",
   "scope": "/",

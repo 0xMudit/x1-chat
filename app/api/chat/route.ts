@@ -2,10 +2,62 @@ import { NextRequest, NextResponse } from 'next/server'
 import type { Message } from '@/types'
 import { buildContextWindow, replyReserve } from '@/lib/context'
 import { getCanonicalSystemPrompt } from '@/lib/prompt-cache'
+import { cacheKey, getCachedResponse, setCachedResponse, type CachedPerf, type CachedResponse } from '@/lib/response-cache'
+import { maxPerformanceOptions } from '@/lib/performance'
 import { OLLAMA_URL } from '@/lib/ollama'
 
 const OLLAMA = OLLAMA_URL
 const MAX_BODY = 32 * 1024 * 1024
+
+function streamHeaders(promptCacheHit: boolean, windowedCount: number, responseCache: string) {
+  return {
+    'Content-Type': 'application/x-ndjson; charset=utf-8',
+    'Cache-Control': 'no-cache, no-store, no-transform',
+    'X-Accel-Buffering': 'no',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Prompt-Cache': promptCacheHit ? 'hit' : 'miss',
+    'X-Context-Messages': String(windowedCount),
+    'X-Response-Cache': responseCache,
+  }
+}
+
+function replayCachedResponse(
+  cached: CachedResponse,
+  promptCacheHit: boolean,
+  windowedCount: number
+): NextResponse {
+  const encoder = new TextEncoder()
+  const readable = new ReadableStream({
+    async start(controller) {
+      try {
+        // Replay in small chunks so the client still renders a live stream.
+        const content = cached.content
+        const chunkSize = Math.max(24, Math.ceil(content.length / 40))
+        for (let i = 0; i < content.length; i += chunkSize) {
+          const chunk = content.slice(i, i + chunkSize)
+          controller.enqueue(
+            encoder.encode(JSON.stringify({ message: { content: chunk }, done: false, cached: true }) + '\n')
+          )
+          await new Promise(r => setTimeout(r, 8))
+        }
+        const result: Record<string, unknown> = { message: { content: '' }, done: true, cached: true }
+        if (cached.perf) {
+          result.eval_count = cached.perf.evalCount
+          result.prompt_eval_count = cached.perf.promptTokens
+          result.eval_duration = cached.perf.tps > 0 ? (cached.perf.evalCount / cached.perf.tps) * 1e9 : 0
+          result.total_duration = cached.perf.totalMs * 1e6
+        }
+        controller.enqueue(encoder.encode(JSON.stringify(result) + '\n'))
+      } catch { /* stream cancelled */ }
+      finally { controller.close() }
+    },
+  })
+
+  return new NextResponse(readable, {
+    status: 200,
+    headers: streamHeaders(promptCacheHit, windowedCount, 'hit'),
+  })
+}
 
 export async function POST(req: NextRequest) {
   const contentLength = Number(req.headers.get('content-length') ?? '0')
@@ -61,12 +113,36 @@ export async function POST(req: NextRequest) {
   const { text: system, hit: promptCacheHit } = getCanonicalSystemPrompt(model, rawSystem)
   const windowed = buildContextWindow(typedMessages, { ctx: numCtx, reserve, system })
 
+  // Max-performance defaults: all CPU threads, larger batch, and keep the
+  // model loaded between requests. Client options override these values.
+  const ollamaOptions = { ...maxPerformanceOptions(), ...reqOptions, num_ctx: numCtx }
+
+  // Response cache is on by default. Clients can opt out with `cache: false`
+  // (for example, the Regenerate action must run the model again).
+  const useCache = (payload as Record<string, unknown>).cache !== false
+  const key = useCache ? cacheKey(model, windowed, ollamaOptions) : ''
+  if (useCache) {
+    const cached = getCachedResponse(key)
+    if (cached) return replayCachedResponse(cached, promptCacheHit, windowed.length)
+  }
+
   const body = {
     ...(payload as Record<string, unknown>),
     messages: windowed,
+    options: ollamaOptions,
     stream: true,
     think: false,
-    keep_alive: '30m',
+    keep_alive: -1,
+  }
+  delete (body as Record<string, unknown>).cache
+
+  const abortCtrl = new AbortController()
+  const timer = setTimeout(() => abortCtrl.abort(), 300_000)
+  const onReqAbort = () => abortCtrl.abort()
+  if (req.signal) req.signal.addEventListener('abort', onReqAbort, { once: true })
+  const cleanup = () => {
+    clearTimeout(timer)
+    if (req.signal) req.signal.removeEventListener('abort', onReqAbort)
   }
 
   let upstream: Response
@@ -75,13 +151,15 @@ export async function POST(req: NextRequest) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(300_000),
+      signal: abortCtrl.signal,
     })
   } catch {
+    cleanup()
     return NextResponse.json({ error: 'Unable to reach Ollama. Make sure it is running.' }, { status: 503 })
   }
 
   if (!upstream.ok) {
+    cleanup()
     const j = await upstream.json().catch(() => ({}))
     return NextResponse.json(
       { error: (j as Record<string, string>).error ?? `Ollama returned ${upstream.status}` },
@@ -89,12 +167,19 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  // Stream the response back
+  // Stream the response back and collect the full reply for the response cache.
+  const encoder = new TextEncoder()
+  let reader: ReadableStreamDefaultReader<Uint8Array> | null = null
   const readable = new ReadableStream({
     async start(controller) {
-      const reader = upstream.body!.getReader()
+      reader = upstream.body!.getReader()
       const decoder = new TextDecoder()
       let buffer = ''
+      let fullContent = ''
+      let sawDone = false
+      let errored = false
+      let perf: CachedPerf | undefined
+
       try {
         while (true) {
           const { value, done } = await reader.read()
@@ -108,33 +193,49 @@ export async function POST(req: NextRequest) {
             try {
               const item = JSON.parse(line)
               const msg = item.message ?? {}
+              if (msg.content) fullContent += msg.content
               const result: Record<string, unknown> = {
                 message: { content: msg.content ?? '' },
                 done: item.done ?? false,
               }
               if (item.done) {
+                sawDone = true
                 for (const k of ['total_duration','load_duration','prompt_eval_count','eval_count','eval_duration','prompt_eval_duration']) {
                   if (k in item) result[k] = item[k]
                 }
+                if (item.eval_count && item.eval_duration) {
+                  perf = {
+                    tps: item.eval_count / (item.eval_duration / 1e9),
+                    evalCount: item.eval_count,
+                    promptTokens: item.prompt_eval_count || 0,
+                    totalMs: Math.round((item.total_duration || 0) / 1e6),
+                  }
+                }
               }
-              if (item.error) result.error = item.error
-              controller.enqueue(new TextEncoder().encode(JSON.stringify(result) + '\n'))
+              if (item.error) {
+                errored = true
+                result.error = item.error
+              }
+              controller.enqueue(encoder.encode(JSON.stringify(result) + '\n'))
             } catch { /* skip malformed line */ }
           }
         }
-      } catch { /* stream ended */ }
-      finally { controller.close() }
-    }
+      } catch { /* stream ended or client aborted */ }
+      finally {
+        cleanup()
+        if (useCache && sawDone && !errored && fullContent) {
+          setCachedResponse(key, { content: fullContent, perf })
+        }
+        controller.close()
+      }
+    },
+    cancel() {
+      reader?.cancel().catch(() => {})
+    },
   })
 
   return new NextResponse(readable, {
     status: 200,
-    headers: {
-      'Content-Type': 'application/x-ndjson; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff',
-      'X-Prompt-Cache': promptCacheHit ? 'hit' : 'miss',
-      'X-Context-Messages': String(windowed.length),
-    },
+    headers: streamHeaders(promptCacheHit, windowed.length, useCache ? 'miss' : 'bypass'),
   })
 }

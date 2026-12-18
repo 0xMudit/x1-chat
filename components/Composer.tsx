@@ -1,8 +1,14 @@
 'use client'
 import { useRef, useState, useEffect } from 'react'
+import { AlertTriangle, ArrowUp, ImagePlus, Square, X } from 'lucide-react'
 import { useStore } from '@/store'
 import { estimateTokens, formatTokenCount } from '@/lib/utils'
 import { MAX_IMAGES } from '@/lib/validate'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Kbd } from '@/components/ui/kbd'
+import { Textarea } from '@/components/ui/textarea'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
 const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
@@ -94,117 +100,126 @@ export function Composer({ onSubmit, onStop }: Props) {
   }
 
   return (
-    <div style={{ flexShrink: 0, padding: '8px 20px 14px', background: 'linear-gradient(180deg, transparent, var(--bg) 72%)' }}>
+    <div className="shrink-0 bg-gradient-to-t from-background via-background/95 to-transparent px-4 pb-3 pt-2 sm:px-6">
       {attachError && (
-        <div style={{ maxWidth: '760px', margin: '0 auto 8px', fontSize: '12px', color: 'var(--danger)' }}>
+        <div className="mx-auto mb-2 flex max-w-[800px] items-center gap-2 rounded-xl border border-destructive/25 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
           {attachError}
         </div>
       )}
+
       {attachments.length > 0 && (
-        <div style={{
-          maxWidth: '760px', margin: '0 auto 8px',
-          display: 'flex', flexWrap: 'wrap', gap: '8px', padding: '9px 10px',
-          background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 'var(--r-lg)',
-          backdropFilter: 'blur(12px)', boxShadow: 'var(--shadow-md)',
-        }}>
+        <div className="mx-auto mb-2 flex max-w-[800px] flex-wrap gap-2 rounded-2xl border border-border/70 bg-card/60 p-2.5 backdrop-blur-xl">
           {attachments.map((att, i) => (
-            <div key={i} style={{ position: 'relative' }}>
-              <img src={att.dataUrl} alt={att.name} style={{ width: '68px', height: '68px', objectFit: 'cover', borderRadius: 'var(--r-md)', border: '2px solid var(--accent-bd)', display: 'block' }} />
-              <button onClick={() => setAttachments(prev => prev.filter((_, j) => j !== i))} style={{
-                position: 'absolute', top: '-6px', right: '-6px',
-                width: '18px', height: '18px', borderRadius: '50%',
-                background: 'var(--danger)', color: '#fff',
-                fontSize: '11px', display: 'grid', placeItems: 'center',
-                cursor: 'pointer', border: 'none', lineHeight: 1,
-              }}>×</button>
+            <div key={i} className="relative">
+              <img
+                src={att.dataUrl}
+                alt={att.name}
+                className="h-16 w-16 rounded-xl border border-border/70 object-cover"
+              />
+              <button
+                onClick={() => setAttachments(prev => prev.filter((_, j) => j !== i))}
+                className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-destructive text-destructive-foreground shadow-md transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
+                aria-label={`Remove ${att.name}`}
+              >
+                <X className="h-3 w-3" />
+              </button>
             </div>
           ))}
         </div>
       )}
 
-      <form id="chatForm" onSubmit={handleSubmit} style={{ maxWidth: '760px', margin: 'auto' }}>
+      <form id="chatForm" onSubmit={handleSubmit} className="mx-auto max-w-[800px]">
         <div
-          className="qq-composer"
-          style={{
-            display: 'flex', alignItems: 'flex-end', gap: '6px',
-            background: 'var(--surface)', border: '1px solid var(--line2)',
-            borderRadius: '22px', padding: '10px 10px 8px 12px',
-            backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)',
-            boxShadow: 'var(--shadow-md)',
-          }}
+          className="flex items-end gap-1 rounded-[22px] border border-border/80 bg-card/80 p-2 pl-2 shadow-lg shadow-black/20 backdrop-blur-2xl transition-all focus-within:border-ring/60 focus-within:ring-4 focus-within:ring-ring/15"
           onDragOver={e => { e.preventDefault() }}
           onDrop={e => { e.preventDefault(); addImages(e.dataTransfer.files) }}
         >
-          <label className="qq-icon-btn" style={{ cursor: 'pointer', flexShrink: 0, width: '36px', height: '36px', borderRadius: '12px', display: 'grid', placeItems: 'center', color: 'var(--text3)', marginBottom: '1px' }} title="Attach image">
-            <svg width="17" height="17" viewBox="0 0 17 17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M14.5 10.5v2a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2"/>
-              <path d="M11 2h4v4M15 2l-5.5 5.5"/>
-            </svg>
-            <input ref={fileInputRef} type="file" accept="image/*" multiple hidden onChange={e => { if (e.target.files) addImages(e.target.files) }} />
-          </label>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <label
+                htmlFor="image-upload"
+                className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-within:ring-2 focus-within:ring-ring/60"
+                aria-label="Attach image"
+              >
+                <ImagePlus className="h-4 w-4" />
+                <input
+                  id="image-upload"
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="hidden"
+                  onChange={e => { if (e.target.files) addImages(e.target.files) }}
+                />
+              </label>
+            </TooltipTrigger>
+            <TooltipContent>Attach image</TooltipContent>
+          </Tooltip>
 
-          <textarea
+          <Textarea
             id="promptInput"
             ref={textareaRef}
             rows={1}
             placeholder="Message X1 Chat…"
             onInput={resize}
             onKeyDown={handleKeyDown}
-            style={{
-              flex: 1, resize: 'none', border: 'none', background: 'none',
-              minHeight: '42px', maxHeight: '200px',
-              padding: '7px 4px', outline: 'none',
-              fontSize: '14.5px', lineHeight: 1.6, color: 'var(--text)',
-            }}
+            className="max-h-[200px] min-h-[40px] flex-1 resize-none rounded-none border-0 bg-transparent px-1.5 py-2 text-[14.5px] leading-relaxed shadow-none focus-visible:border-transparent focus-visible:ring-0"
           />
+
+          {generating ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="secondary"
+                  onClick={onStop}
+                  className="h-9 w-9 shrink-0 rounded-full"
+                  aria-label="Stop generation"
+                >
+                  <Square className="h-3 w-3 fill-current" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Stop generating</TooltipContent>
+            </Tooltip>
+          ) : (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  type="submit"
+                  size="icon"
+                  disabled={!online}
+                  className="h-9 w-9 shrink-0 rounded-full shadow-lg shadow-primary/25"
+                  aria-label="Send message"
+                >
+                  <ArrowUp className="h-4 w-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Send</TooltipContent>
+            </Tooltip>
+          )}
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', maxWidth: '760px', margin: '8px auto 0', padding: '0 4px' }}>
-          <span style={{ fontSize: '11px', color: 'var(--text3)', letterSpacing: '.1px' }}>Enter send · Shift+Enter new line · Ctrl+/ shortcuts</span>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text3)', background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: '99px', padding: '3px 9px', letterSpacing: '.1px' }}>{tokenCount}</span>
-            {generating ? (
-              <button
-                type="button"
-                onClick={onStop}
-                style={{
-                  width: '38px', height: '38px', flexShrink: 0, borderRadius: '12px',
-                  background: 'linear-gradient(135deg, #fb7185, #e11d48)',
-                  color: '#fff', display: 'grid', placeItems: 'center',
-                  border: '1px solid rgba(255,255,255,.15)', cursor: 'pointer',
-                  boxShadow: '0 6px 18px rgba(225,29,72,.35)',
-                }}
-                aria-label="Stop generation"
-              >
-                <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><rect width="12" height="12" rx="2"/></svg>
-              </button>
-            ) : (
-              <button
-                type="submit"
-                disabled={!online}
-                className="qq-send-btn"
-                style={{
-                  width: '38px', height: '38px', flexShrink: 0, borderRadius: '12px',
-                  background: 'linear-gradient(135deg, var(--g-start), var(--g-end))',
-                  color: '#fff', display: 'grid', placeItems: 'center',
-                  border: '1px solid rgba(255,255,255,.16)', cursor: online ? 'pointer' : 'not-allowed',
-                  boxShadow: 'var(--shadow-glow)',
-                  opacity: online ? 1 : .5,
-                }}
-                aria-label="Send message"
-              >
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-                  <path d="M8 13V3M3 8l5-5 5 5"/>
-                </svg>
-              </button>
-            )}
+        <div className="mx-auto mt-2 flex max-w-[800px] items-center justify-between gap-2 px-1">
+          <span className="hidden items-center gap-1.5 text-[11px] text-muted-foreground sm:flex">
+            <Kbd>Enter</Kbd> send
+            <span className="mx-0.5 opacity-50">·</span>
+            <Kbd>Shift+Enter</Kbd> new line
+            <span className="mx-0.5 opacity-50">·</span>
+            <Kbd>Ctrl+/</Kbd> shortcuts
+          </span>
+          <div className="ml-auto flex items-center gap-2">
+            <Badge variant="outline" className="h-6 px-2.5 font-mono text-[10.5px] tabular-nums">
+              {tokenCount}
+            </Badge>
           </div>
         </div>
       </form>
 
-      <div style={{ textAlign: 'center', fontSize: '10.5px', color: 'var(--text3)', marginTop: '9px', letterSpacing: '.15px' }}>
+      <p className="mt-2.5 text-center text-[10.5px] tracking-[0.01em] text-muted-foreground/80">
         Runs entirely on your device via Ollama · Responses may be inaccurate
-      </div>
+      </p>
     </div>
   )
 }

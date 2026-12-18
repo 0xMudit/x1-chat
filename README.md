@@ -5,13 +5,16 @@ A private, local AI chat app. It talks to [Ollama](https://ollama.com) on your m
 ## Features
 
 - Streaming replies from local Ollama models
+- Reply cache for repeat prompts (streamed replay), model list cache, and long-lived static asset cache
+- Max performance mode: all CPU threads, larger batch, model preloaded at startup and kept in RAM/VRAM
 - Chat history in Neon Postgres, with localStorage fallback
 - Image attachments
 - Markdown rendering with an HTML allowlist
 - Context window trimming to fit `num_ctx`
 - System prompt prefix cache (`lib/prompt-cache.ts`)
 - Export chat as Markdown or JSON, import from JSON
-- Keyboard shortcuts, dark/light theme, responsive sidebar
+- Keyboard shortcuts, Apple-style dark/light theme, responsive sidebar
+- shadcn/ui component library (`components/ui`) with Tailwind CSS
 - Speed stats (tokens per second) while generating
 
 ## Tech stack
@@ -70,6 +73,8 @@ This uses electron-builder to write an installer to `dist-electron/` (NSIS on Wi
 | --- | --- | --- |
 | `OLLAMA_URL` | No | Ollama server URL. Default: `http://127.0.0.1:11434` (see `lib/ollama.ts`) |
 | `X1_DB_PATH` | No | SQLite file path. Default: `data/x1chat.db` (see `lib/db.ts`) |
+| `X1_RESPONSE_CACHE_TTL_MS` | No | Reply cache TTL in milliseconds. Default: `600000` (10 minutes). `0` disables the cache (see `lib/response-cache.ts`) |
+| `X1_MAX_PERFORMANCE` | No | Set to `0` to turn off max-performance request options (all CPU threads, larger batch). Default: on (see `lib/performance.ts`) |
 | `DATABASE_URL` | No | Only for the optional cloud Neon layer (`lib/neon-db.ts`). Not used by the app by default. |
 
 ## Docker
@@ -117,11 +122,15 @@ app/
   page.tsx             Main chat screen
   globals.css          Theme variables and styles
 components/            UI components (Sidebar, Header, MessageList, Composer, Dialogs)
+  ui/                  shadcn/ui primitives (button, dialog, select, dropdown-menu, ...)
 hooks/useGenerate.ts   Sending, streaming, stop and regenerate logic
 lib/
   context.ts           Context window trimming and reply reserve
   prompt-cache.ts      Server-side system prompt cache
   db.ts                Local SQLite storage (default data layer)
+  response-cache.ts    LRU/TTL cache for completed chat replies
+  models-cache.ts      30-second cache for the Ollama model list
+  performance.ts       Max-performance Ollama options (all CPU threads, larger batch)
   neon-db.ts           Optional Neon Postgres layer (not used by default)
   ollama.ts            Ollama URL from OLLAMA_URL
   markdown.ts          Markdown renderer with HTML allowlist
@@ -141,6 +150,7 @@ public/                Icons and web manifest
 | `POST /api/chat` | Stream a reply from Ollama |
 | `GET /api/models` | List Ollama models |
 | `POST /api/stop` | Stop generation |
+| `POST /api/preload` | Load a model into RAM/VRAM at startup and keep it loaded |
 | `GET /api/modelinfo` | Model details |
 | `GET /api/health` | Health check (app and Ollama) |
 | `GET, POST /api/chats` | List and create chats |
