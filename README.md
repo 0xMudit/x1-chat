@@ -78,6 +78,8 @@ npm run dist
 
 This uses electron-builder to write an installer to `dist-electron/` (NSIS on Windows, DMG on macOS, AppImage on Linux). Build on the target OS.
 
+Windows builds are unsigned by default, so SmartScreen warns until you sign them. To sign, set `CSC_LINK` (path or base64 of a `.pfx` code-signing certificate) and `CSC_KEY_PASSWORD` before running `npm run dist`; electron-builder signs the executable and installer automatically.
+
 ### Auto-update
 
 The desktop app checks GitHub releases once after startup and every 6 hours. When a newer version is found, a card in the bottom-right corner shows the new version and an **Update now** button. Clicking it downloads the installer with a live progress bar, then launches the installer and restarts the app.
