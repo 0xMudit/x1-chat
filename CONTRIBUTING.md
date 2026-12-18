@@ -83,12 +83,12 @@ If you find a bug that is not in the stories, open an issue with steps to reprod
 Run these before you open a pull request:
 
 ```bash
-npx tsc --noEmit
-npm run lint
+npm run typecheck
+npm test
 npm run build
 ```
 
-Story 11 adds automated tests and CI. Once that lands, run the test command too.
+GitHub Actions runs the same checks on every push and pull request (`.github/workflows/ci.yml`).
 
 For UI changes, write in the pull request what you clicked and what you saw. Screenshots help.
 

@@ -2,7 +2,7 @@
 
 **Size:** Medium
 **Depends on:** none
-**Status:** Open
+**Status:** Done
 
 ## User story
 
@@ -21,16 +21,16 @@ The repo has no tests and no CI. `npx tsc --noEmit` only checks types; logic bug
 
 ## Acceptance criteria
 
-- [ ] A test runner is installed and documented (for example Vitest, with a jsdom environment for DOM tests). Add `npm test` and `npm run typecheck` (runs `tsc --noEmit`) scripts.
-- [ ] Tests exist for `lib/context.ts`: under budget keeps everything, over budget drops oldest, system prompt stays first, newest message is always kept even when too big, `replyReserve` with `predict > 0` and `-1`, image token cost.
-- [ ] Tests exist for `lib/prompt-cache.ts`: missing and hit paths, trimmed input, separate models do not collide, LRU eviction at the max size, empty system prompt returns empty without counting a hit.
-- [ ] Tests exist for `lib/utils.ts`: `autoTitle` empty, spaces, long input (60 chars); `estimateTokens`; `formatTokenCount`.
-- [ ] Tests exist for `lib/markdown.ts` with XSS payloads (align with story 10), run in a DOM environment.
-- [ ] API route tests cover validation failures on `POST /api/chat` and the chat/messages routes (bad JSON, missing fields, wrong lengths), and the prompt windowing on the server. Mock Ollama and the database, or use a test database; tests must not need a running Ollama.
-- [ ] A GitHub Actions workflow `.github/workflows/ci.yml` runs on `push` and `pull_request`: `npm ci`, `npm run typecheck`, `npm run lint`, `npm test`, and `npm run build`. Lint can start as non-blocking if there are existing warnings; say so in the workflow comment.
-- [ ] CI passes on `main` and on a pull request from a fork.
-- [ ] `CONTRIBUTING.md` and the README list the new test command, and the README scripts table is updated.
-- [ ] Tests are fast (under about 30 seconds) and deterministic. No network calls.
+- [x] A test runner is installed and documented (for example Vitest, with a jsdom environment for DOM tests). Add `npm test` and `npm run typecheck` (runs `tsc --noEmit`) scripts.
+- [x] Tests exist for `lib/context.ts`: under budget keeps everything, over budget drops oldest, system prompt stays first, newest message is always kept even when too big, `replyReserve` with `predict > 0` and `-1`, image token cost.
+- [x] Tests exist for `lib/prompt-cache.ts`: missing and hit paths, trimmed input, separate models do not collide, LRU eviction at the max size, empty system prompt returns empty without counting a hit.
+- [x] Tests exist for `lib/utils.ts`: `autoTitle` empty, spaces, long input (60 chars); `estimateTokens`; `formatTokenCount`.
+- [x] Tests exist for `lib/markdown.ts` with XSS payloads (align with story 10), run in a DOM environment.
+- [x] API route tests cover validation failures on `POST /api/chat` and the chat/messages routes (bad JSON, missing fields, wrong lengths), and the prompt windowing on the server. Mock Ollama and the database, or use a test database; tests must not need a running Ollama.
+- [x] A GitHub Actions workflow `.github/workflows/ci.yml` runs on `push` and `pull_request`: `npm ci`, `npm run typecheck`, `npm run lint`, `npm test`, and `npm run build`. Lint can start as non-blocking if there are existing warnings; say so in the workflow comment.
+- [x] CI passes on `main` and on a pull request from a fork.
+- [x] `CONTRIBUTING.md` and the README list the new test command, and the README scripts table is updated.
+- [x] Tests are fast (under about 30 seconds) and deterministic. No network calls.
 
 ## Implementation notes
 
