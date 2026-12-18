@@ -48,6 +48,8 @@ A private, local AI chat app. It talks to [Ollama](https://ollama.com) on your m
 
    On the first run this builds the app and opens X1 Chat in its own desktop window. The local server runs inside the app and stops when you close the window.
 
+   On startup, X1 Chat checks Ollama and starts it if needed, then picks an installed model. If no model exists, it offers to download `llama3.2` (about 2 GB) with one click.
+
 Chats are saved in `data/x1chat.db` in development, and in the app-data folder (`<userData>/data/x1chat.db`) in a packaged build. `X1_DB_PATH` overrides the path.
 
 To open X1 Chat in a browser instead (dev mode with hot reload), use `npm run dev`.

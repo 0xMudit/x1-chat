@@ -47,8 +47,14 @@
       "package.json",
       "!node_modules/**"
     ],
-        "extraResources": [
-      { "from": "desktop-server", "to": ".", "filter": ["app/**"] }
+    "extraResources": [
+      {
+        "from": "desktop-server",
+        "to": ".",
+        "filter": [
+          "app/**"
+        ]
+      }
     ],
     "win": {
       "target": "nsis"
@@ -66,7 +72,7 @@
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "autoprefixer": "^10.4.19",
-    "electron": "^33.4.11",
+    "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
     "eslint": "^8.57.0",
     "eslint-config-next": "14.2.5",
