@@ -9,7 +9,7 @@ To claim a story, open a GitHub issue or comment on the existing issue. Then fol
 | # | Story | Size | Depends on | Status |
 | --- | --- | --- | --- | --- |
 | [01](01-user-accounts.md) | User accounts and private chats | Large | — | Open |
-| [02](02-batched-streaming-saves.md) | Batched saving during streaming | Medium | — | Open |
+| [02](02-batched-streaming-saves.md) | Batched saving during streaming | Medium | — | Done |
 | [03](03-real-token-counting.md) | Real token counting and old-turn summaries | Medium | — | Open |
 | [04](04-chat-search.md) | Search and retrieval over your chats | Large | 01, 03 | Open |
 | [05](05-file-chat.md) | Chat with your files (RAG) | Large | 04 | Open |

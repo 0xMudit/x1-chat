@@ -22,6 +22,7 @@ interface Store {
   deleteChat: (id: string) => void
   pushMessage: (chatId: string, msg: Message) => void
   updateLastAssistant: (chatId: string, patch: Partial<Message>) => void
+  flushLastAssistant: (chatId: string) => void
   popLastMessage: (chatId: string) => void
 
   // settings
@@ -67,8 +68,8 @@ export { DEFAULTS }
 const pendingLocalIds = new Set<string>()
 const pendingMessagePatches = new Map<string, Partial<Message>>()
 
-function saveMessagePatch(chatId: string, messageId: string, patch: Partial<Message>) {
-  apiCall(`/api/chats/${chatId}/messages/${messageId}`, {
+function putMessagePatch(chatId: string, messageId: string, patch: Partial<Message>): Promise<unknown> {
+  return apiCall(`/api/chats/${chatId}/messages/${messageId}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -76,9 +77,116 @@ function saveMessagePatch(chatId: string, messageId: string, patch: Partial<Mess
       stopped: patch.stopped,
       perf: patch.perf,
     }),
-  }).catch((err) => {
+  })
+}
+
+function saveMessagePatch(chatId: string, messageId: string, patch: Partial<Message>) {
+  putMessagePatch(chatId, messageId, patch).catch((err) => {
     console.error('Failed to update message:', err)
   })
+}
+
+// Streaming saves are batched: at most one PUT per message every 500 ms,
+// plus one immediate flush when the reply ends, stops, or errors.
+const SAVE_INTERVAL_MS = 500
+
+interface SaveState {
+  chatId: string
+  messageId: string
+  patch: Partial<Message>
+  timer: ReturnType<typeof setTimeout> | null
+  inFlight: boolean
+  lastSentAt: number
+  urgent: boolean
+}
+
+const saveStates = new Map<string, SaveState>()
+
+async function flushSaveState(st: SaveState): Promise<void> {
+  if (st.timer) {
+    clearTimeout(st.timer)
+    st.timer = null
+  }
+  if (st.inFlight) {
+    st.urgent = true
+    return
+  }
+
+  // Create request still in flight: hold the patch until the server id arrives
+  if (pendingLocalIds.has(st.messageId)) {
+    pendingMessagePatches.set(st.messageId, {
+      ...pendingMessagePatches.get(st.messageId),
+      ...st.patch,
+    })
+    st.patch = {}
+    return
+  }
+
+  if (Object.keys(st.patch).length === 0) {
+    if (!st.urgent) saveStates.delete(st.messageId)
+    return
+  }
+
+  const toSend = st.patch
+  st.patch = {}
+  st.inFlight = true
+  st.urgent = false
+  st.lastSentAt = Date.now()
+
+  try {
+    await putMessagePatch(st.chatId, st.messageId, toSend)
+  } catch (err) {
+    console.error('Failed to update message:', err)
+  } finally {
+    st.inFlight = false
+    if (Object.keys(st.patch).length > 0) {
+      const wait = st.urgent ? 0 : Math.max(0, SAVE_INTERVAL_MS - (Date.now() - st.lastSentAt))
+      if (wait <= 0) {
+        void flushSaveState(st)
+      } else {
+        st.timer = setTimeout(() => {
+          st.timer = null
+          void flushSaveState(st)
+        }, wait)
+      }
+    } else {
+      saveStates.delete(st.messageId)
+    }
+  }
+}
+
+function queueMessageSave(chatId: string, messageId: string, patch: Partial<Message>, immediate = false) {
+  let st = saveStates.get(messageId)
+  if (!st) {
+    st = {
+      chatId,
+      messageId,
+      patch: {},
+      timer: null,
+      inFlight: false,
+      lastSentAt: 0,
+      urgent: false,
+    }
+    saveStates.set(messageId, st)
+  }
+  st.patch = { ...st.patch, ...patch }
+
+  if (immediate) {
+    st.urgent = true
+    void flushSaveState(st)
+    return
+  }
+  if (st.inFlight) return
+
+  const elapsed = Date.now() - st.lastSentAt
+  if (st.lastSentAt === 0 || elapsed >= SAVE_INTERVAL_MS) {
+    void flushSaveState(st)
+  } else if (!st.timer) {
+    st.timer = setTimeout(() => {
+      st.timer = null
+      void flushSaveState(st)
+    }, SAVE_INTERVAL_MS - elapsed)
+  }
 }
 
 export const useStore = create<Store>((set, get) => ({
@@ -168,6 +276,7 @@ export const useStore = create<Store>((set, get) => ({
       }),
     }).then((data) => {
       pendingLocalIds.delete(localId)
+      saveStates.delete(localId)
       const queued = pendingMessagePatches.get(localId)
       pendingMessagePatches.delete(localId)
 
@@ -184,6 +293,7 @@ export const useStore = create<Store>((set, get) => ({
     }).catch((err) => {
       pendingLocalIds.delete(localId)
       pendingMessagePatches.delete(localId)
+      saveStates.delete(localId)
       console.error('Failed to add message:', err)
     })
   },
@@ -196,16 +306,25 @@ export const useStore = create<Store>((set, get) => ({
       if (last?.role === 'assistant') {
         messages[messages.length - 1] = { ...last, ...patch }
         const lastId = last.id
-        if (lastId && pendingLocalIds.has(lastId)) {
-          // Create request still in flight: keep the newest patch and flush later
-          pendingMessagePatches.set(lastId, { ...pendingMessagePatches.get(lastId), ...patch })
-        } else if (lastId) {
-          saveMessagePatch(chatId, lastId, patch)
+        if (lastId) {
+          queueMessageSave(chatId, lastId, patch)
         }
       }
       return { ...c, messages }
     })
     set({ chats })
+  },
+
+  flushLastAssistant: (chatId) => {
+    const chat = get().chats.find(c => c.id === chatId)
+    const last = chat?.messages[chat.messages.length - 1]
+    if (!last || last.role !== 'assistant' || !last.id) return
+    queueMessageSave(
+      chatId,
+      last.id,
+      { content: last.content, stopped: last.stopped, perf: last.perf },
+      true
+    )
   },
 
   popLastMessage: (chatId) => {

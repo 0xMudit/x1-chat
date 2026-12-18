@@ -159,6 +159,7 @@ export function useGenerate() {
       }
     } finally {
       ctrlRef.current = null
+      useStore.getState().flushLastAssistant(chatId)
       useStore.getState().setGenerating(false)
       useStore.getState().persist()
       window.dispatchEvent(new CustomEvent('qq-perf', { detail: null }))

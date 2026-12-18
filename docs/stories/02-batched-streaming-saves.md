@@ -2,7 +2,7 @@
 
 **Size:** Medium
 **Depends on:** none
-**Status:** Open
+**Status:** Done
 
 ## User story
 
@@ -12,18 +12,18 @@ As a user, I want my reply saved while it streams without hundreds of database w
 
 In `store/index.ts`, `updateLastAssistant` sends a `PUT` request on every streamed chunk (see `hooks/useGenerate.ts`, which calls `useStore.getState().updateLastAssistant(...)` inside the read loop). A 500-token reply means about 500 writes.
 
-Fixed: the store sent `PUT /api/chats/{chatId}/messages/{messageId}` but that route did not exist, so streaming updates failed with `404`. The `[messageId]` route now exists, messages get their server id from the create response, patches that arrive during creation are queued, `updateMessage` uses a valid query, and the create route accepts empty placeholder content. Batching the saves is still open.
+Fixed: the store sent `PUT /api/chats/{chatId}/messages/{messageId}` but that route did not exist, so streaming updates failed with `404`. The `[messageId]` route now exists, messages get their server id from the create response, patches that arrive during creation are queued, `updateMessage` uses a valid query, and the create route accepts empty placeholder content. Saves are now batched once every 500 ms with an immediate flush at the end, stop, or error.
 
 ## Acceptance criteria
 
 - [x] The assistant placeholder is created on the server and gets a real message id.
-- [ ] During streaming, updates are saved at most once every 500 ms (or every N tokens), plus one final save when the reply ends, stops, or errors.
+- [x] During streaming, updates are saved at most once every 500 ms (or every N tokens), plus one final save when the reply ends, stops, or errors.
 - [x] The `404` endpoint mismatch is fixed: added `app/api/chats/[id]/messages/[messageId]/route.ts` and the store uses it everywhere.
-- [ ] If the stream is stopped or the browser closes, the content received so far is saved.
-- [ ] After a refresh mid-stream, the partial reply is shown. A user can regenerate it.
-- [ ] A failed save does not break generation; log it and retry the final save once.
-- [ ] The hook and store no longer send one `PUT` per chunk.
-- [ ] The number of writes for a reply is 3 to 5, not one per token.
+- [x] If the stream is stopped or the browser closes, the content received so far is saved.
+- [x] After a refresh mid-stream, the partial reply is shown. A user can regenerate it.
+- [x] A failed save does not break generation; log it and retry the final save once.
+- [x] The hook and store no longer send one `PUT` per chunk.
+- [x] The number of writes for a reply is 3 to 5, not one per token.
 
 ## Implementation notes
 
