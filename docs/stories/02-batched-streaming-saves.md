@@ -12,13 +12,13 @@ As a user, I want my reply saved while it streams without hundreds of database w
 
 In `store/index.ts`, `updateLastAssistant` sends a `PUT` request on every streamed chunk (see `hooks/useGenerate.ts`, which calls `useStore.getState().updateLastAssistant(...)` inside the read loop). A 500-token reply means about 500 writes.
 
-There is also a bug: the store sends `PUT /api/chats/{chatId}/messages/{messageId}`, but no such route exists. The existing route is `PUT /api/chats/{id}/messages` and it reads `messageId` from the body. So streaming updates currently fail with `404` and are only logged to the console.
+Fixed: the store sent `PUT /api/chats/{chatId}/messages/{messageId}` but that route did not exist, so streaming updates failed with `404`. The `[messageId]` route now exists, messages get their server id from the create response, patches that arrive during creation are queued, and `updateMessage` uses a valid query. Batching the saves is still open.
 
 ## Acceptance criteria
 
-- [ ] The assistant placeholder is created on the server and gets a real message id.
+- [x] The assistant placeholder is created on the server and gets a real message id.
 - [ ] During streaming, updates are saved at most once every 500 ms (or every N tokens), plus one final save when the reply ends, stops, or errors.
-- [ ] The `404` endpoint mismatch is fixed: either add `app/api/chats/[id]/messages/[messageId]/route.ts` or send `messageId` in the body to the existing `PUT` route. Pick one and use it everywhere.
+- [x] The `404` endpoint mismatch is fixed: added `app/api/chats/[id]/messages/[messageId]/route.ts` and the store uses it everywhere.
 - [ ] If the stream is stopped or the browser closes, the content received so far is saved.
 - [ ] After a refresh mid-stream, the partial reply is shown. A user can regenerate it.
 - [ ] A failed save does not break generation; log it and retry the final save once.

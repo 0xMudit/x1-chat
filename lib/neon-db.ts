@@ -198,42 +198,41 @@ export async function addMessage(msg: {
   }
 }
 
-export async function updateMessage(id: string, patch: {
-  content?: string
-  stopped?: boolean
-  perf?: { tps: number; evalCount: number; promptTokens: number; totalMs: number }
-}): Promise<void> {
+export async function updateMessage(
+  id: string,
+  patch: {
+    content?: string
+    stopped?: boolean
+    perf?: { tps: number; evalCount: number; promptTokens: number; totalMs: number }
+  },
+  chatId?: string
+): Promise<boolean> {
   await ensureInitialized()
   const s = await getSql()
-  const sets: string[] = []
-  const values: any[] = []
-  let valIdx = 1
 
-  if (patch.content !== undefined) {
-    sets.push(`content = $${valIdx}`)
-    values.push(patch.content)
-    valIdx++
-  }
-  if (patch.stopped !== undefined) {
-    sets.push(`stopped = $${valIdx}`)
-    values.push(patch.stopped)
-    valIdx++
-  }
-  if (patch.perf !== undefined) {
-    sets.push(`perf = $${valIdx}`)
-    values.push(JSON.stringify(patch.perf))
-    valIdx++
-  }
+  const content = patch.content !== undefined ? patch.content : null
+  const stopped = patch.stopped !== undefined ? patch.stopped : null
+  const perf = patch.perf !== undefined ? JSON.stringify(patch.perf) : null
 
-  if (sets.length === 0) return
+  const result = chatId
+    ? await s`
+        UPDATE messages
+        SET content = COALESCE(${content}::text, content),
+            stopped = COALESCE(${stopped}::boolean, stopped),
+            perf = COALESCE(${perf}::jsonb, perf)
+        WHERE id = ${id}::uuid AND chat_id = ${chatId}::uuid
+        RETURNING id
+      `
+    : await s`
+        UPDATE messages
+        SET content = COALESCE(${content}::text, content),
+            stopped = COALESCE(${stopped}::boolean, stopped),
+            perf = COALESCE(${perf}::jsonb, perf)
+        WHERE id = ${id}::uuid
+        RETURNING id
+      `
 
-  values.push(id)
-
-  await s`
-    UPDATE messages
-    SET ${sets.join(', ')}
-    WHERE id = ${id}::uuid
-  `
+  return result.length > 0
 }
 
 export async function deleteMessages(chatId: string): Promise<void> {

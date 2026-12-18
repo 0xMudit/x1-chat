@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { Chat, Message, Settings } from '@/types'
+import { uid } from '@/lib/utils'
 
 const DEFAULTS: Settings = {
   system: '',
@@ -59,6 +60,26 @@ async function apiCall(url: string, options?: RequestInit): Promise<any> {
 
 export { DEFAULTS }
 
+// Messages get a temporary local id until the server returns the real one.
+// Patches that arrive while the create request is in flight are kept and
+// sent once the real id is known.
+const pendingLocalIds = new Set<string>()
+const pendingMessagePatches = new Map<string, Partial<Message>>()
+
+function saveMessagePatch(chatId: string, messageId: string, patch: Partial<Message>) {
+  apiCall(`/api/chats/${chatId}/messages/${messageId}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      content: patch.content,
+      stopped: patch.stopped,
+      perf: patch.perf,
+    }),
+  }).catch((err) => {
+    console.error('Failed to update message:', err)
+  })
+}
+
 export const useStore = create<Store>((set, get) => ({
   chats: [],
   activeId: null,
@@ -117,8 +138,11 @@ export const useStore = create<Store>((set, get) => ({
   },
 
   pushMessage: (chatId, msg) => {
+    const localId = msg.id ?? uid()
+    const message: Message = { ...msg, id: localId }
+    pendingLocalIds.add(localId)
     const chats = get().chats.map(c =>
-      c.id === chatId ? { ...c, messages: [...c.messages, msg] } : c
+      c.id === chatId ? { ...c, messages: [...c.messages, message] } : c
     )
     set({ chats })
     // Fire and forget - API call
@@ -132,7 +156,24 @@ export const useStore = create<Store>((set, get) => ({
         stopped: msg.stopped,
         perf: msg.perf,
       }),
+    }).then((data) => {
+      pendingLocalIds.delete(localId)
+      const queued = pendingMessagePatches.get(localId)
+      pendingMessagePatches.delete(localId)
+
+      // Swap the temporary id for the server id
+      set({
+        chats: get().chats.map(c =>
+          c.id === chatId
+            ? { ...c, messages: c.messages.map(m => m.id === localId ? { ...m, id: data.id } : m) }
+            : c
+        ),
+      })
+
+      if (queued) saveMessagePatch(chatId, data.id, queued)
     }).catch((err) => {
+      pendingLocalIds.delete(localId)
+      pendingMessagePatches.delete(localId)
       console.error('Failed to add message:', err)
     })
   },
@@ -143,18 +184,13 @@ export const useStore = create<Store>((set, get) => ({
       const messages = [...c.messages]
       const last = messages[messages.length - 1]
       if (last?.role === 'assistant') {
-        const updated = { ...last, ...patch }
-        messages[messages.length - 1] = updated
-        // Fire and forget - API call to update message
-        const lastMsg = last as any
-        if (lastMsg.id) {
-          apiCall(`/api/chats/${chatId}/messages/${lastMsg.id}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(patch),
-          }).catch((err) => {
-            console.error('Failed to update message:', err)
-          })
+        messages[messages.length - 1] = { ...last, ...patch }
+        const lastId = last.id
+        if (lastId && pendingLocalIds.has(lastId)) {
+          // Create request still in flight: keep the newest patch and flush later
+          pendingMessagePatches.set(lastId, { ...pendingMessagePatches.get(lastId), ...patch })
+        } else if (lastId) {
+          saveMessagePatch(chatId, lastId, patch)
         }
       }
       return { ...c, messages }

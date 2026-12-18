@@ -66,7 +66,10 @@ export async function PUT(
       )
     }
 
-    await updateMessage(messageId, patch)
+    const updated = await updateMessage(messageId, patch, params.id)
+    if (!updated) {
+      return NextResponse.json({ error: 'Message not found' }, { status: 404 })
+    }
     return NextResponse.json({ updated: true })
   } catch (error) {
     console.error('Error updating message:', error)
