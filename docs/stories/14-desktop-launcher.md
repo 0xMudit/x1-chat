@@ -2,7 +2,7 @@
 
 **Size:** Small
 **Depends on:** 12 (local storage)
-**Status:** Open
+**Status:** Done
 
 ## User story
 
@@ -14,15 +14,15 @@ Today a user must run `npm install`, `npm run build`, then `npm run start` and o
 
 ## Acceptance criteria
 
-- [ ] `npm run desktop` starts the production server on port 3000 (or the first free port if 3000 is busy is optional; at least a clear error if the port is busy).
-- [ ] The launcher builds the app first if `.next` is missing; otherwise it starts the existing build.
-- [ ] It opens the default browser only after the server answers (check `/api/health` or the root URL).
-- [ ] It works on Windows, macOS, and Linux (uses `start`, `open`, and `xdg-open`).
-- [ ] It prints the URL and clear steps: "Keep this window open. Press Ctrl+C to stop."
-- [ ] Ollama URL defaults to `http://127.0.0.1:11434` and can be changed with `OLLAMA_URL`.
-- [ ] The local database path defaults to `data/x1chat.db` and the `data` folder is created if missing.
-- [ ] README has a "Quick start (desktop)" section with: install Ollama, pull a model, `npm install`, `npm run desktop`.
-- [ ] A native installer (Electron or Tauri) is noted as out of scope and can be a later story.
+- [x] `npm run desktop` starts the production server on port 3000 (or the first free port if 3000 is busy is optional; at least a clear error if the port is busy).
+- [x] The launcher builds the app first if `.next` is missing; otherwise it starts the existing build.
+- [x] It opens the default browser only after the server answers (check `/api/health` or the root URL).
+- [x] It works on Windows, macOS, and Linux (uses `start`, `open`, and `xdg-open`).
+- [x] It prints the URL and clear steps: "Keep this window open. Press Ctrl+C to stop."
+- [x] Ollama URL defaults to `http://127.0.0.1:11434` and can be changed with `OLLAMA_URL`.
+- [x] The local database path defaults to `data/x1chat.db` and the `data` folder is created if missing.
+- [x] README has a "Quick start (desktop)" section with: install Ollama, pull a model, `npm install`, `npm run desktop`.
+- [x] A native installer (Electron or Tauri) is noted as out of scope and can be a later story.
 
 ## Implementation notes
 

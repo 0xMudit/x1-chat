@@ -29,21 +29,28 @@ A private, local AI chat app. It talks to [Ollama](https://ollama.com) on your m
 - Ollama running at `http://127.0.0.1:11434` with at least one model pulled (for example `ollama pull llama3.2`)
 - No database account needed: chats are saved in a local SQLite file (`data/x1chat.db`)
 
-## Getting started
+## Quick start (desktop)
 
-```bash
-git clone https://github.com/0xMudit/x1-chat.git
-cd x1-chat
-npm install
-```
+1. Install [Ollama](https://ollama.com) and pull a model, for example `ollama pull llama3.2`.
+2. Clone and install:
 
-Start the app:
+   ```bash
+   git clone https://github.com/0xMudit/x1-chat.git
+   cd x1-chat
+   npm install
+   ```
 
-```bash
-npm run dev
-```
+3. Start the app:
 
-Open http://localhost:3000. The database file and tables are created on the first request. The `data/` folder is gitignored.
+   ```bash
+   npm run desktop
+   ```
+
+   On the first run this builds the app, starts the server at http://localhost:3000, and opens your browser. Keep the window open and press Ctrl+C to stop. Set `PORT=3001` if 3000 is busy.
+
+The database file (`data/x1chat.db`) and its tables are created on the first request. The `data/` folder is gitignored.
+
+For development with hot reload, use `npm run dev` instead.
 
 If Ollama is not running, the app shows "Not connected". Start Ollama and pull a model first.
 
@@ -85,6 +92,7 @@ The image uses Next.js standalone output and runs as a non-root user on port 300
 | `npm run dev` | Start the dev server |
 | `npm run build` | Production build |
 | `npm run start` | Start the production server |
+| `npm run desktop` | Build if needed, start production, and open the browser |
 | `npm run lint` | Next.js lint |
 | `npx tsc --noEmit` | Type check |
 
