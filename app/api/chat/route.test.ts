@@ -17,7 +17,7 @@ function ndjsonStream(lines: unknown[]) {
   const encoder = new TextEncoder()
   return new ReadableStream({
     start(controller) {
-      for (const line of lines) controller.enqueue(encoder.encode(JSON.stringify(line) + '\n'))
+      for (const line of lines) controller.enqueue(encoder.encode("data: " + JSON.stringify(line) + '\n'))
       controller.close()
     },
   })
@@ -36,8 +36,8 @@ describe('POST /api/chat validation', () => {
 
   it('rejects a missing model or messages', async () => {
     expect((await post(JSON.stringify({ messages: [okMessage] }))).status).toBe(400)
-    expect((await post(JSON.stringify({ model: 'llama3.2', messages: [] }))).status).toBe(400)
-    expect((await post(JSON.stringify({ model: 'llama3.2' }))).status).toBe(400)
+    expect((await post(JSON.stringify({ model: 'Qwen3.5-0.8B', messages: [] }))).status).toBe(400)
+    expect((await post(JSON.stringify({ model: 'Qwen3.5-0.8B' }))).status).toBe(400)
   })
 
   it('rejects an invalid model name', async () => {
@@ -49,29 +49,24 @@ describe('POST /api/chat validation', () => {
 
   it('rejects too many messages and non-string fields', async () => {
     const many = Array.from({ length: 1001 }, () => okMessage)
-    expect((await post(JSON.stringify({ model: 'llama3.2', messages: many }))).status).toBe(400)
+    expect((await post(JSON.stringify({ model: 'Qwen3.5-0.8B', messages: many }))).status).toBe(400)
     expect(
-      (await post(JSON.stringify({ model: 'llama3.2', messages: [{ role: 'user', content: 42 }] }))).status
+      (await post(JSON.stringify({ model: 'Qwen3.5-0.8B', messages: [{ role: 'user', content: 42 }] }))).status
     ).toBe(400)
   })
 
   it('rejects a message that is too long', async () => {
     const long = { role: 'user', content: 'a'.repeat(100001) }
-    expect((await post(JSON.stringify({ model: 'llama3.2', messages: [long] }))).status).toBe(400)
+    expect((await post(JSON.stringify({ model: 'Qwen3.5-0.8B', messages: [long] }))).status).toBe(400)
   })
 })
 
 describe('POST /api/chat streaming and caching', () => {
   const completeStream = () => ndjsonStream([
-    { message: { content: 'Hello ' }, done: false },
-    {
-      message: { content: 'world' },
-      done: true,
-      eval_count: 2,
-      eval_duration: 2e9,
-      prompt_eval_count: 5,
-      total_duration: 4e6,
-    },
+    { choices: [{ delta: { content: 'Hello ' } }] },
+    { choices: [{ delta: { content: 'world' } }] },
+    { choices: [], usage: { completion_tokens: 2, prompt_tokens: 5 },
+      timings: { predicted_ms: 2000, prompt_ms: 4 } },
   ])
 
   beforeEach(() => clearResponseCache())
@@ -88,7 +83,7 @@ describe('POST /api/chat streaming and caching', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     const body = JSON.stringify({
-      model: 'llama3.2',
+      model: 'Qwen3.5-0.8B',
       messages: [okMessage],
       options: { num_ctx: 1024 },
     })
@@ -120,7 +115,7 @@ describe('POST /api/chat streaming and caching', () => {
     vi.stubGlobal('fetch', fetchMock)
 
     const body = JSON.stringify({
-      model: 'llama3.2',
+      model: 'Qwen3.5-0.8B',
       messages: [okMessage],
       cache: false,
       options: { num_ctx: 1024 },
@@ -135,7 +130,7 @@ describe('POST /api/chat streaming and caching', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
 
     const cachedBody = JSON.stringify({
-      model: 'llama3.2',
+      model: 'Qwen3.5-0.8B',
       messages: [okMessage],
       options: { num_ctx: 1024 },
     })
@@ -146,11 +141,11 @@ describe('POST /api/chat streaming and caching', () => {
 
   it('does not cache an incomplete stream', async () => {
     const fetchMock = vi.fn().mockImplementation(async () =>
-      new Response(ndjsonStream([{ message: { content: 'partial' }, done: false }]), { status: 200 })
+      new Response(ndjsonStream([{ choices: [{ delta: { content: 'partial' } }] }]), { status: 200 })
     )
     vi.stubGlobal('fetch', fetchMock)
 
-    const body = JSON.stringify({ model: 'llama3.2', messages: [okMessage] })
+    const body = JSON.stringify({ model: 'Qwen3.5-0.8B', messages: [okMessage] })
     await (await post(body)).text()
     const second = await post(body)
     expect(second.headers.get('X-Response-Cache')).toBe('miss')
@@ -158,30 +153,29 @@ describe('POST /api/chat streaming and caching', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
-  it('sends max-performance options and keeps the model loaded', async () => {
+  it('streams native chat completions with the selected temperature', async () => {
     const fetchMock = vi.fn().mockImplementation(async () =>
       new Response(completeStream(), { status: 200 })
     )
     vi.stubGlobal('fetch', fetchMock)
 
     const res = await post(JSON.stringify({
-      model: 'llama3.2',
+      model: 'Qwen3.5-0.8B',
       messages: [okMessage],
       options: { num_ctx: 2048, temperature: 0.5 },
     }))
     await res.text()
 
     const sent = JSON.parse(fetchMock.mock.calls[0][1].body)
-    expect(sent.keep_alive).toBe(-1)
-    expect(sent.options.num_thread).toBeGreaterThanOrEqual(1)
-    expect(sent.options.num_batch).toBe(1024)
-    expect(sent.options.num_ctx).toBe(2048)
-    expect(sent.options.temperature).toBe(0.5)
+    expect(sent.model).toBe('Qwen3.5-0.8B')
+    expect(sent.stream_options.include_usage).toBe(true)
+    expect(sent.temperature).toBe(0.5)
+    expect(fetchMock.mock.calls[0][0]).toContain('/v1/chat/completions')
   })
 
-  it('returns 503 when Ollama is unreachable', async () => {
+  it('returns 503 when the local engine is unreachable', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
-    const res = await post(JSON.stringify({ model: 'llama3.2', messages: [okMessage] }))
+    const res = await post(JSON.stringify({ model: 'Qwen3.5-0.8B', messages: [okMessage] }))
     expect(res.status).toBe(503)
   })
 })

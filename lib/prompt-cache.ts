@@ -1,5 +1,5 @@
 // Server-side LRU cache for canonical system prompts.
-// Ollama reuses its KV cache when consecutive requests start with the same
+// local model reuses its KV cache when consecutive requests start with the same
 // tokens. Keeping the system prompt byte-identical and first lets that prefix
 // cache hit, and avoids normalizing the same prompt on every request.
 

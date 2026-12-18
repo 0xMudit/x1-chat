@@ -3,10 +3,7 @@ import type { Message } from '@/types'
 import { buildContextWindow, replyReserve } from '@/lib/context'
 import { getCanonicalSystemPrompt } from '@/lib/prompt-cache'
 import { cacheKey, getCachedResponse, setCachedResponse, type CachedPerf, type CachedResponse } from '@/lib/response-cache'
-import { maxPerformanceOptions } from '@/lib/performance'
-import { OLLAMA_URL } from '@/lib/ollama'
-
-const OLLAMA = OLLAMA_URL
+import { ENGINE, MODEL, engineHeaders, imagePart } from '@/lib/engine'
 const MAX_BODY = 32 * 1024 * 1024
 
 function streamHeaders(promptCacheHit: boolean, windowedCount: number, responseCache: string) {
@@ -90,6 +87,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Invalid message format' }, { status: 400 })
     }
     const msg = m as Record<string, unknown>
+    if (msg.images !== undefined && (!Array.isArray(msg.images) || msg.images.some(i => typeof i !== 'string'))) {
+      return NextResponse.json({ error: 'Invalid image list' }, { status: 400 })
+    }
     if (typeof msg.role !== 'string' || typeof msg.content !== 'string') {
       return NextResponse.json({ error: 'Invalid message fields' }, { status: 400 })
     }
@@ -101,7 +101,7 @@ export async function POST(req: NextRequest) {
   // Keep the system prompt stable/first (prompt cache) and fit history to the
   // context window so the server never sends an oversized prompt upstream.
   const reqOptions = ((payload as Record<string, unknown>).options ?? {}) as Record<string, unknown>
-  const numCtx = typeof reqOptions.num_ctx === 'number' && reqOptions.num_ctx > 0 ? reqOptions.num_ctx : 4096
+  const numCtx = typeof reqOptions.num_ctx === 'number' && reqOptions.num_ctx > 0 ? Math.min(reqOptions.num_ctx, 8192) : 4096
   const numPredict = typeof reqOptions.num_predict === 'number' ? reqOptions.num_predict : -1
   const reserve = replyReserve(numCtx, numPredict)
 
@@ -113,28 +113,30 @@ export async function POST(req: NextRequest) {
   const { text: system, hit: promptCacheHit } = getCanonicalSystemPrompt(model, rawSystem)
   const windowed = buildContextWindow(typedMessages, { ctx: numCtx, reserve, system })
 
-  // Max-performance defaults: all CPU threads, larger batch, and keep the
-  // model loaded between requests. Client options override these values.
-  const ollamaOptions = { ...maxPerformanceOptions(), ...reqOptions, num_ctx: numCtx }
+  const options = {
+    max_tokens: numPredict > 0 ? Math.min(numPredict, numCtx) : -1,
+    temperature: typeof reqOptions.temperature === 'number' ? reqOptions.temperature : 0.7,
+  }
 
   // Response cache is on by default. Clients can opt out with `cache: false`
   // (for example, the Regenerate action must run the model again).
   const useCache = (payload as Record<string, unknown>).cache !== false
-  const key = useCache ? cacheKey(model, windowed, ollamaOptions) : ''
+  const key = useCache ? cacheKey(model, windowed, options) : ''
   if (useCache) {
     const cached = getCachedResponse(key)
     if (cached) return replayCachedResponse(cached, promptCacheHit, windowed.length)
   }
 
   const body = {
-    ...(payload as Record<string, unknown>),
-    messages: windowed,
-    options: ollamaOptions,
+    model: MODEL,
+    messages: windowed.map(({ role, content, images }) => ({
+      role,
+      content: images?.length ? [{ type: 'text', text: content }, ...images.map(imagePart)] : content,
+    })),
+    ...options,
     stream: true,
-    think: false,
-    keep_alive: -1,
+    stream_options: { include_usage: true },
   }
-  delete (body as Record<string, unknown>).cache
 
   const abortCtrl = new AbortController()
   const timer = setTimeout(() => abortCtrl.abort(), 300_000)
@@ -147,22 +149,22 @@ export async function POST(req: NextRequest) {
 
   let upstream: Response
   try {
-    upstream = await fetch(`${OLLAMA}/api/chat`, {
+    upstream = await fetch(`${ENGINE}/v1/chat/completions`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: engineHeaders(),
       body: JSON.stringify(body),
       signal: abortCtrl.signal,
     })
   } catch {
     cleanup()
-    return NextResponse.json({ error: 'Unable to reach Ollama. Make sure it is running.' }, { status: 503 })
+    return NextResponse.json({ error: 'The built-in model is unavailable. Restart X1 Chat.' }, { status: 503 })
   }
 
   if (!upstream.ok) {
     cleanup()
     const j = await upstream.json().catch(() => ({}))
     return NextResponse.json(
-      { error: (j as Record<string, string>).error ?? `Ollama returned ${upstream.status}` },
+      { error: j.error?.message ?? `Local model returned ${upstream.status}` },
       { status: upstream.status }
     )
   }
@@ -191,7 +193,20 @@ export async function POST(req: NextRequest) {
             buffer = buffer.slice(pos + 1)
             if (!line) continue
             try {
-              const item = JSON.parse(line)
+              if (!line.startsWith('data:')) continue
+              const data = line.slice(5).trim()
+              if (data === '[DONE]') continue
+              const chunk = JSON.parse(data)
+              const timing = chunk.timings
+              const item = {
+                message: { content: chunk.choices?.[0]?.delta?.content || '' },
+                done: !!chunk.usage,
+                error: chunk.error?.message,
+                eval_count: chunk.usage?.completion_tokens,
+                prompt_eval_count: chunk.usage?.prompt_tokens,
+                eval_duration: (timing?.predicted_ms || 0) * 1e6,
+                total_duration: ((timing?.prompt_ms || 0) + (timing?.predicted_ms || 0)) * 1e6,
+              } as Record<string, any>
               const msg = item.message ?? {}
               if (msg.content) fullContent += msg.content
               const result: Record<string, unknown> = {

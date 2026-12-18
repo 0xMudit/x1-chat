@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import './globals.css'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 
-const description = 'Private local AI chat powered by Ollama'
+const description = 'Private local AI chat with built-in Qwen3.5'
 
 export const metadata: Metadata = {
   title: 'X1 Chat',

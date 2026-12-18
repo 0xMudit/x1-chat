@@ -4,13 +4,13 @@
   <img src="docs/banner.png" alt="X1 Chat — private, local AI chat" width="100%">
 </p>
 
-A private, local AI chat app. It talks to [Ollama](https://ollama.com) on your machine and saves chats in a local SQLite database (`data/x1chat.db`), with an optional cloud layer for [Neon](https://neon.tech) (PostgreSQL).
+X1 Chat runs Qwen3.5 on your Windows PC. The installer includes the model, vision projector and llama.cpp. Chats are stored locally in SQLite.
 
 ## Features
 
-- Streaming replies from local Ollama models
+- Streaming text and image replies from the built-in model
 - Reply cache for repeat prompts (streamed replay), model list cache, and long-lived static asset cache
-- Max performance mode: all CPU threads, larger batch, model preloaded at startup and kept in RAM/VRAM
+- CPU inference with an 8,192-token context limit
 - Chat history in local SQLite, with an optional Neon Postgres layer and localStorage fallback
 - One-click desktop auto-update with download progress
 - Image attachments
@@ -34,51 +34,24 @@ A private, local AI chat app. It talks to [Ollama](https://ollama.com) on your m
 - Tailwind CSS and inline styles
 - Zustand for client state
 - Local SQLite (`better-sqlite3`), with an optional Neon serverless Postgres layer (`@neondatabase/serverless`)
-- Ollama for model inference
+- llama.cpp for offline CPU inference
 - `marked` for Markdown and `katex` for math
-
-## Requirements
-
-- Node.js 22.12+ and npm (`better-sqlite3` requires Node 22 or newer; KaTeX's CLI dependency needs 22.12+)
-- Ollama running at `http://127.0.0.1:11434` with at least one model pulled (for example `ollama pull llama3.2`)
-- No database account needed: chats are saved in a local SQLite file (`data/x1chat.db`)
 
 ## Quick start (desktop)
 
-1. Install [Ollama](https://ollama.com) and pull a model, for example `ollama pull llama3.2`.
-2. Clone and install:
+Download the [Windows x64 beta](https://x1-chat-0x-mudit.vercel.app/download). Compare the SHA-256 hash with the release checksum before running the unsigned installer. It installs for your Windows account, starts X1 Chat and loads the model automatically. The app checks GitHub for updates, but setup and chat work offline.
 
-   ```bash
-   git clone https://github.com/0xMudit/x1-chat.git
-   cd x1-chat
-   npm install
-   ```
+This beta uses Qwen3.5 0.8B Heretic Uncensored. It can generate incorrect or explicit replies. See [model and runtime notices](notices/THIRD-PARTY.txt).
 
-3. Start the desktop app:
+### Build from source on Windows x64
 
-   ```bash
-   npm run desktop
-   ```
+Use Node.js 22.12+ and npm. Download the Q4_K_M GGUF and mmproj-Q8_0 GGUF from [the model repository](https://huggingface.co/mradermacher/Qwen3.5-0.8B-Heretic-Uncensored-GGUF/tree/main) into the model folder with the original names. The weights are included in the installer and excluded from Git.
 
-   On the first run this builds the app and opens X1 Chat in its own desktop window. The local server runs inside the app and stops when you close the window.
+    npm ci
+    npm run prepare:engine
+    npm run desktop
 
-   On startup, X1 Chat checks Ollama and starts it if needed, then picks an installed model. If no model exists, it offers to download `llama3.2` (about 2 GB) with one click.
-
-Chats are saved in `data/x1chat.db` in development, and in the app-data folder (`<userData>/data/x1chat.db`) in a packaged build. `X1_DB_PATH` overrides the path.
-
-To open X1 Chat in a browser instead (dev mode with hot reload), use `npm run dev`.
-
-If Ollama is not running, the app shows "Not connected". Start Ollama and pull a model first.
-
-### Build a desktop installer
-
-```bash
-npm run dist
-```
-
-This uses electron-builder to write an installer to `dist-electron/` (NSIS on Windows, DMG on macOS, AppImage on Linux). Build on the target OS.
-
-Windows builds are unsigned by default, so SmartScreen warns until you sign them. To sign, set `CSC_LINK` (path or base64 of a `.pfx` code-signing certificate) and `CSC_KEY_PASSWORD` before running `npm run dist`; electron-builder signs the executable and installer automatically.
+The preparation script verifies both models and downloads the checksum-pinned CPU build of llama.cpp. Run npm run dist for the complete installer. Electron starts the model process on a private loopback port and stops it on exit. For web-only development, provide a llama.cpp server with the same model and alias Qwen3.5-0.8B.
 
 ### Auto-update
 
@@ -102,10 +75,10 @@ In development, update checks are skipped unless `X1_UPDATE_URL` is set. `X1_UPD
 
 | Name | Required | Purpose |
 | --- | --- | --- |
-| `OLLAMA_URL` | No | Ollama server URL. Default: `http://127.0.0.1:11434` (see `lib/ollama.ts`) |
+| `X1_ENGINE_URL` | No | llama.cpp server URL. Default: `http://127.0.0.1:8080` (see `lib/engine.ts`) |
 | `X1_DB_PATH` | No | SQLite file path. Default: `data/x1chat.db` (see `lib/db.ts`) |
 | `X1_RESPONSE_CACHE_TTL_MS` | No | Reply cache TTL in milliseconds. Default: `600000` (10 minutes). `0` disables the cache (see `lib/response-cache.ts`) |
-| `X1_MAX_PERFORMANCE` | No | Set to `0` to turn off max-performance request options (all CPU threads, larger batch). Default: on (see `lib/performance.ts`) |
+| X1_ENGINE_KEY | No | API key for a standalone llama.cpp server. Desktop generates a fresh key per session. |
 | `X1_UPDATE_URL` | No | Custom update feed URL (GitHub release JSON or simple manifest). Default: latest GitHub release (see `desktop/updater.cjs`) |
 | `X1_UPDATE_CHECK_DELAY_MS` | No | Delay before the first update check after the desktop window loads. Default: `3500` |
 | `DATABASE_URL` | No | Only for the optional cloud Neon layer (`lib/neon-db.ts`). Not used by the app by default. |
@@ -123,13 +96,13 @@ Run it:
 ```bash
 docker run -p 3000:3000 \
   -v x1data:/app/data \
-  -e OLLAMA_URL="http://host.docker.internal:11434" \
+  -e X1_ENGINE_URL="http://host.docker.internal:8080" \
   x1-chat
 ```
 
 The `x1data` volume keeps the local SQLite database (`/app/data/x1chat.db`) between container runs.
 
-Inside a container, `127.0.0.1` is the container, not your machine. On Docker Desktop (Windows and macOS), use `http://host.docker.internal:11434` to reach Ollama on the host. On Linux, use the host IP or add `--add-host=host.docker.internal:host-gateway`.
+Inside a container, `127.0.0.1` is the container, not your machine. On Docker Desktop (Windows and macOS), use `http://host.docker.internal:8080` to reach llama.cpp on the host. On Linux, use the host IP or add `--add-host=host.docker.internal:host-gateway`.
 
 The image uses Next.js standalone output and runs as a non-root user on port 3000.
 
@@ -163,10 +136,10 @@ lib/
   prompt-cache.ts      Server-side system prompt cache
   db.ts                Local SQLite storage (default data layer)
   response-cache.ts    LRU/TTL cache for completed chat replies
-  models-cache.ts      30-second cache for the Ollama model list
-  performance.ts       Max-performance Ollama options (all CPU threads, larger batch)
+  models-cache.ts      30-second cache for the llama.cpp model list
+  engine.ts            Local model endpoint, health check and image formatting
   neon-db.ts           Optional Neon Postgres layer (not used by default)
-  ollama.ts            Ollama URL from OLLAMA_URL
+  ../desktop/engine.cjs  Starts the bundled text and vision model
   markdown.ts          Markdown renderer with HTML allowlist
   utils.ts             Small helpers
   store/index.ts         Zustand store (chats, settings, theme)
@@ -185,12 +158,12 @@ public/                Icons and web manifest
 
 | Route | Purpose |
 | --- | --- |
-| `POST /api/chat` | Stream a reply from Ollama |
-| `GET /api/models` | List Ollama models |
+| `POST /api/chat` | Stream a reply from llama.cpp |
+| `GET /api/models` | List llama.cpp models |
 | `POST /api/stop` | Stop generation |
 | `POST /api/preload` | Load a model into RAM/VRAM at startup and keep it loaded |
 | `GET /api/modelinfo` | Model details |
-| `GET /api/health` | Health check (app and Ollama) |
+| `GET /api/health` | Health check (app and llama.cpp) |
 | `GET, POST /api/chats` | List and create chats |
 | `GET, PUT, DELETE /api/chats/[id]` | Read, update and delete a chat |
 | `GET, POST, PUT /api/chats/[id]/messages` | List, add and update messages |
@@ -207,4 +180,4 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT
 
 ## License
 
-MIT — see [`LICENSE`](LICENSE).
+The app uses the [MIT license](LICENSE). Model weights and third-party components have [separate licenses](notices/THIRD-PARTY.txt).

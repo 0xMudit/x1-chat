@@ -1,0 +1,36 @@
+const path = require('node:path')
+const { spawn } = require('node:child_process')
+const { randomBytes } = require('node:crypto')
+const { setTimeout: delay } = require('node:timers/promises')
+
+function launchEngine(root, runtime, port) {
+  const prefix = path.join(root, 'model', 'Qwen3.5-0.8B-Heretic-Uncensored.')
+  const url = 'http://127.0.0.1:' + port
+  const key = randomBytes(32).toString('hex')
+  const child = spawn(path.join(runtime, 'llama-server.exe'), [
+    '--model', prefix + 'Q4_K_M.gguf', '--mmproj', prefix + 'mmproj-Q8_0.gguf',
+    '--alias', 'Qwen3.5-0.8B', '--host', '127.0.0.1', '--port', String(port),
+    '--ctx-size', '8192', '--parallel', '1', '--reasoning', 'off',
+    '--no-webui', '--offline', '--no-warmup', '--api-key', key,
+  ], { cwd: runtime, windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] })
+  let failure = null, log = ''
+  child.stderr.on('data', data => { log = (log + data).slice(-1600) })
+  child.once('error', e => { failure = e })
+  child.once('exit', code => { failure = new Error('Local model stopped (' + code + '). ' + log.replaceAll(key, '[key]')) })
+  async function ready() {
+    const deadline = Date.now() + 120000
+    while (Date.now() < deadline) {
+      if (failure) throw failure
+      try {
+        const res = await fetch(url + '/health', {
+          headers: { Authorization: 'Bearer ' + key }, signal: AbortSignal.timeout(2000),
+        })
+        if (res.ok && (await res.json()).status === 'ok') return
+      } catch { /* still loading */ }
+      await delay(250)
+    }
+    throw new Error('The built-in model took too long to load. Close other apps and restart X1 Chat.')
+  }
+  return { url, key, child, ready }
+}
+module.exports = { launchEngine }

@@ -18,7 +18,7 @@ afterEach(() => {
 
 describe('GET /api/models', () => {
   it('caches a successful model list and refreshes on demand', async () => {
-    const data = { models: [{ name: 'llama3.2' }] }
+    const data = { models: [{ name: 'Qwen3.5-0.8B' }] }
     const fetchMock = vi.fn().mockImplementation(async () =>
       new Response(JSON.stringify(data), { status: 200, headers: { 'Content-Type': 'application/json' } })
     )
@@ -27,7 +27,7 @@ describe('GET /api/models', () => {
     const first = await GET(request())
     expect(first.status).toBe(200)
     expect(first.headers.get('X-Cache')).toBe('miss')
-    expect((await first.json()).models[0].name).toBe('llama3.2')
+    expect((await first.json()).models[0].name).toBe('Qwen3.5-0.8B')
 
     const second = await GET(request())
     expect(second.status).toBe(200)
@@ -40,11 +40,11 @@ describe('GET /api/models', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
-  it('returns 503 when Ollama is unreachable', async () => {
+  it('returns 503 when the local engine is unreachable', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))
     const res = await GET(request())
     expect(res.status).toBe(503)
     const body = await res.json()
-    expect(body.error).toContain('Ollama is not reachable')
+    expect(body.error).toContain('built-in model is unavailable')
   })
 })

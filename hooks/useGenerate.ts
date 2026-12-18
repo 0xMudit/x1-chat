@@ -25,7 +25,7 @@ export function useGenerate() {
 
     const { settings, selectedModel } = store
 
-    // Build Ollama message history: stable system prompt first, newest messages
+    // Build local model message history: stable system prompt first, newest messages
     // that fit in the context window, oldest messages dropped.
     const windowed = buildContextWindow(chat.messages, {
       ctx: settings.ctx,

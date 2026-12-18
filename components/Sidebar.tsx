@@ -291,7 +291,7 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
             )}
           >
             <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', online ? 'bg-success' : 'bg-destructive')} />
-            {online ? 'Local only · No cloud' : 'Offline · Ollama not connected'}
+            {online ? 'Local only · No cloud' : 'Offline · Model unavailable'}
           </div>
         </div>
       </aside>

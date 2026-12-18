@@ -1,4 +1,4 @@
-// Max-performance defaults for Ollama requests.
+// Max-performance defaults for local model requests.
 // Uses every logical CPU thread and a larger prompt batch so the model can
 // use the full machine. Set X1_MAX_PERFORMANCE=0 to turn this off.
 

@@ -55,7 +55,7 @@ function WelcomeScreen() {
           <span className="inline-flex max-w-[260px] items-center gap-1.5 rounded-full border border-border/60 bg-card/60 px-2.5 py-0.5 text-[10.5px] font-medium text-muted-foreground backdrop-blur-xl">
             <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', online ? 'bg-success' : 'bg-destructive')} />
             <span className="truncate">
-              {online ? (modelLabel ? `Local · ${modelLabel}` : 'Local · Ready') : 'Connecting to Ollama…'}
+              {online ? (modelLabel ? `Local · ${modelLabel}` : 'Local · Ready') : 'Loading Qwen3.5…'}
             </span>
           </span>
         </div>

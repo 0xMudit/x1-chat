@@ -1,30 +1,28 @@
 import { NextResponse } from 'next/server'
-import { OLLAMA_URL } from '@/lib/ollama'
+import { checkEngine, MODEL } from '@/lib/engine'
 import pkg from '@/package.json'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET() {
-  let ollamaStatus: number | undefined
+  let engineStatus: number | undefined
   try {
-    const response = await fetch(`${OLLAMA_URL}/api/tags`, {
-      cache: 'no-store',
-      signal: AbortSignal.timeout(5000),
-    })
-    ollamaStatus = response.status
+    const response = await checkEngine()
+    engineStatus = response.status
   } catch {
-    // A stopped or unresponsive Ollama is reported below.
+    // A stopped or unresponsive engine is reported below.
   }
 
-  const connected = ollamaStatus !== undefined && ollamaStatus >= 200 && ollamaStatus < 300
-  const errors = connected ? [] : ['Cannot reach Ollama. Check that Ollama is running.']
+  const connected = engineStatus !== undefined && engineStatus >= 200 && engineStatus < 300
+  const errors = connected ? [] : ['Restart X1 Chat to reload the model.']
   return NextResponse.json({
     status: connected ? 'healthy' : 'unavailable',
     version: pkg.version,
     timestamp: new Date().toISOString(),
     environment: process.env.NODE_ENV || 'development',
-    ollama: connected ? 'connected' : 'unreachable',
-    ollamaStatus,
+    model: MODEL,
+    engine: connected ? 'connected' : 'unreachable',
+    engineStatus,
     errors,
     errorCount: errors.length,
   }, { status: connected ? 200 : 503, headers: { 'Cache-Control': 'no-store' } })

@@ -1,0 +1,8 @@
+X1 Chat bundles the following unmodified files from mradermacher/Qwen3.5-0.8B-Heretic-Uncensored-GGUF under Apache License 2.0 (see Apache-2.0.txt).
+https://huggingface.co/mradermacher/Qwen3.5-0.8B-Heretic-Uncensored-GGUF
+Qwen3.5-0.8B-Heretic-Uncensored.Q4_K_M.gguf
+Qwen3.5-0.8B-Heretic-Uncensored.mmproj-Q8_0.gguf
+
+Inference uses llama.cpp b13465 (MIT, see llama.cpp-LICENSE.txt).
+https://github.com/ggml-org/llama.cpp/releases/tag/b13465
+The bundled OpenMP license is in engine/LICENSE-LLVM-OpenMP.

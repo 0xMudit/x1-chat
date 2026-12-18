@@ -54,11 +54,11 @@ export function SettingsDialog({ open, onClose }: { open: boolean; onClose: () =
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-1.5">
               <Label htmlFor="set-ctx">Context window (tokens)</Label>
-              <Input id="set-ctx" type="number" min={512} max={262144} {...bind('ctx', true)} />
+              <Input id="set-ctx" type="number" min={512} max={8192} {...bind('ctx', true)} />
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="set-predict">Max output tokens</Label>
-              <Input id="set-predict" type="number" min={-1} max={262144} {...bind('predict', true)} />
+              <Input id="set-predict" type="number" min={-1} max={8192} {...bind('predict', true)} />
             </div>
           </div>
 

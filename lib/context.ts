@@ -17,7 +17,7 @@ export function messageTokens(m: Message, imageTokens = 256): number {
 
 // Keep only the newest messages that fit in the context window.
 // The system prompt is always first and unchanged, so the prefix stays
-// identical between turns and Ollama can reuse its KV prefix cache.
+// identical between turns and local model can reuse its KV prefix cache.
 export function buildContextWindow(messages: Message[], opts: ContextWindowOptions): Message[] {
   const { ctx, reserve, system, imageTokens = 256 } = opts
   const budget = Math.max(0, ctx - reserve)

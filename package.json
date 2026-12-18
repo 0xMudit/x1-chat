@@ -2,7 +2,7 @@
   "name": "x1-chat",
   "version": "2.0.2-beta.1",
   "private": true,
-  "description": "Private, local AI chat powered by Ollama",
+  "description": "Private offline chat with built-in Qwen3.5",
   "author": "X1 Chat contributors",
   "license": "MIT",
   "homepage": "https://github.com/0xMudit/x1-chat",
@@ -12,10 +12,11 @@
     "build": "next build",
     "start": "next start",
     "desktop": "node scripts/desktop.mjs",
-    "dist": "npm run build && node scripts/prepare-server.mjs && electron-builder",
+    "dist": "npm run prepare:engine && npm run build && node scripts/prepare-server.mjs && electron-builder --publish never",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "lint": "next lint"
+    "lint": "next lint",
+    "prepare:engine": "node scripts/prepare-engine.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
@@ -52,7 +53,8 @@
     "files": [
       "desktop/**",
       "package.json",
-      "!node_modules/**"
+      "!node_modules/**",
+      "!desktop/**/*.test.ts"
     ],
     "extraResources": [
       {
@@ -61,6 +63,22 @@
         "filter": [
           "app/**"
         ]
+      },
+      {
+        "from": "model",
+        "to": "model",
+        "filter": [
+          "Qwen3.5-0.8B-Heretic-Uncensored.Q4_K_M.gguf",
+          "Qwen3.5-0.8B-Heretic-Uncensored.mmproj-Q8_0.gguf"
+        ]
+      },
+      {
+        "from": "runtime/win-x64",
+        "to": "engine"
+      },
+      {
+        "from": "notices",
+        "to": "notices"
       }
     ],
     "win": {
@@ -72,7 +90,13 @@
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
       "installerHeaderIcon": "build/icon.ico",
-      "shortcutName": "X1 Chat"
+      "shortcutName": "X1 Chat",
+      "runAfterFinish": true,
+      "differentialPackage": false,
+      "useZip": true,
+      "preCompressedFileExtensions": [
+        ".gguf"
+      ]
     },
     "mac": {
       "target": "dmg",

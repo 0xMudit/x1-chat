@@ -1,4 +1,4 @@
-// Short in-memory cache for the Ollama model list.
+// Short in-memory cache for the local model model list.
 // The list changes rarely, so repeated header loads can skip /api/tags.
 
 const TTL_MS = 30_000

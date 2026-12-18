@@ -262,7 +262,7 @@ export function Composer({ onSubmit, onStop }: Props) {
 
       <p className="mt-2.5 flex items-center justify-center gap-1.5 text-center text-[10.5px] tracking-[0.01em] text-muted-foreground/80">
         <Lock className="h-3 w-3 opacity-70" />
-        Runs entirely on your device via Ollama · Responses may be inaccurate
+        Runs entirely on your device · Responses may be inaccurate
       </p>
     </div>
   )

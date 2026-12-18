@@ -29,7 +29,7 @@ export interface Settings {
   autoTitle: boolean
 }
 
-export interface OllamaModel {
+export interface LocalModel {
   name: string
   model?: string
   modified_at?: string

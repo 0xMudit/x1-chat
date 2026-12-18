@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Activity, Braces, Cpu, Download, FileText, Info, Keyboard, Menu } from 'lucide-react'
 import { useStore } from '@/store'
-import type { OllamaModel } from '@/types'
+import type { LocalModel } from '@/types'
 import { cn, shortModelName } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -49,9 +49,9 @@ export function Header({
       const data = await r.json()
       if (!r.ok) throw new Error(data.error)
       const list: string[] = (data.models || [])
-        .map((m: OllamaModel) => m.name || m.model || '')
+        .map((m: LocalModel) => m.name || m.model || '')
         .filter(Boolean)
-      if (!list.length) throw new Error('No local models found. Pull a model in Ollama first.')
+      if (!list.length) throw new Error('Restart X1 Chat to reload the built-in model.')
       setModels(list)
       // Prefer previously saved model, otherwise first in list
       const saved = useStore.getState().selectedModel
