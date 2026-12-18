@@ -1,4 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
+import type { Message } from '@/types'
+import { buildContextWindow, replyReserve } from '@/lib/context'
+import { getCanonicalSystemPrompt } from '@/lib/prompt-cache'
 
 const OLLAMA = 'http://127.0.0.1:11434'
 const MAX_BODY = 32 * 1024 * 1024
@@ -42,8 +45,24 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  // Keep the system prompt stable/first (prompt cache) and fit history to the
+  // context window so the server never sends an oversized prompt upstream.
+  const reqOptions = ((payload as Record<string, unknown>).options ?? {}) as Record<string, unknown>
+  const numCtx = typeof reqOptions.num_ctx === 'number' && reqOptions.num_ctx > 0 ? reqOptions.num_ctx : 4096
+  const numPredict = typeof reqOptions.num_predict === 'number' ? reqOptions.num_predict : -1
+  const reserve = replyReserve(numCtx, numPredict)
+
+  const typedMessages = messages as Message[]
+  const rawSystem = typedMessages
+    .filter(m => m.role === 'system' && m.content)
+    .map(m => m.content)
+    .join('\n\n')
+  const { text: system, hit: promptCacheHit } = getCanonicalSystemPrompt(model, rawSystem)
+  const windowed = buildContextWindow(typedMessages, { ctx: numCtx, reserve, system })
+
   const body = {
     ...(payload as Record<string, unknown>),
+    messages: windowed,
     stream: true,
     think: false,
     keep_alive: '30m',
@@ -113,6 +132,8 @@ export async function POST(req: NextRequest) {
       'Content-Type': 'application/x-ndjson; charset=utf-8',
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
+      'X-Prompt-Cache': promptCacheHit ? 'hit' : 'miss',
+      'X-Context-Messages': String(windowed.length),
     },
   })
 }

@@ -2,6 +2,7 @@
 import { useRef } from 'react'
 import { useStore } from '@/store'
 import { uid, autoTitle } from '@/lib/utils'
+import { buildContextWindow, replyReserve } from '@/lib/context'
 import type { Message } from '@/types'
 
 export function useGenerate() {
@@ -24,20 +25,20 @@ export function useGenerate() {
 
     const { settings, selectedModel } = store
 
-    // Build Ollama message history
-    const history: Message[] = chat.messages
-      .filter(m => m.content && ['user', 'assistant'].includes(m.role))
-      .map(m => {
-        const msg: Message = { role: m.role, content: m.content }
-        if (m.images?.length) {
-          msg.images = m.images.map(src => src.startsWith('data:') ? src.split(',')[1] : src)
-        }
-        return msg
-      })
-
-    if (settings.system.trim()) {
-      history.unshift({ role: 'system', content: settings.system.trim() })
-    }
+    // Build Ollama message history: stable system prompt first, newest messages
+    // that fit in the context window, oldest messages dropped.
+    const windowed = buildContextWindow(chat.messages, {
+      ctx: settings.ctx,
+      reserve: replyReserve(settings.ctx, settings.predict),
+      system: settings.system,
+    })
+    const history: Message[] = windowed.map(m => {
+      const msg: Message = { role: m.role, content: m.content }
+      if (m.images?.length) {
+        msg.images = m.images.map(src => src.startsWith('data:') ? src.split(',')[1] : src)
+      }
+      return msg
+    })
 
     if (!history.some(m => m.role === 'user')) {
       ctrlRef.current = null
