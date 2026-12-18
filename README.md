@@ -25,7 +25,7 @@ A private, local AI chat app. It talks to [Ollama](https://ollama.com) on your m
 
 ## Requirements
 
-- Node.js 18+ and npm
+- Node.js 22+ and npm (`better-sqlite3` requires Node 22 or newer)
 - Ollama running at `http://127.0.0.1:11434` with at least one model pulled (for example `ollama pull llama3.2`)
 - No database account needed: chats are saved in a local SQLite file (`data/x1chat.db`)
 

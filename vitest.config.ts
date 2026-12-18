@@ -8,6 +8,7 @@ export default defineConfig({
     },
   },
   test: {
+    pool: 'forks',
     environment: 'node',
     include: ['**/*.test.ts'],
     exclude: ['node_modules', '.next', 'data'],
