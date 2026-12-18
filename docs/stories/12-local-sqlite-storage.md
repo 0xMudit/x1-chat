@@ -2,7 +2,7 @@
 
 **Size:** Medium
 **Depends on:** none
-**Status:** Open
+**Status:** Done
 
 ## User story
 
@@ -16,16 +16,16 @@ Every query goes to a shared cloud Neon database (`lib/neon-db.ts` with `DATABAS
 
 ## Acceptance criteria
 
-- [ ] Chats and messages are saved to a local SQLite file by default. No `DATABASE_URL` is needed.
-- [ ] The file is `data/x1chat.db` in the project folder, and `X1_DB_PATH` can override the path.
-- [ ] The schema is created on first use, with WAL mode and foreign keys on.
-- [ ] All chat and message API routes use the local database and keep the same JSON shapes the client expects.
-- [ ] Messages keep stable ordering, even when two messages are saved in the same millisecond.
-- [ ] `updateMessage` updates only the given fields and checks that the message belongs to the chat.
-- [ ] The Neon layer stays in the repo for cloud use, but the app does not require it.
-- [ ] README setup is updated: local DB is the default, Neon is optional.
-- [ ] Docker runner has a writable `/app/data` folder and the README shows how to mount a volume for it.
-- [ ] Tests can point `X1_DB_PATH` at a temporary file and clean up after themselves.
+- [x] Chats and messages are saved to a local SQLite file by default. No `DATABASE_URL` is needed.
+- [x] The file is `data/x1chat.db` in the project folder, and `X1_DB_PATH` can override the path.
+- [x] The schema is created on first use, with WAL mode and foreign keys on.
+- [x] All chat and message API routes use the local database and keep the same JSON shapes the client expects.
+- [x] Messages keep stable ordering, even when two messages are saved in the same millisecond.
+- [x] `updateMessage` updates only the given fields and checks that the message belongs to the chat.
+- [x] The Neon layer stays in the repo for cloud use, but the app does not require it.
+- [x] README setup is updated: local DB is the default, Neon is optional.
+- [x] Docker runner has a writable `/app/data` folder and the README shows how to mount a volume for it.
+- [x] Tests can point `X1_DB_PATH` at a temporary file and clean up after themselves.
 
 ## Implementation notes
 

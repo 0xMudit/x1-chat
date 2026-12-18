@@ -27,7 +27,7 @@ A private, local AI chat app. It talks to [Ollama](https://ollama.com) on your m
 
 - Node.js 18+ and npm
 - Ollama running at `http://127.0.0.1:11434` with at least one model pulled (for example `ollama pull llama3.2`)
-- A Neon project and its connection string
+- No database account needed: chats are saved in a local SQLite file (`data/x1chat.db`)
 
 ## Getting started
 
@@ -37,30 +37,23 @@ cd x1-chat
 npm install
 ```
 
-Create `.env.local` in the project root:
-
-```env
-DATABASE_URL=postgresql://user:password@host/dbname?sslmode=require
-```
-
-Tables are created on the first database call (`lib/neon-db.ts`).
-
 Start the app:
 
 ```bash
 npm run dev
 ```
 
-Open http://localhost:3000.
+Open http://localhost:3000. The database file and tables are created on the first request. The `data/` folder is gitignored.
 
-Open the app in a browser that can reach Ollama on `127.0.0.1:11434`. If Ollama is not running, the app shows "Not connected".
+If Ollama is not running, the app shows "Not connected". Start Ollama and pull a model first.
 
 ## Environment variables
 
 | Name | Required | Purpose |
 | --- | --- | --- |
-| `DATABASE_URL` | Yes | Neon PostgreSQL connection string |
 | `OLLAMA_URL` | No | Ollama server URL. Default: `http://127.0.0.1:11434` (see `lib/ollama.ts`) |
+| `X1_DB_PATH` | No | SQLite file path. Default: `data/x1chat.db` (see `lib/db.ts`) |
+| `DATABASE_URL` | No | Only for the optional cloud Neon layer (`lib/neon-db.ts`). Not used by the app by default. |
 
 ## Docker
 
@@ -74,10 +67,12 @@ Run it:
 
 ```bash
 docker run -p 3000:3000 \
-  -e DATABASE_URL="postgresql://user:password@host/dbname?sslmode=require" \
+  -v x1data:/app/data \
   -e OLLAMA_URL="http://host.docker.internal:11434" \
   x1-chat
 ```
+
+The `x1data` volume keeps the local SQLite database (`/app/data/x1chat.db`) between container runs.
 
 Inside a container, `127.0.0.1` is the container, not your machine. On Docker Desktop (Windows and macOS), use `http://host.docker.internal:11434` to reach Ollama on the host. On Linux, use the host IP or add `--add-host=host.docker.internal:host-gateway`.
 
@@ -106,8 +101,9 @@ hooks/useGenerate.ts   Sending, streaming, stop and regenerate logic
 lib/
   context.ts           Context window trimming and reply reserve
   prompt-cache.ts      Server-side system prompt cache
-  neon-db.ts           Neon Postgres queries and table setup
-  db.ts                Legacy SQLite helper (not used by the app)
+  db.ts                Local SQLite storage (default data layer)
+  neon-db.ts           Optional Neon Postgres layer (not used by default)
+  ollama.ts            Ollama URL from OLLAMA_URL
   markdown.ts          Markdown renderer with HTML allowlist
   utils.ts             Small helpers
 store/index.ts         Zustand store (chats, settings, theme)

@@ -1,126 +1,114 @@
+// Local SQLite storage for desktop use.
+// DB file: data/x1chat.db (override with X1_DB_PATH).
+// The API shapes match the old Neon layer so routes and client stay the same.
+
 import Database from 'better-sqlite3'
 import path from 'path'
 import fs from 'fs'
 
-const DB_PATH = path.join(process.cwd(), 'data', 'qqchat.db')
-const SCHEMA_VERSION = 1
-
 let db: Database.Database | null = null
+let openPath: string | null = null
 
-export function getDb(): Database.Database {
-  if (db) return db
-
-  const dir = path.dirname(DB_PATH)
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true })
-
-  db = new Database(DB_PATH)
-  db.pragma('journal_mode = WAL')
-  db.pragma('foreign_keys = ON')
-  db.pragma('synchronous = NORMAL')
-
-  migrate(db)
-  return db
+function resolveDbPath(): string {
+  return process.env.X1_DB_PATH || path.join(process.cwd(), 'data', 'x1chat.db')
 }
 
-function migrate(database: Database.Database) {
-  const currentVersion = (database.prepare('PRAGMA user_version').get() as { user_version: number }).user_version
+function getDb(): Database.Database {
+  const target = resolveDbPath()
+  if (db && openPath === target) return db
+  if (db) {
+    db.close()
+    db = null
+    openPath = null
+  }
 
-  if (currentVersion < 1) {
-    database.exec(`
-      CREATE TABLE IF NOT EXISTS chats (
-        id TEXT PRIMARY KEY,
-        title TEXT NOT NULL,
-        pinned INTEGER NOT NULL DEFAULT 0,
-        created_at INTEGER NOT NULL
-      );
+  if (target !== ':memory:') {
+    fs.mkdirSync(path.dirname(target), { recursive: true })
+  }
 
-      CREATE TABLE IF NOT EXISTS messages (
-        id TEXT PRIMARY KEY,
-        chat_id TEXT NOT NULL,
-        role TEXT NOT NULL CHECK(role IN ('user','assistant','system')),
-        content TEXT NOT NULL DEFAULT '',
-        images TEXT,
-        stopped INTEGER NOT NULL DEFAULT 0,
-        perf TEXT,
-        created_at INTEGER NOT NULL,
-        FOREIGN KEY (chat_id) REFERENCES chats(id) ON DELETE CASCADE
-      );
+  const conn = new Database(target)
+  conn.pragma('journal_mode = WAL')
+  conn.pragma('foreign_keys = ON')
+  conn.pragma('synchronous = NORMAL')
+  conn.exec(`
+    CREATE TABLE IF NOT EXISTS chats (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      pinned INTEGER NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL
+    );
 
-      CREATE INDEX IF NOT EXISTS idx_messages_chat ON messages(chat_id, created_at);
+    CREATE TABLE IF NOT EXISTS messages (
+      id TEXT PRIMARY KEY,
+      chat_id TEXT NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
+      role TEXT NOT NULL CHECK (role IN ('user', 'assistant', 'system')),
+      content TEXT NOT NULL DEFAULT '',
+      images TEXT,
+      stopped INTEGER NOT NULL DEFAULT 0,
+      perf TEXT,
+      created_at INTEGER NOT NULL
+    );
 
-      CREATE TABLE IF NOT EXISTS settings (
-        key TEXT PRIMARY KEY,
-        value TEXT NOT NULL
-      );
+    CREATE INDEX IF NOT EXISTS idx_messages_chat ON messages(chat_id, created_at);
+  `)
 
-      INSERT OR IGNORE INTO settings (key, value) VALUES
-        ('system', '""'),
-        ('ctx', '4096'),
-        ('predict', '-1'),
-        ('temp', '0.7'),
-        ('showPerf', 'true'),
-        ('autoTitle', 'true'),
-        ('selectedModel', '""'),
-        ('theme', '"dark"');
+  db = conn
+  openPath = target
+  return conn
+}
 
-      PRAGMA user_version = 1;
-    `)
+export function closeDb(): void {
+  if (db) {
+    db.close()
+    db = null
+    openPath = null
   }
 }
 
-// ── Chats ──
-export interface DbChat {
+interface ChatRow {
+  id: string
+  title: string
+  pinned: number
+  created_at: number
+}
+
+interface MessageRow {
+  id: string
+  chat_id: string
+  role: 'user' | 'assistant' | 'system'
+  content: string
+  images: string | null
+  stopped: number
+  perf: string | null
+  created_at: number
+}
+
+export interface LocalChat {
   id: string
   title: string
   pinned: boolean
-  createdAt: number
+  created_at: number
 }
 
-export function listChats(): DbChat[] {
-  const rows = getDb().prepare('SELECT id, title, pinned, created_at FROM chats ORDER BY created_at DESC').all() as any[]
-  return rows.map(r => ({ id: r.id, title: r.title, pinned: !!r.pinned, createdAt: r.created_at }))
-}
-
-export function getChat(id: string): DbChat | null {
-  const r = getDb().prepare('SELECT id, title, pinned, created_at FROM chats WHERE id = ?').get(id) as any
-  if (!r) return null
-  return { id: r.id, title: r.title, pinned: !!r.pinned, createdAt: r.created_at }
-}
-
-export function createChat(chat: DbChat): void {
-  getDb().prepare('INSERT INTO chats (id, title, pinned, created_at) VALUES (?, ?, ?, ?)')
-    .run(chat.id, chat.title, chat.pinned ? 1 : 0, chat.createdAt)
-}
-
-export function updateChat(id: string, patch: Partial<DbChat>): void {
-  const fields: string[] = []
-  const values: any[] = []
-  if (patch.title !== undefined) { fields.push('title = ?'); values.push(patch.title) }
-  if (patch.pinned !== undefined) { fields.push('pinned = ?'); values.push(patch.pinned ? 1 : 0) }
-  if (fields.length === 0) return
-  values.push(id)
-  getDb().prepare(`UPDATE chats SET ${fields.join(', ')} WHERE id = ?`).run(...values)
-}
-
-export function deleteChat(id: string): void {
-  getDb().prepare('DELETE FROM chats WHERE id = ?').run(id)
-}
-
-// ── Messages ──
-export interface DbMessage {
+export interface LocalMessage {
   id: string
   chatId: string
   role: 'user' | 'assistant' | 'system'
   content: string
   images?: string[]
-  stopped?: boolean
+  stopped: boolean
   perf?: { tps: number; evalCount: number; promptTokens: number; totalMs: number }
-  createdAt: number
+  created_at: number
 }
 
-export function listMessages(chatId: string): DbMessage[] {
-  const rows = getDb().prepare('SELECT id, chat_id, role, content, images, stopped, perf, created_at FROM messages WHERE chat_id = ? ORDER BY created_at ASC').all(chatId) as any[]
-  return rows.map(r => ({
+type Perf = { tps: number; evalCount: number; promptTokens: number; totalMs: number }
+
+function mapChat(r: ChatRow): LocalChat {
+  return { id: r.id, title: r.title, pinned: !!r.pinned, created_at: r.created_at }
+}
+
+function mapMessage(r: MessageRow): LocalMessage {
+  return {
     id: r.id,
     chatId: r.chat_id,
     role: r.role,
@@ -128,51 +116,157 @@ export function listMessages(chatId: string): DbMessage[] {
     images: r.images ? JSON.parse(r.images) : undefined,
     stopped: !!r.stopped,
     perf: r.perf ? JSON.parse(r.perf) : undefined,
-    createdAt: r.created_at,
-  }))
+    created_at: r.created_at,
+  }
 }
 
-export function addMessage(msg: DbMessage): void {
-  getDb().prepare('INSERT INTO messages (id, chat_id, role, content, images, stopped, perf, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-    .run(msg.id, msg.chatId, msg.role, msg.content,
-      msg.images ? JSON.stringify(msg.images) : null,
-      msg.stopped ? 1 : 0,
-      msg.perf ? JSON.stringify(msg.perf) : null,
-      msg.createdAt)
+// ── Chats ──
+
+export async function listChats(): Promise<LocalChat[]> {
+  const rows = getDb()
+    .prepare('SELECT id, title, pinned, created_at FROM chats ORDER BY created_at DESC, rowid DESC')
+    .all() as ChatRow[]
+  return rows.map(mapChat)
 }
 
-export function updateMessage(id: string, patch: Partial<DbMessage>): void {
-  const fields: string[] = []
-  const values: any[] = []
-  if (patch.content !== undefined) { fields.push('content = ?'); values.push(patch.content) }
-  if (patch.images !== undefined) { fields.push('images = ?'); values.push(patch.images ? JSON.stringify(patch.images) : null) }
-  if (patch.stopped !== undefined) { fields.push('stopped = ?'); values.push(patch.stopped ? 1 : 0) }
-  if (patch.perf !== undefined) { fields.push('perf = ?'); values.push(patch.perf ? JSON.stringify(patch.perf) : null) }
-  if (fields.length === 0) return
+export async function getChat(id: string): Promise<LocalChat | null> {
+  const row = getDb()
+    .prepare('SELECT id, title, pinned, created_at FROM chats WHERE id = ?')
+    .get(id) as ChatRow | undefined
+  return row ? mapChat(row) : null
+}
+
+export async function createChat(title: string, pinned: boolean = false): Promise<LocalChat> {
+  const id = crypto.randomUUID()
+  const now = Date.now()
+  getDb()
+    .prepare('INSERT INTO chats (id, title, pinned, created_at) VALUES (?, ?, ?, ?)')
+    .run(id, title, pinned ? 1 : 0, now)
+  return { id, title, pinned, created_at: now }
+}
+
+export async function updateChat(
+  id: string,
+  patch: { title?: string; pinned?: boolean }
+): Promise<LocalChat | null> {
+  const sets: string[] = []
+  const values: unknown[] = []
+
+  if (patch.title !== undefined) {
+    sets.push('title = ?')
+    values.push(patch.title)
+  }
+  if (patch.pinned !== undefined) {
+    sets.push('pinned = ?')
+    values.push(patch.pinned ? 1 : 0)
+  }
+
+  const conn = getDb()
+  if (sets.length > 0) {
+    values.push(id)
+    conn.prepare(`UPDATE chats SET ${sets.join(', ')} WHERE id = ?`).run(...values)
+  }
+
+  const row = conn
+    .prepare('SELECT id, title, pinned, created_at FROM chats WHERE id = ?')
+    .get(id) as ChatRow | undefined
+  return row ? mapChat(row) : null
+}
+
+export async function deleteChat(id: string): Promise<void> {
+  getDb().prepare('DELETE FROM chats WHERE id = ?').run(id)
+}
+
+// ── Messages ──
+
+export async function listMessages(chatId: string): Promise<LocalMessage[]> {
+  const rows = getDb()
+    .prepare(
+      `SELECT id, chat_id, role, content, images, stopped, perf, created_at
+       FROM messages
+       WHERE chat_id = ?
+       ORDER BY created_at ASC, rowid ASC`
+    )
+    .all(chatId) as MessageRow[]
+  return rows.map(mapMessage)
+}
+
+export async function addMessage(msg: {
+  chatId: string
+  role: 'user' | 'assistant' | 'system'
+  content: string
+  images?: string[]
+  stopped?: boolean
+  perf?: Perf
+}): Promise<LocalMessage> {
+  const conn = getDb()
+  const chat = conn.prepare('SELECT 1 FROM chats WHERE id = ?').get(msg.chatId)
+  if (!chat) throw new Error('Chat not found')
+
+  const id = crypto.randomUUID()
+  const now = Date.now()
+  const imagesJson = msg.images ? JSON.stringify(msg.images) : null
+  const perfJson = msg.perf ? JSON.stringify(msg.perf) : null
+
+  conn
+    .prepare(
+      `INSERT INTO messages (id, chat_id, role, content, images, stopped, perf, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .run(id, msg.chatId, msg.role, msg.content, imagesJson, msg.stopped ? 1 : 0, perfJson, now)
+
+  return {
+    id,
+    chatId: msg.chatId,
+    role: msg.role,
+    content: msg.content,
+    images: msg.images,
+    stopped: !!msg.stopped,
+    perf: msg.perf,
+    created_at: now,
+  }
+}
+
+export async function updateMessage(
+  id: string,
+  patch: {
+    content?: string
+    stopped?: boolean
+    perf?: Perf
+  },
+  chatId?: string
+): Promise<boolean> {
+  const sets: string[] = []
+  const values: unknown[] = []
+
+  if (patch.content !== undefined) {
+    sets.push('content = ?')
+    values.push(patch.content)
+  }
+  if (patch.stopped !== undefined) {
+    sets.push('stopped = ?')
+    values.push(patch.stopped ? 1 : 0)
+  }
+  if (patch.perf !== undefined) {
+    sets.push('perf = ?')
+    values.push(JSON.stringify(patch.perf))
+  }
+
+  if (sets.length === 0) return false
+
   values.push(id)
-  getDb().prepare(`UPDATE messages SET ${fields.join(', ')} WHERE id = ?`).run(...values)
+  let where = 'id = ?'
+  if (chatId) {
+    where += ' AND chat_id = ?'
+    values.push(chatId)
+  }
+
+  const result = getDb()
+    .prepare(`UPDATE messages SET ${sets.join(', ')} WHERE ${where}`)
+    .run(...values)
+  return result.changes > 0
 }
 
-export function deleteMessages(chatId: string): void {
+export async function deleteMessages(chatId: string): Promise<void> {
   getDb().prepare('DELETE FROM messages WHERE chat_id = ?').run(chatId)
-}
-
-// ── Settings ──
-export function getSetting(key: string): any {
-  const r = getDb().prepare('SELECT value FROM settings WHERE key = ?').get(key) as any
-  return r ? JSON.parse(r.value) : null
-}
-
-export function setSetting(key: string, value: any): void {
-  getDb().prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = ?')
-    .run(key, JSON.stringify(value), JSON.stringify(value))
-}
-
-export function getAllSettings(): Record<string, any> {
-  const rows = getDb().prepare('SELECT key, value FROM settings').all() as any[]
-  return Object.fromEntries(rows.map(r => [r.key, JSON.parse(r.value)]))
-}
-
-export function closeDb(): void {
-  if (db) { db.close(); db = null }
 }

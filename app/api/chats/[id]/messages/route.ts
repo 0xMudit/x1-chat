@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { listMessages, addMessage, updateMessage } from '@/lib/neon-db'
+import { listMessages, addMessage, updateMessage } from '@/lib/db'
 
 export async function GET(
   request: Request,
@@ -25,9 +25,15 @@ export async function POST(
     const body = await request.json()
     const { role, content, images, stopped, perf } = body
 
-    if (!role || !content) {
+    // Empty content is allowed: the assistant placeholder starts empty.
+    if (
+      typeof role !== 'string' ||
+      !['user', 'assistant', 'system'].includes(role) ||
+      typeof content !== 'string' ||
+      content.length > 100000
+    ) {
       return NextResponse.json(
-        { error: 'Role and content are required' },
+        { error: 'Invalid role or content' },
         { status: 400 }
       )
     }
@@ -43,6 +49,9 @@ export async function POST(
 
     return NextResponse.json(message, { status: 201 })
   } catch (error) {
+    if (error instanceof Error && error.message === 'Chat not found') {
+      return NextResponse.json({ error: 'Chat not found' }, { status: 404 })
+    }
     console.error('Error adding message:', error)
     return NextResponse.json(
       { error: 'Failed to add message' },

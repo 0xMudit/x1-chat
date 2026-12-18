@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getChat, updateChat, deleteChat } from '@/lib/neon-db'
+import { getChat, updateChat, deleteChat } from '@/lib/db'
 
 export async function GET(
   request: Request,

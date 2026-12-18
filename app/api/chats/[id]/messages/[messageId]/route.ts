@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { updateMessage } from '@/lib/neon-db'
+import { updateMessage } from '@/lib/db'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 

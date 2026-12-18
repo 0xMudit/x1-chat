@@ -12,7 +12,7 @@ As a user, I want my reply saved while it streams without hundreds of database w
 
 In `store/index.ts`, `updateLastAssistant` sends a `PUT` request on every streamed chunk (see `hooks/useGenerate.ts`, which calls `useStore.getState().updateLastAssistant(...)` inside the read loop). A 500-token reply means about 500 writes.
 
-Fixed: the store sent `PUT /api/chats/{chatId}/messages/{messageId}` but that route did not exist, so streaming updates failed with `404`. The `[messageId]` route now exists, messages get their server id from the create response, patches that arrive during creation are queued, and `updateMessage` uses a valid query. Batching the saves is still open.
+Fixed: the store sent `PUT /api/chats/{chatId}/messages/{messageId}` but that route did not exist, so streaming updates failed with `404`. The `[messageId]` route now exists, messages get their server id from the create response, patches that arrive during creation are queued, `updateMessage` uses a valid query, and the create route accepts empty placeholder content. Batching the saves is still open.
 
 ## Acceptance criteria
 
