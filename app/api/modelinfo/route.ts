@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { OLLAMA_URL } from '@/lib/ollama'
 
-const OLLAMA = 'http://127.0.0.1:11434'
+const OLLAMA = OLLAMA_URL
 
 export async function GET(req: NextRequest) {
   const name = req.nextUrl.searchParams.get('name')?.trim()

@@ -1,0 +1,17 @@
+node_modules
+.next
+.git
+.gitignore
+.env*
+data
+*.db
+*.db-wal
+*.db-shm
+*.log
+tsconfig.tsbuildinfo
+docs
+README.md
+CONTRIBUTING.md
+CODE_OF_CONDUCT.md
+Dockerfile
+.dockerignore

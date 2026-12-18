@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { OLLAMA_URL } from '@/lib/ollama'
 
 export async function GET() {
   const health: Record<string, unknown> = {
@@ -11,7 +12,7 @@ export async function GET() {
   // Check Ollama connection
   let ollamaStatus = 'unreachable' as string
   try {
-    const res = await fetch('http://127.0.0.1:11434/api/tags')
+    const res = await fetch(`${OLLAMA_URL}/api/tags`)
     ollamaStatus = res.ok ? 'connected' : 'unreachable'
     ;(health as any).ollama = ollamaStatus
     ;(health as any).ollamaStatus = res.status

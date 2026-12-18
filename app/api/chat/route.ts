@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import type { Message } from '@/types'
 import { buildContextWindow, replyReserve } from '@/lib/context'
 import { getCanonicalSystemPrompt } from '@/lib/prompt-cache'
+import { OLLAMA_URL } from '@/lib/ollama'
 
-const OLLAMA = 'http://127.0.0.1:11434'
+const OLLAMA = OLLAMA_URL
 const MAX_BODY = 32 * 1024 * 1024
 
 export async function POST(req: NextRequest) {

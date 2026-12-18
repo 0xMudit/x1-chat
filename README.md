@@ -60,8 +60,28 @@ Open the app in a browser that can reach Ollama on `127.0.0.1:11434`. If Ollama 
 | Name | Required | Purpose |
 | --- | --- | --- |
 | `DATABASE_URL` | Yes | Neon PostgreSQL connection string |
+| `OLLAMA_URL` | No | Ollama server URL. Default: `http://127.0.0.1:11434` (see `lib/ollama.ts`) |
 
-The Ollama URL is set in `app/api/chat/route.ts` and `app/api/health/route.ts` (`http://127.0.0.1:11434`).
+## Docker
+
+Build the image:
+
+```bash
+docker build -t x1-chat .
+```
+
+Run it:
+
+```bash
+docker run -p 3000:3000 \
+  -e DATABASE_URL="postgresql://user:password@host/dbname?sslmode=require" \
+  -e OLLAMA_URL="http://host.docker.internal:11434" \
+  x1-chat
+```
+
+Inside a container, `127.0.0.1` is the container, not your machine. On Docker Desktop (Windows and macOS), use `http://host.docker.internal:11434` to reach Ollama on the host. On Linux, use the host IP or add `--add-host=host.docker.internal:host-gateway`.
+
+The image uses Next.js standalone output and runs as a non-root user on port 3000.
 
 ## Scripts
 
