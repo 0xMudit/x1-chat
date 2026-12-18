@@ -31,7 +31,7 @@ The app renders model output as Markdown, accepts base64 images, runs API routes
 - [x] `next.config.js` sends security headers: `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `X-Frame-Options` or `frame-ancestors`, and a Content-Security-Policy that fits the app (inline styles are used, so plan the policy around that).
 - [x] Error responses never leak stack traces, SQL, or `DATABASE_URL`.
 - [x] No secrets are committed; `.env.local` stays ignored.
-- [ ] Tests for the sanitizer and validation (added in story 11).
+- [x] Tests for the sanitizer and validation (added in story 11).
 
 ## Implementation notes
 

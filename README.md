@@ -93,6 +93,8 @@ The image uses Next.js standalone output and runs as a non-root user on port 300
 | `npm run build` | Production build |
 | `npm run start` | Start the production server |
 | `npm run desktop` | Build if needed, start production, and open the browser |
+| `npm test` | Run unit tests (Vitest) |
+| `npm run typecheck` | Type check with TypeScript (`tsc --noEmit`) |
 | `npm run lint` | Next.js lint |
 | `npx tsc --noEmit` | Type check |
 
