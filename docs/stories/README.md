@@ -1,0 +1,37 @@
+# X1 Chat feature stories
+
+This folder holds the roadmap for X1 Chat. Each file is one story with a user story, acceptance criteria, and implementation notes.
+
+To claim a story, open a GitHub issue or comment on the existing issue. Then follow [CONTRIBUTING.md](../../CONTRIBUTING.md).
+
+## Story list
+
+| # | Story | Size | Depends on | Status |
+| --- | --- | --- | --- | --- |
+| [01](01-user-accounts.md) | User accounts and private chats | Large | — | Open |
+| [02](02-batched-streaming-saves.md) | Batched saving during streaming | Medium | — | Open |
+| [03](03-real-token-counting.md) | Real token counting and old-turn summaries | Medium | — | Open |
+| [04](04-chat-search.md) | Search and retrieval over your chats | Large | 01, 03 | Open |
+| [05](05-file-chat.md) | Chat with your files (RAG) | Large | 04 | Open |
+| [06](06-tool-use.md) | Safe tool use | Large | 01 | Open |
+| [07](07-branching.md) | Branching conversations | Medium | — | Open |
+| [08](08-auto-title.md) | Auto title and summary | Small | — | Open |
+| [09](09-local-first-sync.md) | Local-first sync and fast load | Medium | — | Open |
+| [10](10-security-hardening.md) | Security hardening | Medium | 01 | Open |
+| [11](11-tests-and-ci.md) | Tests and CI | Medium | — | Open |
+
+Size is a rough guide: Small is a few hours, Medium is a few days, Large is a week or more.
+
+## Status values
+
+- **Open**: no one is working on it yet
+- **In progress**: someone claimed it and has an open pull request or issue
+- **Done**: merged into `main`
+
+When you finish a story, tick its acceptance criteria and change its row to **Done**.
+
+## Suggested order
+
+If you are new to the codebase, start with **11 (Tests and CI)**, then **02 (Batched saves)**, **08 (Auto title)**, or **09 (Local-first sync)**.
+
+**01 (User accounts)** is the most important story. The database is shared by all visitors right now. Do it before you deploy the app for other people.
