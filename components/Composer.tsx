@@ -1,4 +1,5 @@
 'use client'
+import Image from 'next/image'
 import { useRef, useState, useEffect } from 'react'
 import { AlertTriangle, ArrowUp, ImagePlus, Lock, Square, X } from 'lucide-react'
 import { useStore } from '@/store'
@@ -133,7 +134,7 @@ export function Composer({ onSubmit, onStop }: Props) {
         <div className="mx-auto mb-2 flex max-w-[800px] flex-wrap gap-2 rounded-2xl border border-border/70 bg-card/60 p-2.5 backdrop-blur-xl">
           {attachments.map((att, i) => (
             <div key={i} className="relative">
-              <img
+              <Image unoptimized width={64} height={64}
                 src={att.dataUrl}
                 alt={att.name}
                 className="h-16 w-16 rounded-xl border border-border/70 object-cover"

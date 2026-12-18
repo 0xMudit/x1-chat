@@ -1,4 +1,5 @@
 'use client'
+import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowDown, ArrowUpRight, BarChart3, Check, Clock, Code2, Copy, GraduationCap, Languages,
@@ -42,7 +43,7 @@ function WelcomeScreen() {
   return (
     <div className="m-auto w-full max-w-[780px] animate-fade-in px-1 pb-3 pt-3">
       <div className="mb-5 flex flex-wrap items-center gap-3">
-        <img
+        <Image unoptimized width={192} height={192}
           src="/icons/icon-192.png"
           alt=""
           className="h-12 w-12 shrink-0 rounded-2xl shadow-xl shadow-primary/25 ring-1 ring-white/15"
@@ -101,7 +102,7 @@ function UserMessage({ msg }: { msg: Message }) {
       {msg.images && msg.images.length > 0 && (
         <div className="flex flex-wrap justify-end gap-2">
           {msg.images.map((src, i) => (
-            <img
+            <Image unoptimized width={200} height={160} style={{ width: "auto", height: "auto" }}
               key={i}
               src={src.startsWith('data:') ? src : 'data:image/png;base64,' + src}
               alt="Attached"
@@ -147,7 +148,7 @@ function AssistantMessage({ msg, isLast, onRegenerate }: { msg: Message; isLast:
 
   return (
     <article className="group grid animate-msg-in grid-cols-[32px_1fr] items-start gap-3">
-      <img
+      <Image unoptimized width={192} height={192}
         src="/icons/icon-192.png"
         alt=""
         className="mt-0.5 h-8 w-8 shrink-0 rounded-[10px] shadow-sm shadow-primary/20 ring-1 ring-primary/20"
@@ -261,7 +262,7 @@ export function MessageList({ onRegenerate }: Props) {
       el.scrollTop = el.scrollHeight
       setShowJump(false)
     }
-  })
+  }, [chat?.messages])
 
   // Jump to the newest message when switching chats.
   useEffect(() => {

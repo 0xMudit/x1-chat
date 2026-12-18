@@ -1,4 +1,5 @@
 'use client'
+import Image from 'next/image'
 import { useRef, useState } from 'react'
 import {
   MessageSquare, Moon, MoreHorizontal, Pencil, Pin, PinOff, Plus, Search,
@@ -170,7 +171,7 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
       >
         {/* Brand */}
         <div className="flex items-center gap-3 px-4 pb-3 pt-4">
-          <img
+          <Image unoptimized width={192} height={192}
             src="/icons/icon-192.png"
             alt=""
             className="h-9 w-9 shrink-0 rounded-[10px] shadow-lg shadow-primary/25 ring-1 ring-white/15"

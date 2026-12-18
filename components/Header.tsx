@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Activity, Braces, Cpu, Download, FileText, Info, Keyboard, Menu } from 'lucide-react'
 import { useStore } from '@/store'
 import type { OllamaModel } from '@/types'
@@ -43,7 +43,7 @@ export function Header({
     }).catch(() => {})
   }
 
-  async function loadModels(refresh = false) {
+  const loadModels = useCallback(async (refresh = false) => {
     try {
       const r = await fetch(refresh ? '/api/models?refresh=1' : '/api/models')
       const data = await r.json()
@@ -65,7 +65,7 @@ export function Header({
       setStatus('Not connected')
       if (e instanceof Error) console.error(e.message)
     }
-  }
+  }, [setOnline, setSelectedModel])
 
   useEffect(() => {
     function onPerf(e: Event) {
@@ -89,7 +89,7 @@ export function Header({
       loadModels()
     }
     return () => window.removeEventListener('qq-hydrated', onHydrated)
-  }, [])
+  }, [loadModels])
 
   return (
     <header className="flex h-14 shrink-0 items-center gap-1 border-b border-border/60 bg-background/75 px-2 backdrop-blur-xl sm:px-4">

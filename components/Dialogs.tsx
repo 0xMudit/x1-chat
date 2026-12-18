@@ -18,7 +18,7 @@ export function SettingsDialog({ open, onClose }: { open: boolean; onClose: () =
   const { settings, setSettings } = useStore()
   const [form, setForm] = useState<Settings>(settings)
 
-  useEffect(() => { if (open) setForm(settings) }, [open])
+  useEffect(() => { if (open) setForm(settings) }, [open, settings])
 
   function bind(key: keyof Settings, numeric = false) {
     return {

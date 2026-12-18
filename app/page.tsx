@@ -28,7 +28,7 @@ export default function Home() {
   useEffect(() => {
     hydrate()
     window.dispatchEvent(new Event('qq-hydrated'))
-  }, [])
+  }, [hydrate])
 
   // Global keyboard shortcuts
   useEffect(() => {
@@ -61,7 +61,7 @@ export default function Home() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [chats, activeId, generating])
+  }, [chats, activeId, generating, setActiveId, stop])
 
   // ── Export helpers ──
   function exportMd() {

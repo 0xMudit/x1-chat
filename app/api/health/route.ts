@@ -1,37 +1,31 @@
 import { NextResponse } from 'next/server'
 import { OLLAMA_URL } from '@/lib/ollama'
+import pkg from '@/package.json'
+
+export const dynamic = 'force-dynamic'
 
 export async function GET() {
-  const health: Record<string, unknown> = {
-    status: 'healthy',
-    timestamp: new Date().toISOString(),
-    version: '2.0.0',
-    environment: process.env.NODE_ENV || 'development',
-  }
-
-  // Check Ollama connection
-  let ollamaStatus = 'unreachable' as string
+  let ollamaStatus: number | undefined
   try {
-    const res = await fetch(`${OLLAMA_URL}/api/tags`)
-    ollamaStatus = res.ok ? 'connected' : 'unreachable'
-    ;(health as any).ollama = ollamaStatus
-    ;(health as any).ollamaStatus = res.status
+    const response = await fetch(`${OLLAMA_URL}/api/tags`, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(5000),
+    })
+    ollamaStatus = response.status
   } catch {
-    ;(health as any).ollama = 'unreachable'
-    ;(health as any).ollamaError = 'Timeout or connection refused'
+    // A stopped or unresponsive Ollama is reported below.
   }
 
-  ;(health as any).ollama = ollamaStatus
-
-  // Check for critical errors
-  const errors: string[] = []
-  if (ollamaStatus === 'unreachable') {
-    errors.push('Ollama is not running. Start Ollama from the Windows Start menu.')
-  }
-
-  ;(health as any).errors = errors
-  ;(health as any).errorCount = errors.length
-
-  const statusCode = errors.length > 0 ? 503 : 200
-  return NextResponse.json(health, { status: statusCode })
+  const connected = ollamaStatus !== undefined && ollamaStatus >= 200 && ollamaStatus < 300
+  const errors = connected ? [] : ['Cannot reach Ollama. Check that Ollama is running.']
+  return NextResponse.json({
+    status: connected ? 'healthy' : 'unavailable',
+    version: pkg.version,
+    timestamp: new Date().toISOString(),
+    environment: process.env.NODE_ENV || 'development',
+    ollama: connected ? 'connected' : 'unreachable',
+    ollamaStatus,
+    errors,
+    errorCount: errors.length,
+  }, { status: connected ? 200 : 503, headers: { 'Cache-Control': 'no-store' } })
 }
