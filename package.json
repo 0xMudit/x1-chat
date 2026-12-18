@@ -2,11 +2,13 @@
   "name": "x1-chat",
   "version": "2.0.0",
   "private": true,
+  "main": "desktop/main.cjs",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "desktop": "node scripts/desktop.mjs",
+    "dist": "npm run build && node scripts/prepare-server.mjs && electron-builder",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "lint": "next lint"
@@ -33,12 +35,39 @@
     "tailwind-merge": "^2.4.0",
     "zustand": "^4.5.4"
   },
+  "build": {
+    "appId": "com.x1chat.desktop",
+    "productName": "X1 Chat",
+    "npmRebuild": false,
+    "directories": {
+      "output": "dist-electron"
+    },
+    "files": [
+      "desktop/**",
+      "package.json",
+      "!node_modules/**"
+    ],
+        "extraResources": [
+      { "from": "desktop-server", "to": ".", "filter": ["app/**"] }
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "mac": {
+      "target": "dmg"
+    },
+    "linux": {
+      "target": "AppImage"
+    }
+  },
   "devDependencies": {
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^20.14.11",
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "autoprefixer": "^10.4.19",
+    "electron": "^33.4.11",
+    "electron-builder": "^26.18.0",
     "eslint": "^8.57.0",
     "eslint-config-next": "14.2.5",
     "jsdom": "^26.1.0",

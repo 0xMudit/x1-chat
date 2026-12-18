@@ -21,7 +21,8 @@ To claim a story, open a GitHub issue or comment on the existing issue. Then fol
 | [11](11-tests-and-ci.md) | Tests and CI | Medium | — | Done |
 | [12](12-local-sqlite-storage.md) | Local SQLite storage for desktop | Medium | — | Done |
 | [13](13-new-chat-sequence.md) | Create a chat before its messages | Medium | — | Done |
-| [14](14-desktop-launcher.md) | One-command desktop launcher | Small | 12 | Done |
+| [14](14-desktop-launcher.md) | One-command desktop launcher (browser) | Small | 12 | Superseded by 15 |
+| [15](15-electron-desktop.md) | Native desktop app (Electron window) | Medium | 12, 14 | Done |
 
 Size is a rough guide: Small is a few hours, Medium is a few days, Large is a week or more.
 
@@ -44,7 +45,7 @@ The desktop beta (X1 Chat on a user's own PC) needs these stories first:
 1. **12 (Local SQLite storage)** replaces the shared cloud database for desktop use.
 2. **13 (Create a chat before its messages)** fixes data loss on the first exchange of a new chat.
 3. **02 (Batched saves)** stops one database write per streamed token.
-4. **14 (Desktop launcher)** gives a one-command start.
+4. **14 and 15 (Desktop app)** give a one-command native desktop window (Electron).
 5. **10 (Security hardening)** input validation, image limits, and safe Markdown.
 6. **11 (Tests and CI)** protects the beta from regressions.
 
