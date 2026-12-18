@@ -2,6 +2,10 @@
   "name": "x1-chat",
   "version": "2.0.0",
   "private": true,
+  "description": "Private, local AI chat powered by Ollama",
+  "author": "X1 Chat contributors",
+  "license": "MIT",
+  "homepage": "https://github.com/0xMudit/x1-chat",
   "main": "desktop/main.cjs",
   "scripts": {
     "dev": "next dev",
@@ -60,13 +64,26 @@
       }
     ],
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "icon": "build/icon.ico",
+      "artifactName": "X1-Chat-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico",
+      "shortcutName": "X1 Chat"
     },
     "mac": {
-      "target": "dmg"
+      "target": "dmg",
+      "icon": "build/icon.png",
+      "artifactName": "X1-Chat-${version}.${ext}"
     },
     "linux": {
-      "target": "AppImage"
+      "target": "AppImage",
+      "icon": "build/icon.png",
+      "category": "Utility",
+      "artifactName": "X1-Chat-${version}.${ext}"
     }
   },
   "devDependencies": {

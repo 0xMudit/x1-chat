@@ -193,6 +193,7 @@ function createSetupWindow(title, status) {
     minimizable: false,
     maximizable: false,
     title: 'X1 Chat setup',
+    icon: path.join(projectRoot, 'public', 'icons', 'icon-512.png'),
     autoHideMenuBar: true,
     backgroundColor: '#000000',
     webPreferences: {
@@ -332,6 +333,7 @@ function createWindow(url) {
     minWidth: 820,
     minHeight: 560,
     title: 'X1 Chat',
+    icon: path.join(projectRoot, 'public', 'icons', 'icon-512.png'),
     backgroundColor: '#000000',
     autoHideMenuBar: true,
     webPreferences: {

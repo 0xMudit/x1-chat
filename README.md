@@ -1,5 +1,9 @@
 # X1 Chat
 
+<p align="center">
+  <img src="docs/banner.png" alt="X1 Chat — private, local AI chat" width="100%">
+</p>
+
 A private, local AI chat app. It talks to [Ollama](https://ollama.com) on your machine and saves chats in a local SQLite database (`data/x1chat.db`), with an optional cloud layer for [Neon](https://neon.tech) (PostgreSQL).
 
 ## Features
@@ -17,6 +21,12 @@ A private, local AI chat app. It talks to [Ollama](https://ollama.com) on your m
 - Keyboard shortcuts, Apple-style dark/light theme, responsive sidebar
 - shadcn/ui component library (`components/ui`) with Tailwind CSS
 - Speed stats (tokens per second) while generating
+
+## Screenshot
+
+<p align="center">
+  <img src="docs/screenshot.png" alt="X1 Chat desktop app" width="100%">
+</p>
 
 ## Tech stack
 

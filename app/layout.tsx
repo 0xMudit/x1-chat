@@ -2,15 +2,39 @@ import type { Metadata, Viewport } from 'next'
 import './globals.css'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 
+const description = 'Private local AI chat powered by Ollama'
+
 export const metadata: Metadata = {
   title: 'X1 Chat',
-  description: 'Private local AI chat powered by Ollama',
+  description,
+  applicationName: 'X1 Chat',
   manifest: '/manifest.json',
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://github.com/0xMudit/x1-chat'),
+  icons: {
+    icon: [
+      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    shortcut: '/favicon.ico',
+    apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
+  openGraph: {
+    title: 'X1 Chat',
+    description,
+    type: 'website',
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'X1 Chat — Private, local AI chat' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'X1 Chat',
+    description,
+    images: ['/og-image.png'],
+  },
 }
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#000000' },
+    { media: '(prefers-color-scheme: dark)', color: '#03050a' },
     { media: '(prefers-color-scheme: light)', color: '#f5f5f7' },
   ],
 }

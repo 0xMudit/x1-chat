@@ -42,9 +42,11 @@ function WelcomeScreen() {
   return (
     <div className="m-auto w-full max-w-[780px] animate-fade-in px-1 pb-3 pt-3">
       <div className="mb-5 flex flex-wrap items-center gap-3">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-b from-[#369dff] to-[#0062d6] text-sm font-bold tracking-tight text-white shadow-xl shadow-primary/25 ring-1 ring-white/15">
-          X1
-        </div>
+        <img
+          src="/icons/icon-192.png"
+          alt=""
+          className="h-12 w-12 shrink-0 rounded-2xl shadow-xl shadow-primary/25 ring-1 ring-white/15"
+        />
         <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary">
             Beta
@@ -145,9 +147,11 @@ function AssistantMessage({ msg, isLast, onRegenerate }: { msg: Message; isLast:
 
   return (
     <article className="group grid animate-msg-in grid-cols-[32px_1fr] items-start gap-3">
-      <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-b from-primary/20 to-primary/5 text-[10px] font-bold tracking-tight text-primary ring-1 ring-primary/20">
-        X1
-      </div>
+      <img
+        src="/icons/icon-192.png"
+        alt=""
+        className="mt-0.5 h-8 w-8 shrink-0 rounded-[10px] shadow-sm shadow-primary/20 ring-1 ring-primary/20"
+      />
 
       <div className="min-w-0 pt-0.5">
         <div className="mb-1.5 flex items-center gap-2">

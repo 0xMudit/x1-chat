@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="X1 Chat logo">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#131e33"/>
+      <stop offset="0.55" stop-color="#070c16"/>
+      <stop offset="1" stop-color="#03050a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.42" r="0.58">
+      <stop offset="0" stop-color="#2b8cff" stop-opacity="0.42"/>
+      <stop offset="0.55" stop-color="#0066ff" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#0066ff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bubble" x1="240" y1="190" x2="800" y2="820" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#63beff"/>
+      <stop offset="0.45" stop-color="#1a8cff"/>
+      <stop offset="1" stop-color="#0052d9"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.30"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="shadow" x="-25%" y="-25%" width="150%" height="165%">
+      <feDropShadow dx="0" dy="30" stdDeviation="32" flood-color="#001438" flood-opacity="0.7"/>
+    </filter>
+    <filter id="soft" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="80"/>
+    </filter>
+    <clipPath id="clip">
+      <rect x="0" y="0" width="1024" height="1024" rx="228"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#clip)">
+    <rect width="1024" height="1024" fill="url(#bg)"/>
+    <circle cx="512" cy="420" r="460" fill="url(#glow)"/>
+    <circle cx="512" cy="486" r="320" fill="#0b6cff" opacity="0.20" filter="url(#soft)"/>
+  </g>
+  <rect x="4" y="4" width="1016" height="1016" rx="224" fill="none" stroke="#ffffff" stroke-opacity="0.10" stroke-width="8"/>
+
+  <g filter="url(#shadow)">
+    <path d="M 286 650 L 238 816 Q 232 844 266 830 L 420 744 Z" fill="url(#bubble)"/>
+    <rect x="196" y="196" width="632" height="520" rx="168" fill="url(#bubble)"/>
+  </g>
+  <rect x="196" y="196" width="632" height="520" rx="168" fill="url(#shine)"/>
+  <rect x="205" y="205" width="614" height="502" rx="160" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="6"/>
+
+  <g stroke="#ffffff" stroke-width="68" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M 356 348 L 508 500"/>
+    <path d="M 508 348 L 356 500"/>
+    <path d="M 660 340 L 660 508"/>
+    <path d="M 602 382 L 660 342"/>
+  </g>
+
+  <circle cx="786" cy="286" r="34" fill="#ffffff" fill-opacity="0.18"/>
+  <circle cx="786" cy="286" r="16" fill="#bfe3ff" fill-opacity="0.9"/>
+</svg>

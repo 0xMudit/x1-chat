@@ -170,9 +170,11 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
       >
         {/* Brand */}
         <div className="flex items-center gap-3 px-4 pb-3 pt-4">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-gradient-to-b from-[#2f9bff] to-[#0071e3] text-[11px] font-bold tracking-tight text-white shadow-lg shadow-primary/25 ring-1 ring-white/15">
-            X1
-          </div>
+          <img
+            src="/icons/icon-192.png"
+            alt=""
+            className="h-9 w-9 shrink-0 rounded-[10px] shadow-lg shadow-primary/25 ring-1 ring-white/15"
+          />
           <div className="min-w-0 leading-tight">
             <div className="flex items-center gap-2">
               <div className="truncate text-[15px] font-semibold tracking-tight">X1 Chat</div>
