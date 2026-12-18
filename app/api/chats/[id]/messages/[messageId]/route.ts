@@ -1,14 +1,13 @@
 import { NextResponse } from 'next/server'
 import { updateMessage } from '@/lib/db'
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+import { isUuid, isValidPerf, MAX_CONTENT_LEN } from '@/lib/validate'
 
 export async function PUT(
   request: Request,
   { params }: { params: { id: string; messageId: string } }
 ) {
   try {
-    if (!UUID.test(params.id) || !UUID.test(params.messageId)) {
+    if (!isUuid(params.id) || !isUuid(params.messageId)) {
       return NextResponse.json({ error: 'Invalid id' }, { status: 400 })
     }
 
@@ -26,7 +25,7 @@ export async function PUT(
     } = {}
 
     if (body.content !== undefined) {
-      if (typeof body.content !== 'string' || body.content.length > 100000) {
+      if (typeof body.content !== 'string' || body.content.length > MAX_CONTENT_LEN) {
         return NextResponse.json({ error: 'Invalid content' }, { status: 400 })
       }
       patch.content = body.content
@@ -38,10 +37,10 @@ export async function PUT(
       patch.stopped = body.stopped
     }
     if (body.perf !== undefined) {
-      if (typeof body.perf !== 'object' || body.perf === null) {
+      if (!isValidPerf(body.perf)) {
         return NextResponse.json({ error: 'Invalid perf data' }, { status: 400 })
       }
-      patch.perf = body.perf as { tps: number; evalCount: number; promptTokens: number; totalMs: number }
+      patch.perf = body.perf
     }
     if (Object.keys(patch).length === 0) {
       return NextResponse.json({ error: 'Nothing to update' }, { status: 400 })

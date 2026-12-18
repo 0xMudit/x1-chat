@@ -1,11 +1,15 @@
 import { NextResponse } from 'next/server'
 import { listMessages, addMessage, updateMessage } from '@/lib/db'
+import { isUuid, isValidImageList, isValidPerf, MAX_CONTENT_LEN } from '@/lib/validate'
 
 export async function GET(
   request: Request,
   { params }: { params: { id: string } }
 ) {
   try {
+    if (!isUuid(params.id)) {
+      return NextResponse.json({ error: 'Invalid chat id' }, { status: 400 })
+    }
     const messages = await listMessages(params.id)
     return NextResponse.json(messages)
   } catch (error) {
@@ -22,7 +26,17 @@ export async function POST(
   { params }: { params: { id: string } }
 ) {
   try {
-    const body = await request.json()
+    if (!isUuid(params.id)) {
+      return NextResponse.json({ error: 'Invalid chat id' }, { status: 400 })
+    }
+
+    let body: Record<string, unknown>
+    try {
+      body = await request.json()
+    } catch {
+      return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+    }
+
     const { role, content, images, stopped, perf } = body
 
     // Empty content is allowed: the assistant placeholder starts empty.
@@ -30,21 +44,30 @@ export async function POST(
       typeof role !== 'string' ||
       !['user', 'assistant', 'system'].includes(role) ||
       typeof content !== 'string' ||
-      content.length > 100000
+      content.length > MAX_CONTENT_LEN
     ) {
       return NextResponse.json(
         { error: 'Invalid role or content' },
         { status: 400 }
       )
     }
+    if (images !== undefined && !isValidImageList(images)) {
+      return NextResponse.json({ error: 'Invalid images' }, { status: 400 })
+    }
+    if (stopped !== undefined && typeof stopped !== 'boolean') {
+      return NextResponse.json({ error: 'Invalid stopped flag' }, { status: 400 })
+    }
+    if (perf !== undefined && !isValidPerf(perf)) {
+      return NextResponse.json({ error: 'Invalid perf data' }, { status: 400 })
+    }
 
     const message = await addMessage({
       chatId: params.id,
       role: role as 'user' | 'assistant' | 'system',
       content,
-      images,
-      stopped,
-      perf,
+      images: images as string[] | undefined,
+      stopped: stopped as boolean | undefined,
+      perf: perf as { tps: number; evalCount: number; promptTokens: number; totalMs: number } | undefined,
     })
 
     return NextResponse.json(message, { status: 201 })
@@ -65,14 +88,48 @@ export async function PUT(
   { params }: { params: { id: string } }
 ) {
   try {
-    const body = await request.json()
-    const { messageId, ...patch } = body
+    if (!isUuid(params.id)) {
+      return NextResponse.json({ error: 'Invalid chat id' }, { status: 400 })
+    }
 
-    if (!messageId) {
-      return NextResponse.json(
-        { error: 'Message ID is required' },
-        { status: 400 }
-      )
+    let body: Record<string, unknown>
+    try {
+      body = await request.json()
+    } catch {
+      return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+    }
+
+    const { messageId, content, stopped, perf } = body
+
+    if (!isUuid(messageId)) {
+      return NextResponse.json({ error: 'Valid message ID is required' }, { status: 400 })
+    }
+
+    const patch: {
+      content?: string
+      stopped?: boolean
+      perf?: { tps: number; evalCount: number; promptTokens: number; totalMs: number }
+    } = {}
+    if (content !== undefined) {
+      if (typeof content !== 'string' || content.length > MAX_CONTENT_LEN) {
+        return NextResponse.json({ error: 'Invalid content' }, { status: 400 })
+      }
+      patch.content = content
+    }
+    if (stopped !== undefined) {
+      if (typeof stopped !== 'boolean') {
+        return NextResponse.json({ error: 'Invalid stopped flag' }, { status: 400 })
+      }
+      patch.stopped = stopped
+    }
+    if (perf !== undefined) {
+      if (!isValidPerf(perf)) {
+        return NextResponse.json({ error: 'Invalid perf data' }, { status: 400 })
+      }
+      patch.perf = perf
+    }
+    if (Object.keys(patch).length === 0) {
+      return NextResponse.json({ error: 'Nothing to update' }, { status: 400 })
     }
 
     const updated = await updateMessage(messageId, patch, params.id)

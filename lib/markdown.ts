@@ -47,8 +47,10 @@ function cleanNode(node: Node) {
 
 export function renderMarkdown(target: HTMLElement, text: string) {
   const html = marked.parse(text, { renderer }) as string
-  const tmpl = document.createElement('template')
-  tmpl.innerHTML = html
-  cleanNode(tmpl.content)
-  target.replaceChildren(tmpl.content)
+  // Parse into an inert document, clean it there, then move the safe nodes
+  // into the live DOM. Nothing uncleaned is ever inserted via innerHTML.
+  const doc = new DOMParser().parseFromString(html, 'text/html')
+  cleanNode(doc.body)
+  const nodes = Array.from(doc.body.childNodes).map(n => document.importNode(n, true))
+  target.replaceChildren(...nodes)
 }

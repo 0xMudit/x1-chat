@@ -2,6 +2,10 @@
 import { useRef, useState, useEffect } from 'react'
 import { useStore } from '@/store'
 import { estimateTokens, formatTokenCount } from '@/lib/utils'
+import { MAX_IMAGES } from '@/lib/validate'
+
+const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 
 interface Props {
   onSubmit: (text: string, images: string[]) => void
@@ -14,6 +18,7 @@ export function Composer({ onSubmit, onStop }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [attachments, setAttachments] = useState<{ dataUrl: string; name: string }[]>([])
+  const [attachError, setAttachError] = useState('')
   const [tokenCount, setTokenCount] = useState('0 tok')
 
   useEffect(() => {
@@ -34,17 +39,35 @@ export function Composer({ onSubmit, onStop }: Props) {
   }
 
   async function addImages(files: FileList | File[]) {
-    const list = Array.from(files).filter(f => f.type.startsWith('image/'))
-    for (const f of list) {
-      if (f.size > 20 * 1024 * 1024) continue
-      const dataUrl = await new Promise<string>((res, rej) => {
-        const reader = new FileReader()
-        reader.onload = () => res(reader.result as string)
-        reader.onerror = rej
-        reader.readAsDataURL(f)
-      })
-      setAttachments(prev => [...prev, { dataUrl, name: f.name }])
+    const next = [...attachments]
+    let error = ''
+    for (const f of Array.from(files)) {
+      if (!ALLOWED_IMAGE_TYPES.includes(f.type)) {
+        error = `${f.name}: only PNG, JPEG, WebP, or GIF images are allowed.`
+        continue
+      }
+      if (f.size > MAX_IMAGE_BYTES) {
+        error = `${f.name}: image is larger than 5 MB.`
+        continue
+      }
+      if (next.length >= MAX_IMAGES) {
+        error = `You can attach at most ${MAX_IMAGES} images.`
+        break
+      }
+      try {
+        const dataUrl = await new Promise<string>((res, rej) => {
+          const reader = new FileReader()
+          reader.onload = () => res(reader.result as string)
+          reader.onerror = rej
+          reader.readAsDataURL(f)
+        })
+        next.push({ dataUrl, name: f.name })
+      } catch {
+        error = `${f.name}: could not read the file.`
+      }
     }
+    setAttachments(next)
+    setAttachError(error)
   }
 
   function handleSubmit(e: React.FormEvent) {
@@ -58,6 +81,7 @@ export function Composer({ onSubmit, onStop }: Props) {
     ta.value = ''
     resize()
     setAttachments([])
+    setAttachError('')
     if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
@@ -71,6 +95,11 @@ export function Composer({ onSubmit, onStop }: Props) {
 
   return (
     <div style={{ flexShrink: 0, padding: '8px 20px 14px', background: 'var(--bg)' }}>
+      {attachError && (
+        <div style={{ maxWidth: '760px', margin: '0 auto 8px', fontSize: '12px', color: 'var(--danger)' }}>
+          {attachError}
+        </div>
+      )}
       {attachments.length > 0 && (
         <div style={{
           maxWidth: '760px', margin: '0 auto 8px',

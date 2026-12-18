@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { listChats, createChat } from '@/lib/db'
+import { MAX_TITLE_LEN } from '@/lib/validate'
 
 export async function GET() {
   try {
@@ -19,11 +20,14 @@ export async function POST(request: Request) {
     const body = await request.json()
     const { title, pinned } = body
 
-    if (!title || typeof title !== 'string') {
+    if (typeof title !== 'string' || title.trim().length === 0 || title.length > MAX_TITLE_LEN) {
       return NextResponse.json(
-        { error: 'Title is required' },
+        { error: `Title is required (max ${MAX_TITLE_LEN} chars)` },
         { status: 400 }
       )
+    }
+    if (pinned !== undefined && typeof pinned !== 'boolean') {
+      return NextResponse.json({ error: 'pinned must be a boolean' }, { status: 400 })
     }
 
     const chat = await createChat(title, pinned ?? false)
