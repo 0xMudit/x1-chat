@@ -341,7 +341,10 @@ export const useStore = create<Store>((set, get) => ({
     try { localStorage.setItem('qqchat.settings', JSON.stringify(s)) } catch { /* ignore */ }
   },
 
-  setSelectedModel: (m) => { set({ selectedModel: m }) },
+  setSelectedModel: (m) => {
+    set({ selectedModel: m })
+    try { localStorage.setItem('qqchat.model', m) } catch { /* ignore */ }
+  },
 
   toggleTheme: () => {
     const theme = get().theme === 'dark' ? 'light' : 'dark'
