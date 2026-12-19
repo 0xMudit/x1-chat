@@ -8,7 +8,8 @@ import metadata from '../package.json'
 const {version}=metadata
 
 const releases=[
-  [version,'Hey Yuri & Windows tray','Say “Hey Yuri”, wait for Listening, then ask a question. Open Yuri → Windows & shortcuts for optional sign-in and tray settings. Ctrl+Alt+Space starts one voice request.'],
+  [version,'Maximized windows and update checks','X1 Chat opens maximized. Choose Check for updates below Appearance in the sidebar, then Restart to update when ready. You can also attach WebP images to chat.'],
+  ['2.0.2-beta.8','Hey Yuri & Windows tray','Say “Hey Yuri”, wait for Listening, then ask a question. Open Yuri → Windows & shortcuts for optional sign-in and tray settings. Ctrl+Alt+Space starts one voice request.'],
   ['2.0.2-beta.7','Hands-free tasks','Choose up to six windows, then ask Yuri to move text between them. Use Run in background for a floating prompt and voice controls.'],
   ['2.0.2-beta.6','Voice and window sharing','Talk continuously, describe a shared window and review a sequence of clicks or typing.'],
   ['2.0.2-beta.5','Smaller updates','Windows checks for signed updates and reuses the model already on your PC.'],

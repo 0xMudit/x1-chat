@@ -1,4 +1,4 @@
-# X1 Chat · Beta 8
+# X1 Chat · Beta 9
 
 **Offline chat and a voice assistant for Windows.** Write a draft, ask about an image or say “Hey Yuri” to begin a voice request. No Ollama install, account or API key is required.
 
@@ -6,7 +6,15 @@
 
 X1 Chat runs Qwen3.5 on your Windows PC. The installer includes the model, vision projector and llama.cpp. Chats are stored locally in SQLite.
 
-## What’s new in Beta 8
+## What’s new in Beta 9
+
+- X1 Chat opens maximized on Windows. Launching in the tray keeps it hidden until you open it.
+- Select **Check for updates** below the appearance button in the sidebar. Follow the download progress and choose **Restart to update** when ready.
+- Attach WebP images to ask the local model about them. X1 Chat converts them on your PC.
+
+Automatic checks still run at startup and every 30 minutes. A verified download installs on normal exit or when you choose to restart. Both model files stay on your PC.
+
+## Yuri shortcuts
 
 | Shortcut | Action |
 | --- | --- |
