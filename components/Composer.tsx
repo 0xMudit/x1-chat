@@ -122,16 +122,16 @@ export function Composer({ onSubmit, onStop }: Props) {
   }
 
   return (
-    <div className="shrink-0 bg-gradient-to-t from-background via-background/95 to-transparent px-4 pb-3 pt-2 sm:px-6">
+    <div className="shrink-0 px-5 pb-4 pt-2 sm:px-8">
       {attachError && (
-        <div className="mx-auto mb-2 flex max-w-[800px] items-center gap-2 rounded-xl border border-destructive/25 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+        <div className="mx-auto mb-2 flex max-w-[772px] items-center gap-2 rounded-xl border border-destructive/25 bg-destructive/10 px-3 py-2 text-xs text-destructive">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
           {attachError}
         </div>
       )}
 
       {attachments.length > 0 && (
-        <div className="mx-auto mb-2 flex max-w-[800px] flex-wrap gap-2 rounded-2xl border border-border/70 bg-card/60 p-2.5 backdrop-blur-xl">
+        <div className="mx-auto mb-2 flex max-w-[772px] flex-wrap gap-2 rounded-2xl border border-border/70 bg-card/60 p-2.5 backdrop-blur-xl">
           {attachments.map((att, i) => (
             <div key={i} className="relative">
               <Image unoptimized width={64} height={64}
@@ -151,9 +151,9 @@ export function Composer({ onSubmit, onStop }: Props) {
         </div>
       )}
 
-      <form id="chatForm" onSubmit={handleSubmit} className="mx-auto max-w-[800px]">
+      <form id="chatForm" onSubmit={handleSubmit} className="mx-auto max-w-[772px]">
         <div
-          className="flex items-end gap-1 rounded-[24px] border border-border/70 bg-card/80 p-2 pl-2 shadow-xl shadow-black/20 backdrop-blur-2xl transition-all duration-200 focus-within:border-primary/50 focus-within:bg-card focus-within:ring-4 focus-within:ring-primary/10"
+          className="prompt-box flex items-end gap-1 rounded-[20px] border border-border/70 bg-card/80 p-2 pl-2 shadow-md shadow-black/5 backdrop-blur-2xl transition-all duration-200 focus-within:border-primary/50 focus-within:bg-card focus-within:ring-4 focus-within:ring-primary/10"
           onDragOver={e => { e.preventDefault() }}
           onDrop={e => { e.preventDefault(); addImages(e.dataTransfer.files) }}
         >
@@ -183,7 +183,7 @@ export function Composer({ onSubmit, onStop }: Props) {
             id="promptInput"
             ref={textareaRef}
             rows={1}
-            placeholder="Message X1 Chat…"
+            aria-label="Message X1 Chat" placeholder="Message X1 Chat…"
             onInput={handleInput}
             onKeyDown={handleKeyDown}
             className="max-h-[200px] min-h-[40px] flex-1 resize-none rounded-none border-0 bg-transparent px-1.5 py-2 text-[14.5px] leading-relaxed shadow-none focus-visible:border-transparent focus-visible:ring-0"
@@ -212,7 +212,7 @@ export function Composer({ onSubmit, onStop }: Props) {
                   type="submit"
                   size="icon"
                   disabled={!online || !hasText}
-                  className="h-9 w-9 shrink-0 rounded-full shadow-lg shadow-primary/25 disabled:bg-secondary disabled:text-muted-foreground disabled:opacity-100 disabled:shadow-none"
+                  className="h-9 w-9 shrink-0 rounded-full shadow-none disabled:bg-secondary disabled:text-muted-foreground disabled:opacity-100 disabled:shadow-none"
                   aria-label="Send message"
                 >
                   <ArrowUp className="h-4 w-4" />
@@ -223,7 +223,7 @@ export function Composer({ onSubmit, onStop }: Props) {
           )}
         </div>
 
-        <div className="mx-auto mt-2 flex max-w-[800px] items-center justify-between gap-2 px-1">
+        <div className="mx-auto mt-2 flex max-w-[772px] items-center justify-between gap-2 px-1">
           <span className="hidden items-center gap-1.5 text-[11px] text-muted-foreground sm:flex">
             <Kbd>Enter</Kbd> send
             <span className="mx-0.5 opacity-50">·</span>
@@ -260,9 +260,9 @@ export function Composer({ onSubmit, onStop }: Props) {
         </div>
       </form>
 
-      <p className="mt-2.5 flex items-center justify-center gap-1.5 text-center text-[10.5px] tracking-[0.01em] text-muted-foreground/80">
+      <p className="mt-2.5 flex items-center justify-center gap-1.5 text-center text-[11px] tracking-[0.01em] text-muted-foreground">
         <Lock className="h-3 w-3 opacity-70" />
-        Runs entirely on your device · Responses may be inaccurate
+        Private on this device · Check important answers
       </p>
     </div>
   )

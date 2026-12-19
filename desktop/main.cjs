@@ -99,7 +99,7 @@ function createWindow(url) {
     minHeight: 560,
     title: 'X1 Chat',
     icon: path.join(projectRoot, 'public', 'icons', 'icon-512.png'),
-    backgroundColor: '#000000',
+    backgroundColor: '#191817',
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
@@ -152,11 +152,17 @@ if (!app.requestSingleInstanceLock()) {
       app.setAppUserModelId('com.x1chat.desktop')
       if (!process.env.X1_DESKTOP_SMOKE) {
         splash = new BrowserWindow({
-          width: 420, height: 190, resizable: false, autoHideMenuBar: true,
-          title: 'X1 Chat', backgroundColor: '#10131c',
+          width: 440, height: 254, resizable: false, autoHideMenuBar: true,
+          title: 'X1 Chat', backgroundColor: '#191817', icon: path.join(projectRoot, 'public/icons/icon-192.png'),
           webPreferences: { sandbox: true, nodeIntegration: false, contextIsolation: true },
         })
-        const html = '<body style="background:#10131c;color:white;font:15px system-ui;padding:20px"><strong style="font-size:21px">X1 Chat</strong><p>Loading Qwen3.5 on your device…</p><progress style="width:100%;accent-color:#79aaff"></progress></body>'
+        const icon = fs.readFileSync(path.join(projectRoot, 'public/icons/icon-192.png')).toString('base64')
+        const art = fs.readFileSync(path.join(projectRoot, 'public/valley.webp')).toString('base64')
+        const html = `<body style="margin:0;background:#191817;color:#fff6ef;font:14px system-ui">
+          <div style="height:100px;background:url(data:image/webp;base64,${art}) center 47%/cover"></div>
+          <div style="display:flex;align-items:center;gap:14px;padding:24px"><img width="44" src="data:image/png;base64,${icon}">
+          <div><b style="font-size:18px">X1 Chat</b><br><span style="color:#d3c9c0">Loading Qwen3.5 on your device…</span></div></div>
+          <progress style="margin:0 24px;width:calc(100% - 48px);accent-color:#ff8058"></progress></body>`
         splash.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html))
       }
       const root = isDev ? projectRoot : process.resourcesPath

@@ -1,6 +1,6 @@
 {
   "name": "x1-chat",
-  "version": "2.0.2-beta.1",
+  "version": "2.0.2-beta.2",
   "private": true,
   "description": "Private offline chat with built-in Qwen3.5",
   "author": "X1 Chat contributors",
@@ -94,9 +94,7 @@
       "runAfterFinish": true,
       "differentialPackage": false,
       "useZip": true,
-      "preCompressedFileExtensions": [
-        ".gguf"
-      ]
+      "preCompressedFileExtensions": []
     },
     "mac": {
       "target": "dmg",

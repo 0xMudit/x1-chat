@@ -1,10 +1,16 @@
 const path = require('node:path')
+const fs = require('node:fs')
 const { spawn } = require('node:child_process')
 const { randomBytes } = require('node:crypto')
 const { setTimeout: delay } = require('node:timers/promises')
 
 function launchEngine(root, runtime, port) {
   const prefix = path.join(root, 'model', 'Qwen3.5-0.8B-Heretic-Uncensored.')
+  for (const suffix of ['Q4_K_M.gguf', 'mmproj-Q8_0.gguf']) {
+    if (!fs.existsSync(prefix + suffix)) {
+      throw new Error('The built-in model is missing. Reinstall X1 Chat using the latest Windows installer. Your chats are stored separately.')
+    }
+  }
   const url = 'http://127.0.0.1:' + port
   const key = randomBytes(32).toString('hex')
   const child = spawn(path.join(runtime, 'llama-server.exe'), [

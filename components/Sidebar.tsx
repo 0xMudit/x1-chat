@@ -165,7 +165,7 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
     <>
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex h-full w-[272px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar/95 backdrop-blur-2xl transition-transform duration-300 ease-out md:static md:translate-x-0',
+          'fixed inset-y-0 left-0 z-50 flex h-full w-[250px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar/95 backdrop-blur-2xl transition-transform duration-300 ease-out md:static md:translate-x-0',
           open ? 'translate-x-0 shadow-2xl shadow-black/50' : '-translate-x-full'
         )}
       >
@@ -174,14 +174,13 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
           <Image unoptimized width={192} height={192}
             src="/icons/icon-192.png"
             alt=""
-            className="h-9 w-9 shrink-0 rounded-[10px] shadow-lg shadow-primary/25 ring-1 ring-white/15"
+            className="h-8 w-8 shrink-0"
           />
           <div className="min-w-0 leading-tight">
             <div className="flex items-center gap-2">
-              <div className="truncate text-[15px] font-semibold tracking-tight">X1 Chat</div>
+              <div className="truncate text-[17px] font-semibold tracking-tight">X1 Chat</div>
               <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-primary">Beta</span>
             </div>
-            <div className="mt-0.5 text-[10.5px] font-medium text-muted-foreground">Private · Local</div>
           </div>
         </div>
 
@@ -193,10 +192,10 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
           <Button
             onClick={newChat}
             disabled={generating}
-            className="w-full justify-center shadow-md shadow-primary/20"
+            className="w-full justify-start gap-2.5 shadow-none"
           >
             <Plus />
-            New chat
+            New chat<span className="ml-auto text-[11px] font-medium opacity-80">Ctrl N</span>
           </Button>
 
           <div className="relative">
@@ -214,14 +213,9 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
         {/* Chat lists */}
         <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 pb-2">
           {chats.length === 0 ? (
-            <div className="mx-1 mt-4 flex flex-col items-center gap-2 rounded-2xl border border-dashed border-border/70 px-4 py-7 text-center">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-secondary/70 text-muted-foreground">
-                <MessageSquare className="h-4 w-4" />
-              </span>
-              <div className="text-xs font-medium text-foreground">No conversations yet</div>
-              <p className="text-[11px] leading-relaxed text-muted-foreground">
-                Start a chat and it will appear here.
-              </p>
+            <div className="px-2 pt-4">
+              <h3 className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">Recent</h3>
+              <p className="mt-3 text-[13px] leading-5 text-muted-foreground">Your chats will appear here.</p>
             </div>
           ) : (
             <>
@@ -284,14 +278,14 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
           </div>
           <div
             className={cn(
-              'mt-2 flex items-center gap-2 rounded-full border px-3 py-1.5 text-[10.5px] font-medium',
+              'mt-2 flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium',
               online
                 ? 'border-border/60 bg-secondary/40 text-muted-foreground'
                 : 'border-destructive/25 bg-destructive/10 text-destructive'
             )}
           >
             <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', online ? 'bg-success' : 'bg-destructive')} />
-            {online ? 'Local only · No cloud' : 'Offline · Model unavailable'}
+            {online ? 'Running on this device' : 'Offline · Model unavailable'}
           </div>
         </div>
       </aside>

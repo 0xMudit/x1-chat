@@ -2,7 +2,7 @@
 import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
 import {
-  ArrowDown, ArrowUpRight, BarChart3, Check, Clock, Code2, Copy, GraduationCap, Languages,
+  ArrowDown, ArrowUpRight, Check, Clock, Code2, Copy, GraduationCap,
   Lightbulb, PenLine, RotateCcw, Zap,
 } from 'lucide-react'
 import { useStore } from '@/store'
@@ -11,19 +11,17 @@ import type { Message } from '@/types'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { cn, shortModelName } from '@/lib/utils'
+
 
 interface Props {
   onRegenerate: () => void
 }
 
 const PROMPTS = [
-  { icon: Lightbulb, title: 'Learn', sub: 'Understand a complex idea', prompt: 'Explain a complex idea in simple terms.' },
-  { icon: PenLine, title: 'Write', sub: 'Draft, brainstorm or refine', prompt: 'Help me brainstorm ideas for a project.' },
-  { icon: Code2, title: 'Code', sub: 'Debug and build software', prompt: 'Help me write a Python program.' },
-  { icon: GraduationCap, title: 'Study', sub: 'Practice with active recall', prompt: 'Create five active recall questions on a topic.' },
-  { icon: BarChart3, title: 'Analyse', sub: 'Break down data or arguments', prompt: 'Analyse the pros and cons of this idea:' },
-  { icon: Languages, title: 'Translate', sub: 'Multi-language tasks', prompt: 'Translate the following text to French:' },
+  { icon: Lightbulb, title: 'Explore an idea', sub: 'Why does the sky turn red at sunset?', prompt: 'Why does the sky turn red at sunset? Explain it with a simple example.' },
+  { icon: PenLine, title: 'Draft a message', sub: 'Write a friendly follow-up email', prompt: 'Draft a short, friendly follow-up email after a job interview. Leave placeholders for names and details.' },
+  { icon: Code2, title: 'Write code', sub: 'Build a Python countdown timer', prompt: 'Write a countdown timer in Python and show me how to run it.' },
+  { icon: GraduationCap, title: 'Test my knowledge', sub: 'Quiz me on world geography', prompt: 'Give me a five-question world geography quiz. Ask one question at a time and wait for my answer.' },
 ]
 
 function fillPrompt(prompt: string) {
@@ -36,63 +34,21 @@ function fillPrompt(prompt: string) {
 }
 
 function WelcomeScreen() {
-  const online = useStore(s => s.online)
-  const selectedModel = useStore(s => s.selectedModel)
-  const modelLabel = selectedModel ? shortModelName(selectedModel) : ''
-
   return (
-    <div className="m-auto w-full max-w-[780px] animate-fade-in px-1 pb-3 pt-3">
-      <div className="mb-5 flex flex-wrap items-center gap-3">
-        <Image unoptimized width={192} height={192}
-          src="/icons/icon-192.png"
-          alt=""
-          className="h-12 w-12 shrink-0 rounded-2xl shadow-xl shadow-primary/25 ring-1 ring-white/15"
-        />
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary">
-            Beta
-          </span>
-          <span className="inline-flex max-w-[260px] items-center gap-1.5 rounded-full border border-border/60 bg-card/60 px-2.5 py-0.5 text-[10.5px] font-medium text-muted-foreground backdrop-blur-xl">
-            <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', online ? 'bg-success' : 'bg-destructive')} />
-            <span className="truncate">
-              {online ? (modelLabel ? `Local · ${modelLabel}` : 'Local · Ready') : 'Loading Qwen3.5…'}
-            </span>
-          </span>
-        </div>
-      </div>
-
-      <h1 className="mb-1.5 text-[clamp(26px,3.5vw,36px)] font-bold leading-[1.08] tracking-[-0.035em] text-foreground">
-        What can I help with?
-      </h1>
-      <p className="mb-6 max-w-md text-sm leading-relaxed text-muted-foreground">
-        Your private AI, running entirely on your machine.
-      </p>
-
-      <div className="mb-2.5 flex items-center gap-2 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/80">
-        Start with a prompt
-        <span className="h-px flex-1 bg-gradient-to-r from-border/80 to-transparent" />
-      </div>
-
-      <div className="suggestions grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+    <section className="welcome animate-fade-in" aria-labelledby="welcome-title">
+      <div className="valley" aria-hidden="true" />
+      <h1 id="welcome-title">What’s on your mind?</h1>
+      <p>Ask a question, attach an image or try a suggestion.</p>
+      <div className="starter-grid">
         {PROMPTS.map(({ icon: Icon, title, sub, prompt }) => (
-          <button
-            key={title}
-            onClick={() => fillPrompt(prompt)}
-            className="group relative flex flex-col items-start gap-1 overflow-hidden rounded-2xl border border-border/70 bg-card/70 p-3.5 text-left backdrop-blur-xl transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:bg-card hover:shadow-xl hover:shadow-black/20 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
-          >
-            <span className="pointer-events-none absolute inset-x-0 -top-px h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
-            <div className="mb-1 flex w-full items-center justify-between">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary transition-colors duration-200 group-hover:bg-primary group-hover:text-primary-foreground">
-                <Icon className="h-3.5 w-3.5" />
-              </span>
-              <ArrowUpRight className="h-3.5 w-3.5 -translate-x-0.5 translate-y-0.5 text-muted-foreground/50 opacity-0 transition-all duration-200 group-hover:translate-x-0 group-hover:translate-y-0 group-hover:text-foreground/70 group-hover:opacity-100" />
-            </div>
-            <span className="text-[13px] font-semibold tracking-tight text-foreground">{title}</span>
-            <span className="text-xs leading-relaxed text-muted-foreground">{sub}</span>
+          <button key={title} className="starter" onClick={() => fillPrompt(prompt)}>
+            <Icon size={19} strokeWidth={1.7} />
+            <span><strong>{title}</strong><small>{sub}</small></span>
+            <ArrowUpRight size={15} />
           </button>
         ))}
       </div>
-    </div>
+    </section>
   )
 }
 
@@ -151,7 +107,7 @@ function AssistantMessage({ msg, isLast, onRegenerate }: { msg: Message; isLast:
       <Image unoptimized width={192} height={192}
         src="/icons/icon-192.png"
         alt=""
-        className="mt-0.5 h-8 w-8 shrink-0 rounded-[10px] shadow-sm shadow-primary/20 ring-1 ring-primary/20"
+        className="mt-0.5 h-8 w-8 shrink-0 rounded-[10px] shadow-sm shadow-black/10 ring-1 ring-primary/20"
       />
 
       <div className="min-w-0 pt-0.5">
@@ -287,7 +243,7 @@ export function MessageList({ onRegenerate }: Props) {
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       <div ref={ref} onScroll={handleScroll} className="flex-1 scroll-smooth overflow-y-auto">
-        <div className="mx-auto flex min-h-full w-full max-w-[800px] flex-col gap-6 px-4 pb-6 pt-6 sm:px-6">
+        <div className="mx-auto flex min-h-full w-full max-w-[836px] flex-col gap-6 px-5 py-5 sm:px-8">
           {!chat || !chat.messages.length ? (
             <WelcomeScreen />
           ) : (

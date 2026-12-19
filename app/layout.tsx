@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   description,
   applicationName: 'X1 Chat',
   manifest: '/manifest.json',
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://github.com/0xMudit/x1-chat'),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://x1-chat-0x-mudit.vercel.app'),
   icons: {
     icon: [
       { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
@@ -34,8 +34,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: dark)', color: '#03050a' },
-    { media: '(prefers-color-scheme: light)', color: '#f5f5f7' },
+    { media: '(prefers-color-scheme: dark)', color: '#191817' },
+    { media: '(prefers-color-scheme: light)', color: '#fcfaf6' },
   ],
 }
 

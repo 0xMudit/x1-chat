@@ -1,12 +1,12 @@
 {
   "name": "X1 Chat",
   "short_name": "X1 Chat",
-  "description": "Private local AI chat powered by Ollama",
+  "description": "Offline text and image chat with built-in Qwen3.5",
   "id": "/",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#03050a",
-  "theme_color": "#0a84ff",
+  "background_color": "#191817",
+  "theme_color": "#ed5836",
   "orientation": "any",
   "scope": "/",
   "lang": "en",
@@ -15,13 +15,13 @@
       "src": "/icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "/icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
