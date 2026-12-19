@@ -12,7 +12,14 @@ import { UpdateBanner } from '@/components/UpdateBanner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { downloadText, cn } from '@/lib/utils'
 
+function setDesktopCollapsed(collapsed?: boolean) {
+  const { settings, setSettings } = useStore.getState()
+  const next = collapsed ?? !settings.sidebarCollapsed
+  if (next !== !!settings.sidebarCollapsed) setSettings({ ...settings, sidebarCollapsed: next })
+}
+
 export default function Home() {
+  const collapsed = useStore(s => !!s.settings.sidebarCollapsed)
   const { hydrate, chats, activeId, selectedModel, generating, setActiveId } = useStore()
   const { send, stop, regenerate } = useGenerate()
 
@@ -30,6 +37,13 @@ export default function Home() {
     window.dispatchEvent(new Event('qq-hydrated'))
   }, [hydrate])
 
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 768px)')
+    const resetDrawer = () => setSidebarOpen(false)
+    desktop.addEventListener('change', resetDrawer)
+    return () => desktop.removeEventListener('change', resetDrawer)
+  }, [])
+
   // Global keyboard shortcuts
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -40,16 +54,23 @@ export default function Home() {
         e.preventDefault(); setShowShortcuts(true)
       } else if (e.ctrlKey && e.key === 'n') {
         e.preventDefault(); if (!generating) setActiveId(null)
+      } else if (e.ctrlKey && e.key === 'b' && !document.querySelector('[role="dialog"], [role="alertdialog"]')) {
+        e.preventDefault()
+        if (e.repeat) return
+        if (window.matchMedia('(min-width: 768px)').matches) setDesktopCollapsed()
+        else setSidebarOpen(v => !v)
       } else if (e.ctrlKey && e.key === 'f') {
         e.preventDefault()
-        setSidebarOpen(true)
+        if (window.matchMedia('(min-width: 768px)').matches) setDesktopCollapsed(false)
+        else setSidebarOpen(true)
         setTimeout(() => document.querySelector<HTMLInputElement>('input[type=search]')?.focus(), 100)
       } else if (e.ctrlKey && e.key === 'e') {
         e.preventDefault(); setShowExport(v => !v)
       } else if (e.ctrlKey && e.key === ',') {
         e.preventDefault(); setShowSettings(true)
       } else if (e.key === 'Escape') {
-        if (generating) stop()
+        if (sidebarOpen) setSidebarOpen(false)
+        else if (generating) stop()
       } else if (e.ctrlKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && !inInput) {
         e.preventDefault()
         const idx  = chats.findIndex(c => c.id === activeId)
@@ -61,7 +82,7 @@ export default function Home() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [chats, activeId, generating, setActiveId, stop])
+  }, [sidebarOpen, chats, activeId, generating, setActiveId, stop])
 
   // ── Export helpers ──
   function exportMd() {
@@ -125,6 +146,7 @@ export default function Home() {
         />
 
         <Sidebar
+          collapsed={collapsed}
           open={sidebarOpen}
           onClose={() => setSidebarOpen(false)}
           onSettings={() => setShowSettings(true)}
@@ -134,6 +156,9 @@ export default function Home() {
         {/* Main panel */}
         <main className="relative isolate flex min-w-0 flex-1 flex-col overflow-hidden">
           <Header
+            sidebarOpen={sidebarOpen}
+            collapsed={collapsed}
+            onDesktopToggle={() => setDesktopCollapsed()}
             onMenuToggle={() => setSidebarOpen(v => !v)}
             onShortcuts={() => setShowShortcuts(true)}
             onModelInfo={() => setShowModelInfo(true)}

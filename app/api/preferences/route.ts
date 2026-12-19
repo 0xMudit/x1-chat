@@ -15,10 +15,11 @@ export async function PUT(req: Request) {
     !Number.isInteger(s.ctx) || s.ctx < 512 || s.ctx > 8192 ||
     !Number.isInteger(s.predict) || s.predict < -1 || s.predict > 8192 ||
     !Number.isFinite(s.temp) || s.temp < 0 || s.temp > 2 ||
+    (s.sidebarCollapsed !== undefined && typeof s.sidebarCollapsed !== 'boolean') ||
     typeof s.showPerf !== 'boolean' || typeof s.autoTitle !== 'boolean') {
     return NextResponse.json({ error: 'Invalid preferences' }, { status: 400 })
   }
   const { system, ctx, predict, temp, showPerf, autoTitle } = s
-  savePreferences({ theme: data.theme, settings: { system, ctx, predict, temp, showPerf, autoTitle } })
+  savePreferences({ theme: data.theme, settings: { system, ctx, predict, temp, showPerf, autoTitle, sidebarCollapsed: s.sidebarCollapsed ?? false } })
   return NextResponse.json({ saved: true })
 }

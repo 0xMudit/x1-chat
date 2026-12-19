@@ -20,13 +20,14 @@ import {
 } from '@/components/ui/alert-dialog'
 
 interface Props {
+  collapsed: boolean
   open: boolean
   onClose: () => void
   onSettings: () => void
   onImport: () => void
 }
 
-export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
+export function Sidebar({ collapsed, open, onClose, onSettings, onImport }: Props) {
   const {
     chats, activeId, generating, theme, online,
     setActiveId, updateChat, deleteChat, toggleTheme,
@@ -59,7 +60,6 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
   function openRename(c: Chat) {
     setRenameId(c.id)
     setRenameValue(c.title || '')
-    setTimeout(() => renameInputRef.current?.select(), 50)
   }
 
   function submitRename() {
@@ -77,6 +77,9 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
         <div key={c.id} className="px-1 py-0.5">
           <Input
             ref={renameInputRef}
+            autoFocus
+            onFocus={e => e.currentTarget.select()}
+            aria-label="Chat title"
             value={renameValue}
             onChange={e => setRenameValue(e.target.value)}
             onBlur={submitRename}
@@ -129,7 +132,14 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
               <MoreHorizontal className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-44">
+          <DropdownMenuContent
+            align="start"
+            className="w-44"
+            onCloseAutoFocus={e => {
+              // The rename field replaces the trigger and already has focus.
+              if (renameInputRef.current) e.preventDefault()
+            }}
+          >
             <DropdownMenuItem onSelect={() => updateChat(c.id, { pinned: !c.pinned })}>
               {c.pinned ? <PinOff /> : <Pin />}
               {c.pinned ? 'Unpin' : 'Pin to top'}
@@ -165,9 +175,12 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
   return (
     <>
       <aside
+        id="chat-sidebar"
+        aria-label="Chat sidebar"
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex h-full w-[250px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar/95 backdrop-blur-2xl transition-transform duration-300 ease-out md:static md:translate-x-0',
-          open ? 'translate-x-0 shadow-2xl shadow-black/50' : '-translate-x-full'
+          'fixed inset-y-0 left-0 z-50 flex h-full w-[250px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar/95 backdrop-blur-2xl transition-transform duration-300 ease-out md:static md:translate-x-0 motion-reduce:transition-none',
+          collapsed ? 'md:hidden' : 'md:visible',
+          open ? 'translate-x-0 shadow-2xl shadow-black/50' : 'invisible -translate-x-full'
         )}
       >
         {/* Brand */}

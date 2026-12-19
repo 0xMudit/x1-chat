@@ -1,6 +1,6 @@
 'use client'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Activity, Braces, Cpu, Download, FileText, Keyboard, Menu } from 'lucide-react'
+import { Activity, Braces, Cpu, Download, FileText, Keyboard, Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { useStore } from '@/store'
 import type { LocalModel } from '@/types'
 import { shortModelName } from '@/lib/utils'
@@ -13,6 +13,9 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
 interface Props {
+  sidebarOpen: boolean
+  collapsed: boolean
+  onDesktopToggle: () => void
   onMenuToggle: () => void
   onShortcuts: () => void
   onModelInfo: () => void
@@ -23,7 +26,7 @@ interface Props {
 }
 
 export function Header({
-  onMenuToggle, onShortcuts, onModelInfo,
+  sidebarOpen, collapsed, onDesktopToggle, onMenuToggle, onShortcuts, onModelInfo,
   exportOpen, onExportOpenChange, onExportMd, onExportJson,
 }: Props) {
   const { chats, activeId, settings, online, setOnline, selectedModel, setSelectedModel, generating } = useStore()
@@ -97,10 +100,30 @@ export function Header({
         size="icon"
         onClick={onMenuToggle}
         className="md:hidden"
+        aria-controls="chat-sidebar"
+        aria-expanded={sidebarOpen}
         aria-label="Toggle sidebar"
       >
         <Menu className="h-4 w-4" />
       </Button>
+
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="hidden md:inline-flex"
+            aria-controls="chat-sidebar"
+            aria-expanded={!collapsed}
+            aria-keyshortcuts="Control+B"
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            onClick={onDesktopToggle}
+          >
+            {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>{collapsed ? 'Expand' : 'Collapse'} sidebar (Ctrl+B)</TooltipContent>
+      </Tooltip>
 
       <h2 className="min-w-0 flex-1 truncate px-2 text-sm font-medium">{title}</h2>
       {online ? (

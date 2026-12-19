@@ -9,6 +9,7 @@ const DEFAULTS: Settings = {
   temp: 0.7,
   showPerf: true,
   autoTitle: true,
+  sidebarCollapsed: false,
 }
 
 interface Store {

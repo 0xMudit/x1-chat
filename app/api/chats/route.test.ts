@@ -143,5 +143,16 @@ it('retains theme and preferences across database reopen and rejects invalid set
   expect((await savePreferences(jsonRequest('http://localhost/api/preferences', data))).status).toBe(200)
   closeDb()
   expect((await savePreferences(jsonRequest('http://localhost/api/preferences', { ...data, theme: 'bad' }))).status).toBe(400)
+  expect(await preferences().json()).toEqual({ ...data, settings: { ...data.settings, sidebarCollapsed: false } })
+})
+
+it('restores the collapsed sidebar and rejects non-boolean sidebar state', async () => {
+  const url = 'http://localhost/api/preferences'
+  const settings = { ctx: 4096, system: '', predict: -1, temp: 0.7, showPerf: true, autoTitle: true, sidebarCollapsed: true }
+  const data = { theme: 'dark', settings }
+  expect((await savePreferences(jsonRequest(url, data))).status).toBe(200)
+  closeDb()
+  const invalid = { ...data, settings: { ...settings, sidebarCollapsed: 'false' } }
+  expect((await savePreferences(jsonRequest(url, invalid))).status).toBe(400)
   expect(await preferences().json()).toEqual(data)
 })

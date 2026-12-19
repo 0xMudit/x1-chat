@@ -194,6 +194,7 @@ export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () 
     ['Shift + Enter', 'New line'],
     ['Ctrl + /', 'This panel'],
     ['Ctrl + N', 'New chat'],
+    ['Ctrl + B', 'Toggle sidebar'],
     ['Ctrl + F', 'Search chats'],
     ['Ctrl + E', 'Export chat'],
     ['Ctrl + ,', 'Settings'],

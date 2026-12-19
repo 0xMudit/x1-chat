@@ -27,6 +27,7 @@ export interface Settings {
   temp: number
   showPerf: boolean
   autoTitle: boolean
+  sidebarCollapsed?: boolean
 }
 
 export interface LocalModel {
