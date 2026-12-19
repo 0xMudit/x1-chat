@@ -1,4 +1,4 @@
-import Image from "next/image";
+import DemoVideo from "@/components/DemoVideo";
 import { ArrowDownToLine, ArrowUpRight, AudioLines, Plus, LockKeyhole, Images, WifiOff } from "lucide-react";
 import { getLatestRelease, REPO } from "@/lib/release";
 
@@ -29,9 +29,7 @@ export default async function Home() {
         </div>
         <small>Windows 10 / 11 x64 &nbsp; · &nbsp; {release.sizeLabel} &nbsp; · &nbsp; Free beta</small>
       </section>
-      <figure className="product-shot">
-        <Image src="/screenshot.png" alt="X1 Chat in dark mode with four conversation starters, a message box and searchable local history" width={1899} height={953} unoptimized priority />
-      </figure>
+      <DemoVideo />
       <section id="yuri" className="voice-tour">
         <div>
           <div className="kicker">Meet Yuri</div>
