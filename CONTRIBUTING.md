@@ -28,6 +28,8 @@ For Yuri work, run `node scripts/prepare-yuri.mjs` on Windows x64 and test on an
 
 On Windows, set `X1_TEST_SPEECH=1` for the test process and run `npm test -- --maxWorkers=2` with an installed English speech recognizer and voice. These optional tests generate local WAV files and remove them afterwards. They do not record the microphone.
 
+Run `node scripts/test-yuri-voice.cjs` to exercise app numbers, a simulated field transfer, silence, low-level noise, uncertain recognition and a spoken stop during a pending task. This test uses synthetic audio and in-memory controls. For the separate native tests, follow the [Windows compatibility checklist](docs/windows-compatibility.md).
+
 Exercise [the user guide](docs/yuri.md) in a disposable profile before changing tray behavior, speech or sharing. Check that a lock, stop or quit releases the microphone, that the status indicator follows wake mode and that the tray remains reachable after a shortcut collision.
 
 ## 3. Make your change
