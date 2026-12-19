@@ -20,7 +20,7 @@ const mono = JetBrains_Mono({
 const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL || "https://x1-chat-0x-mudit.vercel.app";
 
-const title = "X1 Chat — Private, local AI chat powered by Qwen3.5";
+const title = "X1 Chat — Offline AI chat and Yuri for Windows";
 const description =
   "Chat with text and images offline on your Windows PC. One installer includes X1 Chat and the Qwen3.5 model.";
 
@@ -80,7 +80,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#fcfaf6",
+  themeColor: "#0e0f14",
   width: "device-width",
   initialScale: 1,
 };

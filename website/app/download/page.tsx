@@ -22,7 +22,7 @@ export default async function DownloadPage() {
       <section className="upgrade-beta" aria-labelledby="existing-install">
         <div>
           <h2 id="existing-install">Already using X1 Chat?</h2>
-          <p>Beta 4 and later download updates in the background. Choose <strong>Restart to update</strong> or quit when you’re done.</p>
+          <p>Beta 4 and later download updates in the background. Choose <strong>Restart to update</strong> or choose Quit X1 Chat from the tray.</p>
           <p>On Beta 3, close X1 Chat and run this one-time upgrade. It keeps your local model and chats. If the model is missing, use the full installer above.</p>
         </div>
         <div>
@@ -37,7 +37,7 @@ export default async function DownloadPage() {
           <ol>
             <li>Allow 3 GB of free disk space for setup.</li>
             <li>Verify the file and open the .exe. Installation works offline.</li>
-            <li>X1 Chat opens automatically. Type a question or attach a picture once the model loads.</li>
+            <li>X1 Chat opens automatically. Type a question or attach a picture once the model loads. Press Ctrl+Shift+Y to meet Yuri.</li>
           </ol>
           <p>This beta uses Qwen3.5 0.8B Heretic Uncensored. It can generate inaccurate or explicit replies.</p>
           <a href={REPO + "/issues/new"} className="quiet-link">Send beta feedback <ArrowUpRight size={15} /></a>

@@ -7,6 +7,7 @@ export default function SiteHeader() {
     <header className="mast">
       <a href="/" className="wordmark"><Image unoptimized src="/logo.svg" width={36} height={36} alt="" />X1 Chat</a>
       <nav aria-label="Main navigation">
+        <a href="/#yuri">Yuri</a>
         <a href="/#features">Features</a>
         <a href="/#faq">FAQ</a>
         <a href="/changelog">Changelog</a>

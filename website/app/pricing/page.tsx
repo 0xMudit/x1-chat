@@ -109,8 +109,8 @@ export default async function PricingPage() {
               <article
                 key={tier.name}
                 style={{
-                  background: tier.highlight ? "linear-gradient(165deg,#ffffff 0%,#f1f7ff 100%)" : "#fff",
-                  border: tier.highlight ? "2px solid #1673ff" : "1px solid #e5e9f0",
+                  background: tier.highlight ? "linear-gradient(165deg,#2b2122,#18171f)" : "var(--soft)",
+                  border: tier.highlight ? "2px solid var(--ember)" : "1px solid var(--edge)",
                   borderRadius: 20,
                   padding: 28,
                   boxShadow: tier.highlight
@@ -128,8 +128,8 @@ export default async function PricingPage() {
                       fontWeight: 700,
                       letterSpacing: "0.08em",
                       textTransform: "uppercase",
-                      color: "#fff",
-                      background: "#1673ff",
+                      color: "var(--paper)",
+                      background: "var(--ember)",
                       padding: "3px 8px",
                       borderRadius: 6,
                       marginBottom: 12,
@@ -143,18 +143,18 @@ export default async function PricingPage() {
                   <strong style={{ fontSize: "2.2rem", fontWeight: 800, letterSpacing: "-0.03em" }}>
                     {tier.price}
                   </strong>
-                  <span style={{ fontSize: 13, color: "#5c6675" }}>{tier.period}</span>
+                  <span style={{ fontSize: 13, color: "var(--copy)" }}>{tier.period}</span>
                 </div>
-                <p style={{ color: "#5c6675", fontSize: 14, marginBottom: 20, lineHeight: 1.55 }}>
+                <p style={{ color: "var(--copy)", fontSize: 14, marginBottom: 20, lineHeight: 1.55 }}>
                   {tier.description}
                 </p>
                 <ul style={{ listStyle: "none", padding: 0, margin: "0 0 24px", display: "grid", gap: 10, flex: 1 }}>
                   {tier.features.map((f) => (
                     <li
                       key={f}
-                      style={{ display: "flex", alignItems: "flex-start", gap: 9, fontSize: 14, color: "#2c3442", lineHeight: 1.45 }}
+                      style={{ display: "flex", alignItems: "flex-start", gap: 9, fontSize: 14, color: "var(--text)", lineHeight: 1.45 }}
                     >
-                      <Check size={16} aria-hidden="true" style={{ color: "#1673ff", flexShrink: 0, marginTop: 2 }} />
+                      <Check size={16} aria-hidden="true" style={{ color: "var(--ember)", flexShrink: 0, marginTop: 2 }} />
                       {f}
                     </li>
                   ))}
@@ -178,7 +178,7 @@ export default async function PricingPage() {
           </div>
 
           <div style={{ marginTop: 64, textAlign: "center" }}>
-            <p style={{ color: "#5c6675", fontSize: 15, marginBottom: 16 }}>
+            <p style={{ color: "var(--copy)", fontSize: 15, marginBottom: 16 }}>
               The public beta is free. No credit card or account required.
             </p>
             <a className="text-link" href="/download">

@@ -95,7 +95,7 @@ export default async function ChangelogPage() {
   const [releases, beta] = await Promise.all([getReleases(), getLatestRelease()]);
   if (!releases.some(item => item.tag_name === "v" + beta.version)) {
     releases.unshift({ tag_name: "v" + beta.version, name: "Windows public beta", published_at: "",
-      body: "Signed background updates, smaller downloads and the option to restart when ready. The Beta 3 upgrade reuses both local model files.",
+      body: "Open the release on GitHub for the full notes. Windows updates reuse the local model.",
       html_url: beta.releaseUrl });
   }
   return (
@@ -132,7 +132,7 @@ export default async function ChangelogPage() {
                   <article
                     key={r.tag_name}
                     style={{
-                      background: "#fff",
+                      background: "var(--soft)",
                       border: "1px solid var(--line)",
                       borderRadius: 20,
                       padding: 32,
@@ -155,7 +155,7 @@ export default async function ChangelogPage() {
                           gap: 6,
                           fontSize: 12,
                           fontWeight: 700,
-                          color: "#fff",
+                          color: "var(--paper)",
                           background: "var(--blue)",
                           padding: "4px 10px",
                           borderRadius: 999,
