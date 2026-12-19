@@ -1,3 +1,5 @@
+export type DesktopPrefs={startup:boolean;tray:boolean;installed:boolean;unavailable:string[];error?:string}
+export type SharedApp = {name:string; access:{controls:number;fields:number}|null}
 export type Target = {token:string; title:string}
 export type Control = {id:number; name:string; kind:string; editable:boolean}
 export type View = {id:string; title:string; controls:Control[]; image:string|null}
@@ -8,6 +10,9 @@ type Result<T> = Promise<T | {error:string}>
 declare global {
   interface Window {
     yuri?: {
+      wake():Promise<{awake?:boolean;stop?:boolean;error?:string}>
+      desktop(value?:{startup?:boolean;tray?:boolean}):Promise<DesktopPrefs>
+      onActivate(fn:(mode:'prompt'|'voice')=>void):()=>void
       listen(): Promise<{ text?: string; error?: string; review?: boolean; silence?: boolean }>
       run(text: string): Promise<{ reply?: string; question?: boolean; screen?:boolean; theme?: 'light' | 'dark' }>
       speak(text: string): Promise<boolean>
@@ -16,9 +21,9 @@ declare global {
       welcomed():Promise<void>
       background():Result<{ok:true}>
       interrupt():Promise<void>
-      dockStatus(state:{message:string;locked:boolean;review:boolean}):Promise<void>
-      onDock(prompt:(text:string)=>void,voice:(enabled:boolean)=>void):()=>void
-      startTasks(tokens:string[]):Result<{apps:string[]}>
+      dockStatus(state:{message:string;locked:boolean;review:boolean;voice?:string}):Promise<void>
+      onDock(prompt:(text:string)=>boolean,voice:(enabled:boolean)=>void,draft:(active:boolean)=>void):()=>void
+      startTasks(tokens:string[]):Result<{apps:SharedApp[]}>
       task(text:string):Promise<{reply:string;log:string[]}|{error:string;log?:string[]}>
       onTask(handler:(status:{message:string;index?:number;total?:number;log?:string[]})=>void):()=>void
       pause(): Promise<void>

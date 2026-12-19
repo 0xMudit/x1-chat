@@ -4,18 +4,18 @@
 <title>X1 Chat · Yuri</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;padding:8px 12px;color:#fff2ea;background:#231f1d;font:13px "Segoe UI",sans-serif}
+body{margin:0;padding:8px 12px;color:#fff2ea;background:#15171e;font:13px "Segoe UI",sans-serif}
 header,form,footer{display:flex;align-items:center;gap:8px}
 header{height:32px;-webkit-app-region:drag}
-b{flex:1}b:before{content:"●";color:#ff8b61;margin-right:7px}
-button,input{font:inherit;border:0;border-radius:9px;padding:7px 10px;color:inherit;background:#393432;-webkit-app-region:no-drag}
+b{flex:1;font-size:12px}b:before{content:"●";color:#ff8b61;margin-right:7px}
+button,input{font:inherit;border:0;border-radius:9px;padding:7px 10px;color:inherit;background:#2b303d;-webkit-app-region:no-drag}
 button{cursor:pointer;font-weight:500}button:hover{filter:brightness(1.2)}
 button:disabled{opacity:.5}#stop{background:#943c25}#send{background:#ff895d;color:#231f1d}
-input{flex:1;min-width:0;background:#191716;border:1px solid #544a44}input::placeholder{color:#bcafa7}
-#status{margin:7px 0;line-height:17px;height:34px;overflow:auto;color:#e2d8d2;overflow-wrap:anywhere}
-footer{margin-top:8px;justify-content:space-between;font-size:12px}small{color:#c4b7af;font-size:11px}
+input{flex:1;min-width:0;background:#0d0f15;border:1px solid #424754}input::placeholder{color:#afaebc}
+#status{margin:7px 0;line-height:17px;height:68px;overflow:auto;color:#e2d8d2;overflow-wrap:anywhere}
+footer{margin-top:8px;justify-content:space-between;font-size:12px}small{color:#c4c7d3;font-size:11px}
 </style></head>
 <body><header><b id="title">Yuri</b><button id="show">Open X1</button><button id="stop">Stop · Ctrl+Alt+Y</button></header>
 <section id="panel" hidden><p id="status" role="status"></p>
 <form id="ask"><input id="prompt" maxlength="1000" placeholder="Ask Yuri…" aria-label="Background request" autocomplete="off"><button id="send">Send</button></form>
-<footer><button id="voice">Start voice</button><small>Drag the title to move this panel</small></footer></section></body></html>
+<footer><button id="voice">Start voice</button><small id="tip">Drag the title to move this panel</small></footer></section></body></html>

@@ -6,10 +6,10 @@ import Image from 'next/image'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { useStore } from '@/store'
-import { ask, readPlan, type Step, type Target, type Turn, type View } from './yuri-model'
+import { ask, readPlan, type Step, type Target, type DesktopPrefs, type SharedApp, type Turn, type View } from './yuri-model'
 
 const phases = {
-  idle:'Tap to talk', starting:'Getting the microphone ready…', listening:'Listening…',
+  waiting:'Say “Hey Yuri”', waking:'Starting wake listener…', idle:'Tap to talk', starting:'Getting the microphone ready…', listening:'Listening…',
   working:'Working…', answering:'Thinking…', talking:'Speaking…', reading:'Reading window…',
   planning:'Preparing steps…', approval:'Waiting for approval…', running:'Running step',
 }
@@ -23,10 +23,13 @@ export function Yuri() {
   const [request,setRequest]=useState('')
   const [sound,setSound]=useState(true)
   const [hint,setHint]=useState('')
+  const [prefs,setPrefs]=useState<DesktopPrefs>()
+  const [wakeMode,setWakeMode]=useState(false)
+  const [activation,setActivation]=useState<'prompt'|'voice'>()
   const [live,setLive]=useState(false)
   const [review,setReview]=useState(false)
   const [windows,setWindows]=useState<Target[]|null>(null)
-  const [apps,setApps]=useState<string[]>([])
+  const [apps,setApps]=useState<SharedApp[]>([])
   const [multi,setMulti]=useState(false)
   const [chosen,setChosen]=useState<string[]>([])
   const [taskLog,setTaskLog]=useState<string[]>([])
@@ -38,12 +41,16 @@ export function Yuri() {
   const active=useRef(0)
   const controller=useRef<AbortController|null>(null)
   const soundEnabled=useRef(true)
+  const [drafting,setDrafting]=useState(false)
   const busy=phase !== 'idle'
 
   const stop=useCallback((message='')=>{
     active.current++
     controller.current?.abort()
     void window.yuri?.stop().catch(()=>{})
+    setWakeMode(false)
+    setActivation(undefined)
+    setDrafting(false)
     history.current=[]
     setApps([])
     setChosen([])
@@ -64,7 +71,7 @@ export function Yuri() {
   useEffect(()=>{
     if(!window.yuri) return
     setEnabled(true)
-    const off=window.yuri.onReady(()=>setPhase(v=>v==='starting'?'listening':v))
+    const off=window.yuri.onReady(()=>setPhase(v=>v==='starting'?'listening':v==='waking'?'waiting':v))
     const end=window.yuri.onEnd(()=>stop('Yuri stopped.'))
     const task=window.yuri.onTask(state=>{
       setTaskStatus((state.total?state.index+' / '+state.total+' · ':'')+state.message)
@@ -74,6 +81,19 @@ export function Yuri() {
     return ()=>{off();end();progress();task();stop()}
   },[stop])
   useEffect(()=>{
+    if(!enabled)return
+    const reload=()=>void window.yuri?.desktop().then(setPrefs).catch(()=>{})
+    reload()
+    window.addEventListener('focus',reload)
+    const off=window.yuri?.onActivate(mode=>{
+      if(document.querySelector('[role="dialog"]:not([data-yuri-panel]),[role="alertdialog"]'))return
+      setOpen(true)
+      setActivation(mode)
+    })
+    return ()=>{off?.();window.removeEventListener('focus',reload)}
+  },[enabled])
+  useEffect(()=>{
+    if(prefs&&!prefs.unavailable.includes('Ctrl+Shift+Y'))return
     function shortcut(e:KeyboardEvent) {
       if (e.ctrlKey && e.shiftKey && e.code==='KeyY' && !e.repeat) {
         e.preventDefault()
@@ -83,7 +103,7 @@ export function Yuri() {
     }
     window.addEventListener('keydown',shortcut)
     return ()=>window.removeEventListener('keydown',shortcut)
-  },[open,stop])
+  },[open,stop,prefs])
   useEffect(()=>{
     if(live || (phase!=='listening' && phase!=='starting')) return
     const blur=()=>stop()
@@ -91,7 +111,7 @@ export function Yuri() {
     return ()=>window.removeEventListener('blur',blur)
   },[phase,live,stop])
 
-  type Mode='request'|'live'|'choose'|'scan'|'execute'|'multi'|'start'|'dock'
+  type Mode='wake'|'request'|'live'|'choose'|'scan'|'execute'|'multi'|'start'|'dock'
   async function handle(typed?:string,mode:Mode='request') {
     const api=window.yuri
     if(!api || (busy && mode!=='dock')) return
@@ -121,10 +141,11 @@ export function Yuri() {
     }
     try {
       if(mode==='dock'){await api.interrupt();if(!current())return}
-      if(mode==='live') {
+      if(mode==='live'||mode==='wake') {
         const result=await api.continuous()
         if(!current()) return
         if('error' in result) throw Error(result.error)
+        setWakeMode(mode==='wake')
         setLive(true)
         return
       }
@@ -166,6 +187,13 @@ export function Yuri() {
       let text=typed?.trim()
       let uncertain=false
       if(!text) {
+        if(wakeMode && live){
+          setPhase('waking')
+          const event=await api.wake()
+          if(!current())return
+          if(event.error||event.stop){stop(event.error||'Stopped.');return}
+          if(!event.awake)return
+        }
         setPhase('starting')
         const heard=await api.listen()
         if(!current()) return
@@ -237,50 +265,76 @@ export function Yuri() {
     } catch(e) {
       if(current()) {
         const message=e instanceof Error?e.message:'Try a shorter request.'
-        if(mode==='execute' || mode==='live') stop(message)
+        if(mode==='execute' || mode==='live'||mode==='wake') stop(message)
         else {setHint(message);if(live)setReview(true)}
       }
     } finally {
       if(current()) setPhase('idle')
     }
   }
-  const dock=useRef<(text:string)=>void>(()=>{})
-  const interactive=phase==='idle'||phase==='listening'||phase==='starting'
-  useEffect(()=>{dock.current=text=>{if(interactive&&!steps&&!windows&&!review)void handle(text,'dock')}})
+  const waiting=phase==='waking'||phase==='waiting'
+  const interactive=phase==='idle'||phase==='listening'||phase==='starting'||waiting
+  const dock=useRef<(text:string)=>boolean>(()=>false)
+  const draft=useRef<(active:boolean)=>void>(()=>{})
+  useEffect(()=>{
+    dock.current=text=>{
+      if(!interactive||steps||windows||review)return false
+      void handle(text,'dock')
+      return true
+    }
+    draft.current=value=>{
+      setDrafting(value)
+      if(value && (waiting||phase==='listening'||phase==='starting')){
+        active.current++
+        setPhase('idle')
+        void window.yuri?.interrupt()
+      }
+    }
+  })
   useEffect(()=>window.yuri?.onDock(text=>dock.current(text),enabled=>{
     if(!enabled){active.current++;setPhase('idle')}
+    setWakeMode(false)
     setLive(enabled)
-  }),[])
+  },value=>draft.current(value)),[])
   useEffect(()=>{
     if(!open)return
-    const message=taskStatus||hint||(interactive ? reply : '')||phases[phase]
-    void window.yuri?.dockStatus({message,locked:!interactive||!!steps||!!windows||review,review:review||!!steps})
-  },[open,phase,reply,hint,steps,windows,review,interactive,taskStatus])
+    const message=taskStatus||hint||((interactive||phase==='talking') && reply)
+      ||(phase==='idle'&&!live?'Type a request or start voice.':phases[phase])
+    const voice=drafting?'Paused':waiting?'Hey Yuri':phase==='listening'?'Listening':phase==='starting'?'Warming up':''
+    void window.yuri?.dockStatus({voice,message,locked:!interactive||!!steps||!!windows||review,review:review||!!steps})
+  },[open,phase,reply,hint,steps,windows,review,interactive,taskStatus,live,drafting,waiting])
   const listen=useRef(()=>{})
   useEffect(()=>{listen.current=()=>void handle()})
   useEffect(()=>{
-    if(!open || !live || busy || review || steps || windows || input) return
+    if(!open || !live || drafting || busy || review || steps || windows || input) return
     const timer=setTimeout(()=>listen.current(),500)
     return ()=>clearTimeout(timer)
-  },[open,live,busy,review,steps,windows,input])
+  },[open,live,drafting,busy,review,steps,windows,input])
 
+  useEffect(()=>{
+    if(!activation||!open)return
+    setActivation(undefined)
+    if(activation==='voice' && !busy && !live && !windows && !review && !steps && !input)listen.current()
+    else document.querySelector<HTMLInputElement>('[aria-label="Request for Yuri"]')?.focus()
+  },[activation,open,busy,live,windows,review,steps,input])
   if(!enabled) return null
   function pauseVoice() {
     active.current++
     void window.yuri?.pause().catch(()=>stop())
     setPhase('idle')
+    setWakeMode(false)
     setLive(false)
   }
   const session=busy || live || !!view || !!apps.length
   const locked=busy || !!steps || !!windows
   return (
     <Dialog open={open} onOpenChange={value=>{if(!value)stop();setOpen(value)}}>
-      <Button variant="ghost" size="sm" className="gap-1.5 text-primary" title="Talk to Yuri (Ctrl+Shift+Y)"
+      <Button variant="ghost" size="sm" className="gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-4 text-primary" title="Talk to Yuri (Ctrl+Shift+Y)"
         aria-label="Talk to Yuri" onClick={()=>setOpen(true)}><AudioLines size={16}/>Yuri</Button>
-      <DialogContent data-yuri-panel="" className="max-w-[560px] grid-cols-[minmax(0,1fr)] gap-3">
+      <DialogContent data-yuri-panel="" className="max-h-[90vh] overflow-y-auto max-w-[560px] grid-cols-[minmax(0,1fr)] gap-3">
         <div className="flex items-center justify-between pr-8">
           <DialogTitle className="flex items-center gap-2"><AudioLines className="text-primary" size={21}/>Yuri</DialogTitle>
-          <Button variant="ghost" size="sm" className="ml-auto" disabled={!interactive||!!windows||!!steps||review}
+          <Button variant="ghost" size="sm" className="ml-auto" disabled={!interactive||!!windows||!!steps||review||!!input||(busy&&!live)}
             onClick={async()=>{const result=await window.yuri?.background();if(result&&'error' in result)setHint(result.error)}}>
             Run in background
           </Button>
@@ -304,9 +358,11 @@ export function Yuri() {
         </div>
         <div className="flex gap-2">
           <Button variant={live?'default':'outline'} className="flex-1 gap-2" size="sm" aria-pressed={live}
-            disabled={live ? busy && phase!=='listening' && phase!=='starting' : locked||review||!!input} onClick={()=>live?pauseVoice():void handle(undefined,'live')}>
+            disabled={live ? !interactive : locked||review||!!input} onClick={()=>live?pauseVoice():void handle(undefined,'live')}>
             <AudioLines size={15}/>{live?'Pause voice':'Continuous voice'}</Button>
-          {!apps.length && <Button variant="outline" className="flex-1 gap-2" size="sm" disabled={!view && (locked||review)}
+          {!live && !apps.length && !view && <Button variant="outline" size="sm" className="flex-1" disabled={locked||review||!!input}
+            onClick={()=>void handle(undefined,'wake')}>Hey Yuri</Button>}
+          {!apps.length && <Button variant="outline" className="flex-1 gap-2" size="sm" disabled={!view && (locked||review||live)}
             onClick={()=>view?stop():void handle(undefined,'choose')}><Monitor size={15}/>{view?'Stop sharing':'Share window'}</Button>}
         </div>
 
@@ -316,7 +372,12 @@ export function Yuri() {
           <div className="flex items-center gap-2"><Layers size={15} className="text-primary"/><strong>Hands-free tasks</strong>
             <span className="ml-auto text-muted-foreground">{apps.length} shared</span></div>
           <div className="grid grid-cols-2 gap-1.5">
-            {apps.map((name,i)=><div key={i} title={name} className="truncate rounded-md bg-muted px-2 py-1.5"><b className="text-primary">App {i+1}</b> · {name}</div>)}
+            {apps.map(({name,access},i)=><div key={i} className="rounded-md bg-muted px-2 py-1.5">
+              <div title={name} className="truncate"><b className="text-primary">App {i+1}</b> · {name}</div>
+              {access && <div className="text-muted-foreground">{access.controls
+                ? access.controls+' controls · '+access.fields+' editable fields at start'
+                : 'No Windows controls found. Try “Summarize app '+(i+1)+'”.'}</div>}
+            </div>)}
           </div>
           {!!taskLog.length && <ol className="max-h-28 overflow-y-auto text-muted-foreground">
             {taskLog.map((line,i)=><li key={i} className="truncate">✓ {line}</li>)}
@@ -380,10 +441,22 @@ export function Yuri() {
           {review && <Button type="button" size="sm" variant="ghost" onClick={()=>{setReview(false);setInput('');setHint('')}}>{live?'Resume':'Clear'}</Button>}
           <Button size="icon-sm" aria-label="Send request" disabled={busy || !input.trim()} type="submit"><ArrowUp/></Button>
         </form>}
+        {prefs && !apps.length && !view && !windows && <details className="rounded-xl border bg-muted/40 px-3 py-2 text-xs">
+          <summary className="cursor-pointer font-medium">Windows &amp; shortcuts</summary>
+          <div className="mt-3 grid gap-2">
+            <label className="flex items-center gap-2"><input type="checkbox" disabled={!prefs.installed||prefs.unavailable.includes('System tray')} checked={prefs.startup}
+              onChange={e=>void window.yuri?.desktop({startup:e.target.checked}).then(setPrefs)}/> Start in tray at sign-in {prefs.installed?'':'(installed app only)'}</label>
+            <label className="flex items-center gap-2"><input type="checkbox" disabled={prefs.unavailable.includes('System tray')} checked={prefs.tray}
+              onChange={e=>void window.yuri?.desktop({tray:e.target.checked}).then(setPrefs)}/> Keep X1 in the tray on close</label>
+            <span>Ctrl+Shift+Y · Prompt &nbsp; Ctrl+Alt+Space · Speak once</span>
+            {!!prefs.unavailable.length && <span role="alert">Unavailable · {prefs.unavailable.join(', ')}</span>}
+            {prefs.error && <span role="alert">{prefs.error}</span>}
+          </div>
+        </details>}
         <p className="text-xs leading-relaxed text-muted-foreground">
           {apps.length?'Try “Copy Message from app one to Message in app two” or “Summarize app one”. Start a more complex goal with “Task”. Yuri can fill empty fields automatically.':view?'Ask “What’s on my screen?” or try “Click Message then type hello then click Apply”. Use “Task” for a suggested plan. Check every step before you approve.':
-            'Try “Open Calculator” or “What time is it?” Share one window for local snapshots and approved clicks or typing.'}
-          {' '}Continuous voice listens between replies, even in the background. Pause voice to type or choose a window. Sessions end after 30 minutes. Ctrl+Alt+Y stops voice and sharing.
+            'Hey Yuri uses the microphone locally. Say “Hey Yuri”, wait for Listening, then ask a question. Choose Run in background to keep the controls nearby.'}
+          {' '}Continuous voice listens between replies. Sessions last up to 30 minutes. Ctrl+Alt+Y stops voice and sharing.
         </p>
       </DialogContent>
     </Dialog>

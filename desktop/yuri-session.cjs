@@ -9,13 +9,23 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
   const accelerator='Control+Alt+Y'
   let live=false, sharing=false, badge, registered=false, timer, generation=0
   const emit=(topic,value)=>{if(!win.isDestroyed()) win.webContents.send('yuri:'+topic,value)}
-  function stop(notify=true) {
-    if(expanded && notify && !win.isDestroyed() && !win.webContents.isDestroyed())restore()
-    expanded=false
+  function releaseBadge() {
+    clearTimeout(timer)
+    if(registered)globalShortcut.unregister(accelerator)
+    registered=false
+    const current=badge
+    badge=undefined
+    pending=undefined
+    if(current && !current.isDestroyed())current.destroy()
     if(!win.isDestroyed()&&!win.webContents.isDestroyed())win.webContents.setBackgroundThrottling(true)
+  }
+  function stop(notify=true, show=notify) {
+    if(expanded && show && !win.isDestroyed() && !win.webContents.isDestroyed())restore()
+    expanded=false
     generation++
     busy=false
     status='Ready'
+    indicator=''
     live=sharing=false
     taskSpace?.stop()
     taskSpace=undefined
@@ -24,15 +34,11 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
     stopVoice()
     available.clear()
     desktop.reset()
-    clearTimeout(timer)
-    if (registered) globalShortcut.unregister(accelerator)
-    registered=false
-    if(badge && !badge.isDestroyed()) badge.destroy()
-    badge=undefined
+    releaseBadge()
     if(notify) emit('ended')
   }
   function badgeState() {
-    if(!live && !sharing && !expanded) return stop(false)
+    if(!live && !sharing && !expanded) return releaseBadge()
     if(!registered) registered=globalShortcut.register(accelerator,()=>stop())
     if(!registered) {stop(false);throw Error('Ctrl+Alt+Y is unavailable. Close the other app using this shortcut.')}
     if (!badge) {
@@ -61,9 +67,16 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
     catch(e){return {error:e.name==='AbortError'?'Stopped.':e.message}}
   }
   let expanded=false, busy=false, status='Ready', quitting=false
+  let pending, serial=0, indicator=''
+  function collapse(){
+    expanded=false
+    emit('draft',false)
+    if(!sharing && !live)releaseBadge()
+    else refresh()
+  }
   function restore(){
     if(win.isDestroyed()||quitting)return
-    expanded=false
+    if(expanded)collapse()
     if(win.isMinimized())win.restore()
     win.show()
     win.focus()
@@ -71,18 +84,23 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
   }
   function refresh(){
     if(!badge||badge.isDestroyed())return
-    const title=taskSpace?(live?'Voice + apps':'Apps shared'):live && sharing?'Voice + window':live?'Voice on':sharing?'Window shared':'Yuri'
+    const title=live&&indicator?indicator:taskSpace?(live?'Voice + apps':'Apps shared'):live && sharing?'Voice + window':live?'Voice on':sharing?'Window shared':'Background'
     const area=screen.getDisplayMatching(badge.getBounds()).workArea
     const [x,y]=badge.getPosition()
-    const height=expanded?180:48
+    const height=expanded?215:48
     badge.setBounds({x:Math.max(area.x,Math.min(x,area.x+area.width-380)),y:Math.max(area.y,Math.min(y,area.y+area.height-height)),width:380,height})
-    badge.webContents.send('yuri:status',{title:'Yuri · '+title,status,expanded,busy,live})
+    badge.webContents.send('yuri:status',{title:'Yuri · '+title,status,expanded,busy:busy||pending!==undefined,live})
   }
   function dock(event,op,text){
     if(!badge||badge.isDestroyed()||event.sender!==badge.webContents||event.senderFrame!==badge.webContents.mainFrame)return
     if(op==='stop')return stop()
-    if(op==='show'){restore();if(!sharing&&!live)stop();return}
-    if(!expanded||busy||taskBusy)return
+    if(op==='show')return restore()
+    if(!expanded)return
+    if(op==='draft' && typeof text==='boolean')return emit('draft',text)
+    if(busy||taskBusy||pending!==undefined){
+      if(op==='prompt')badge.webContents.send('yuri:accepted',false)
+      return
+    }
     if(op==='voice'){
       live=!live
       emit('dock-voice',live)
@@ -90,14 +108,23 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
       refresh()
     }
     if(op==='prompt'&&typeof text==='string'&&text.trim()&&text.length<=1000){
-      busy=true
+      pending=++serial
       refresh()
-      emit('prompt',text)
+      emit('prompt',{text,id:pending})
     }
   }
+  register('accepted',({id,ok})=>{
+    if(pending===undefined || id!==pending)return
+    pending=undefined
+    // The renderer accepts before React reports the working phase. Keep Send
+    // locked across this gap, including when two prompts have identical replies.
+    if(ok)busy=true
+    if(badge&&!badge.isDestroyed())badge.webContents.send('yuri:accepted',!!ok)
+    refresh()
+  })
   ipcMain.on('yuri:dock',dock)
   win.once('closed',()=>ipcMain.removeListener('yuri:dock',dock))
-  win.on('restore',()=>{if(expanded){expanded=false;refresh();if(!sharing&&!live)stop(false)}})
+  win.on('restore',()=>{if(expanded)collapse()})
   app.once('before-quit',()=>{quitting=true})
   const marker=require('node:path').join(app.getPath('userData'),'welcome-finished')
   const fs=require('node:fs')
@@ -111,11 +138,12 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
     return {ok:true}
   }))
   register('interrupt',()=>{if(!taskBusy)stopVoice()})
-  register('dock-status',({message,locked,review})=>{
+  register('dock-status',({message,locked,review,voice})=>{
     if(typeof message!=='string')return
+    indicator=['Hey Yuri','Listening','Warming up','Paused'].includes(voice)?voice:''
     status=message.slice(0,800)
     busy=!!locked
-    if(expanded && review){restore();if(!live&&!sharing)stop(false)}
+    if(expanded && review)restore()
     refresh()
   })
   register('continuous',safe(async()=>{
@@ -196,10 +224,11 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
       })
       sharing=live=true
       badgeState()
-      try{await taskSpace.prepare()}
+      let access
+      try{access=await taskSpace.prepare()}
       catch(e){if(epoch===generation)stop(false);throw e}
       if(epoch!==generation)throw Error('Stopped.')
-      return {apps:apps.map(a=>a.title)}
+      return {apps:apps.map((a,i)=>({name:a.title,access:access[i]}))}
     }finally{starting=false}
   }))
   register('task',safe(async text=>{
@@ -242,6 +271,6 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
   win.webContents.on('render-process-gone',()=>stop(false))
   win.once('closed',()=>stop(false))
   app.once('before-quit',()=>stop(false))
-  return {stop,restore,background:()=>expanded,handsFree:()=>!!taskSpace,labels:()=>taskSpace?taskSpace.commands():desktop.labels(),live:()=>live,generation:()=>generation}
+  return {stop,restore,activate:mode=>{restore();emit('activate',mode)},background:()=>expanded,handsFree:()=>!!taskSpace,labels:()=>taskSpace?taskSpace.commands():desktop.labels(),live:()=>live,generation:()=>generation}
 }
 module.exports={connect}

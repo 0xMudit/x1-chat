@@ -7,6 +7,7 @@ const path = require('node:path')
 const fs = require('node:fs')
 const { initUpdater } = require('./updater.cjs')
 
+const trayLaunch = process.platform==='win32' && process.argv.includes('--tray')
 const isDev = !app.isPackaged
 const projectRoot = isDev ? path.join(__dirname, '..') : path.join(process.resourcesPath, 'app')
 const serverDir = isDev ? path.join(projectRoot, '.next', 'standalone') : projectRoot
@@ -92,7 +93,7 @@ async function startServer() {
 
 function createWindow(url) {
   mainWindow = new BrowserWindow({
-    show: !process.env.X1_DESKTOP_SMOKE,
+    show: !trayLaunch && !process.env.X1_DESKTOP_SMOKE,
     width: 1280,
     height: 860,
     minWidth: 820,
@@ -111,7 +112,10 @@ function createWindow(url) {
 
   initUpdater(mainWindow)
   mainWindow.setMaxListeners(32)
-  require('./yuri.cjs').attachYuri(mainWindow, url, engine)
+  const yuri = require('./yuri.cjs').attachYuri(mainWindow, url, engine)
+  if(yuri && !process.env.X1_DESKTOP_SMOKE) {
+    require('./resident.cjs').resident(mainWindow,url,yuri,path.join(projectRoot,'public/icons/icon-192.png'))
+  }
   mainWindow.loadURL(url)
   mainWindow.webContents.setWindowOpenHandler(({ url: target }) => {
     if (/^https?:\/\//i.test(target)) shell.openExternal(target)
@@ -147,12 +151,13 @@ if (!app.requestSingleInstanceLock()) {
     const win = mainWindow || splash
     if (!win || win.isDestroyed()) return
     if (win.isMinimized()) win.restore()
+    win.show()
     win.focus()
   })
   app.whenReady().then(async () => {
     try {
       app.setAppUserModelId('com.x1chat.desktop')
-      if (!process.env.X1_DESKTOP_SMOKE) {
+      if (!trayLaunch && !process.env.X1_DESKTOP_SMOKE) {
         splash = new BrowserWindow({
           width: 440, height: 254, resizable: false, autoHideMenuBar: true,
           title: 'X1 Chat', backgroundColor: '#191817', icon: path.join(projectRoot, 'public/icons/icon-192.png'),

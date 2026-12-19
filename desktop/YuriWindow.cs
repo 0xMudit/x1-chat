@@ -153,8 +153,9 @@ static class YuriWindow {
     }
     static void Guard(IntPtr h,Request q) {
         Check(h,q);
-        if(GetForegroundWindow()!=h || (GetAsyncKeyState(27)&0x8000)!=0)
-            throw new Exception("Focus changed or Escape was pressed. Stopped.");
+        if((GetAsyncKeyState(27)&0x8000)!=0) throw new Exception("Escape pressed. Stopped.");
+        if(GetForegroundWindow()!=h)
+            throw new Exception("Windows could not keep the selected window in front. Bring it forward and retry the unfinished step.");
     }
     static void Inject(Input[] inputs) {
         if(SendInput((uint)inputs.Length,inputs,Marshal.SizeOf(typeof(Input)))!=inputs.Length)
@@ -196,7 +197,9 @@ static class YuriWindow {
                 Thread.Sleep(220);
                 if(GetForegroundWindow()!=h) {
                     Check(h,q);
-                    AutomationElement.FromHandle(h).SetFocus();
+                    try { AutomationElement.FromHandle(h).SetFocus(); }
+                    catch(InvalidOperationException) { Guard(h,q); }
+                    catch(System.Runtime.InteropServices.COMException) { Guard(h,q); }
                     Thread.Sleep(180);
                 }
             }

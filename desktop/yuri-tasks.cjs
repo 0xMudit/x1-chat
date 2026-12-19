@@ -237,6 +237,7 @@ function workspace({apps,invoke=native,launch,confirm,progress,model}) {
             view=await inspect(step.app)
             control=resolveControl(view.controls,step)
           }
+          if(!view.controls.length)throw Error('App '+step.app+' exposes no Windows controls. Make the target visible or try “Summarize app '+step.app+'”.')
           if(!control)throw Error('No unique '+(step.target||'field')+' in app '+step.app+'.')
           if(step.op==='read'){
             memory=(await send('read',control)).text
@@ -267,12 +268,15 @@ function workspace({apps,invoke=native,launch,confirm,progress,model}) {
     }finally{running=false}
   }
   async function prepare(){
+    const access=apps.map(()=>null)
     for(const [index,app] of apps.entries()){
       if(!app.handle)continue
       const info=await invoke({...app,op:'inspect',task:true},controller.signal)
       controller.signal.throwIfAborted()
+      access[index]={controls:info.controls.length,fields:info.controls.filter(c=>c.editable).length}
       labels.set(index+1,info.controls.filter(c=>c.editable&&/^[a-z][a-z ]{0,25}$/i.test(c.name)).map(c=>c.name).slice(0,6))
     }
+    return access
   }
   return {run,stop,commands,prepare}
 }

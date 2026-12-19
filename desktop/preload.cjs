@@ -19,12 +19,17 @@ if (process.platform === 'win32') {
     background: () => ipcRenderer.invoke('yuri:background'),
     interrupt: () => ipcRenderer.invoke('yuri:interrupt'),
     dockStatus: state => ipcRenderer.invoke('yuri:dock-status',state),
-    onDock: (prompt,voice) => {
-      const submit=(_,text)=>prompt(text)
+    onDock: (prompt,voice,draft) => {
+      const submit=(_,{text,id})=>{
+        let ok=false
+        try { ok=prompt(text) } finally { void ipcRenderer.invoke('yuri:accepted',{id,ok}) }
+      }
+      const editing=(_,value)=>draft(value)
+      ipcRenderer.on('yuri:draft',editing)
       const toggle=(_,value)=>voice(value)
       ipcRenderer.on('yuri:prompt',submit)
       ipcRenderer.on('yuri:dock-voice',toggle)
-      return ()=>{ipcRenderer.removeListener('yuri:prompt',submit);ipcRenderer.removeListener('yuri:dock-voice',toggle)}
+      return ()=>{ipcRenderer.removeListener('yuri:draft',editing);ipcRenderer.removeListener('yuri:prompt',submit);ipcRenderer.removeListener('yuri:dock-voice',toggle)}
     },
     startTasks: tokens => ipcRenderer.invoke('yuri:start-tasks',tokens),
     task: text => ipcRenderer.invoke('yuri:task',text),
@@ -48,6 +53,13 @@ if (process.platform === 'win32') {
       const fn = (_,index) => callback(index)
       ipcRenderer.on('yuri:progress',fn)
       return () => ipcRenderer.removeListener('yuri:progress',fn)
+    },
+    wake: () => ipcRenderer.invoke('yuri:wake'),
+    desktop: value => ipcRenderer.invoke('x1:desktop',value),
+    onActivate: callback => {
+      const fn=(_,mode)=>callback(mode)
+      ipcRenderer.on('yuri:activate',fn)
+      return ()=>ipcRenderer.removeListener('yuri:activate',fn)
     },
     listen: () => ipcRenderer.invoke('yuri:listen'),
     run: text => ipcRenderer.invoke('yuri:run', text),

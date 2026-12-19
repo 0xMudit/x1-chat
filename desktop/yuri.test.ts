@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { plan, commands } from './yuri.cjs'
+import { plan, commands, wakeResult } from './yuri.cjs'
 
 describe('Yuri commands', () => {
+  it('requires the exact confident wake grammar and separates emergency stop',()=>{
+    const heard={text:'Hey Yuri',grammar:'commands',confidence:0.9}
+    expect(wakeResult(heard).awake).toBe(true)
+    expect(wakeResult({...heard,text:'stop listening'}).stop).toBe(true)
+    for(const override of [{confidence:0.2},{confidence:NaN},{text:'hey yuri delete'},{grammar:'dictation'}])
+      expect(wakeResult({...heard,...override}).awake).toBeFalsy()
+  })
   it('routes every fixed grammar phrase to a supported command', () => {
     for (const command of commands) expect(['unsupported','question','invalid']).not.toContain(plan(command).kind)
   })

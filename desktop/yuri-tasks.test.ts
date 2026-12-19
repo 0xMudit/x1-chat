@@ -42,7 +42,7 @@ describe('hands-free tasks',()=>{
   })
   it('runs a verified transfer with fresh scans and no clipboard or model',async()=>{
     const {manager,invoke,model,confirm}=setup()
-    await manager.prepare()
+    expect(await manager.prepare()).toEqual([{controls:2,fields:1},{controls:2,fields:1}])
     expect(manager.commands()).toContain('copy Message from app one to Message in app two')
     invoke.mockClear()
     const result=await manager.run('copy Message from app one to Message in app two')

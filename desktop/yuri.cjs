@@ -43,7 +43,7 @@ function speech(request, onReady=()=>{}) {
     ['-NoProfile','-NonInteractive','-Command',script],
     {windowsHide:true,stdio:['pipe','pipe','ignore']})
   const done = new Promise((resolve,reject)=>{
-    const timeout = setTimeout(()=>child.kill(),request.mode === 'listen' ? 24000 : request.mode==='guard' ? 155000 : 90000)
+    const timeout = request.mode==='wake' ? undefined : setTimeout(()=>child.kill(),request.mode === 'listen' ? 24000 : request.mode==='guard' ? 155000 : 90000)
     let data = '', ready = false
     child.stdout.setEncoding('utf8')
     child.stdout.on('data',chunk=>{
@@ -74,6 +74,13 @@ function openProgram(file, args=[]) {
   })
 }
 
+function wakeResult(result) {
+  if(result.error)return {error:result.error}
+  if(result.grammar!=='commands'||!Number.isFinite(result.confidence)||result.confidence<0.76)return {}
+  const phrase=result.text?.trim().toLowerCase()
+  return {awake:phrase==='hey yuri',stop:phrase==='stop listening'||phrase==='stop yuri'}
+}
+
 function attachYuri(win, url, engine) {
   if (process.platform !== 'win32') return
   const { app, shell, ipcMain, dialog } = require('electron')
@@ -96,7 +103,7 @@ function attachYuri(win, url, engine) {
       await openProgram(applications.get(name.toLowerCase())[0])
     }
   })
-  register('stop',()=>session.stop(false))
+  register('stop',()=>session.stop(false,true))
   async function voice(request) {
     stop()
     const task = speech(request,()=>{
@@ -106,6 +113,13 @@ function attachYuri(win, url, engine) {
     try { return await task.done }
     finally { if (running===task) running=undefined }
   }
+  register('wake',async()=>{
+    if(!session.live()||session.handsFree())return {error:'Start Hey Yuri first.'}
+    try {
+      const result=await voice({mode:'wake',commands:['hey yuri','stop listening','stop yuri']})
+      return wakeResult(result)
+    }catch{return {error:'Check your microphone and Windows speech permissions, or type your request.'}}
+  })
   register('listen',async ()=>{
     if (!win.isFocused() && !session.live()) return {error:'Focus X1 Chat to listen.'}
     try {
@@ -169,5 +183,6 @@ function attachYuri(win, url, engine) {
       return {reply:'I can’t perform that action yet. Say “help” to hear my commands.'}
     } catch { return {reply:'I couldn’t complete that action. Check whether the app or folder is available.'} }
   })
+  return session
 }
-module.exports={attachYuri,plan,commands,speech}
+module.exports={attachYuri,plan,commands,speech,wakeResult}

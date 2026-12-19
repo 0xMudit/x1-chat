@@ -2,7 +2,7 @@
 import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
 import {
-  ArrowDown, ArrowUpRight, Check, Clock, Code2, Copy, GraduationCap,
+  AudioLines, ArrowDown, ArrowUpRight, Check, Clock, Code2, Copy, GraduationCap,
   Lightbulb, PenLine, RotateCcw, Zap,
 } from 'lucide-react'
 import { useStore } from '@/store'
@@ -36,9 +36,14 @@ function fillPrompt(prompt: string) {
 function WelcomeScreen() {
   return (
     <section className="welcome animate-fade-in" aria-labelledby="welcome-title">
-      <div className="valley" aria-hidden="true" />
-      <h1 id="welcome-title">What’s on your mind?</h1>
-      <p>Ask a question, attach an image or try a suggestion.</p>
+      <div className="valley workspace-view">
+        <span className="workspace-label">X1 Chat &nbsp; / &nbsp; On this device</span>
+        <h1 id="welcome-title">What’s on <em>your mind?</em></h1>
+        <button type="button" className="yuri-quick" onClick={()=>document.querySelector<HTMLButtonElement>('[aria-label="Talk to Yuri"]')?.click()}>
+          <AudioLines size={17}/> Talk to Yuri <kbd>Ctrl ⇧ Y</kbd>
+        </button>
+      </div>
+      <div className="starter-caption">Conversation starters</div>
       <div className="starter-grid">
         {PROMPTS.map(({ icon: Icon, title, sub, prompt }) => (
           <button key={title} className="starter" onClick={() => fillPrompt(prompt)}>

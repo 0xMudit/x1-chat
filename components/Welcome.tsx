@@ -8,7 +8,8 @@ import metadata from '../package.json'
 const {version}=metadata
 
 const releases=[
-  [version,'Hands-free tasks','Choose up to six windows, then ask Yuri to move text between them. Use Run in background for a floating prompt and voice controls.'],
+  [version,'Hey Yuri & Windows tray','Say “Hey Yuri”, wait for Listening, then ask a question. Open Yuri → Windows & shortcuts for optional sign-in and tray settings. Ctrl+Alt+Space starts one voice request.'],
+  ['2.0.2-beta.7','Hands-free tasks','Choose up to six windows, then ask Yuri to move text between them. Use Run in background for a floating prompt and voice controls.'],
   ['2.0.2-beta.6','Voice and window sharing','Talk continuously, describe a shared window and review a sequence of clicks or typing.'],
   ['2.0.2-beta.5','Smaller updates','Windows checks for signed updates and reuses the model already on your PC.'],
 ]
@@ -37,7 +38,7 @@ export function Welcome(){
       {intro?<div className="space-y-4 text-sm">
         <div className="flex gap-3"><MessagesSquare className="shrink-0 text-primary" size={19}/><div><strong>Ask a question</strong><p className="text-muted-foreground">Type in the box at the bottom. Enter sends your message. Shift+Enter adds a line.</p></div></div>
         <div className="flex gap-3"><ImagePlus className="shrink-0 text-primary" size={19}/><div><strong>Try a picture</strong><p className="text-muted-foreground">Attach an image and ask what’s in it. Check important answers for mistakes.</p></div></div>
-        <div className="flex gap-3"><AudioLines className="shrink-0 text-primary" size={19}/><div><strong>Talk to Yuri · Ctrl+Shift+Y</strong><p className="text-muted-foreground">Try “What time is it?” Choose Hands-free tasks to work across apps. Only share windows you trust.</p></div></div>
+        <div className="flex gap-3"><AudioLines className="shrink-0 text-primary" size={19}/><div><strong>Talk to Yuri · Ctrl+Shift+Y</strong><p className="text-muted-foreground">Choose Hey Yuri for a wake phrase or press Ctrl+Alt+Space to speak once. Share only windows you trust.</p></div></div>
         <div className="flex gap-3 rounded-lg bg-primary/10 p-3"><ShieldCheck className="shrink-0 text-primary" size={19}/><p className="text-xs leading-relaxed">Voice and window access are optional. Ctrl+Alt+Y stops an active session. Check suggested actions before approving.</p></div>
       </div>:<div className="space-y-4">
         {releases.map(([v,title,detail])=><div key={v} className="border-l-2 border-primary/40 pl-3">
