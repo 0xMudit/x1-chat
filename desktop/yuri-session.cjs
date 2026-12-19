@@ -1,14 +1,26 @@
 const { session, instructions } = require('./yuri-actions.cjs')
 
-function connect(win, register, stopVoice) {
-  const { app, dialog, BrowserWindow, globalShortcut, screen }=require('electron')
+const {workspace,infer}=require('./yuri-tasks.cjs')
+
+function connect(win, register, stopVoice, {engine,speech,launch}) {
+  let starting=false,taskSpace,guard,taskBusy=false
+  const { app, dialog, BrowserWindow, globalShortcut, screen, ipcMain }=require('electron')
   const desktop=session(), available=new Map()
   const accelerator='Control+Alt+Y'
   let live=false, sharing=false, badge, registered=false, timer, generation=0
   const emit=(topic,value)=>{if(!win.isDestroyed()) win.webContents.send('yuri:'+topic,value)}
   function stop(notify=true) {
+    if(expanded && notify && !win.isDestroyed() && !win.webContents.isDestroyed())restore()
+    expanded=false
+    if(!win.isDestroyed()&&!win.webContents.isDestroyed())win.webContents.setBackgroundThrottling(true)
     generation++
+    busy=false
+    status='Ready'
     live=sharing=false
+    taskSpace?.stop()
+    taskSpace=undefined
+    guard?.cancel()
+    guard=undefined
     stopVoice()
     available.clear()
     desktop.reset()
@@ -20,26 +32,26 @@ function connect(win, register, stopVoice) {
     if(notify) emit('ended')
   }
   function badgeState() {
-    if(!live && !sharing) return stop(false)
+    if(!live && !sharing && !expanded) return stop(false)
     if(!registered) registered=globalShortcut.register(accelerator,()=>stop())
     if(!registered) {stop(false);throw Error('Ctrl+Alt+Y is unavailable. Close the other app using this shortcut.')}
     if (!badge) {
       const area=screen.getDisplayMatching(win.getBounds()).workArea
       badge=new BrowserWindow({show:false,frame:false,alwaysOnTop:true,skipTaskbar:true,resizable:false,
-        width:330,height:46,x:area.x+area.width-346,y:area.y+16,backgroundColor:'#231e1a',
-        webPreferences:{sandbox:true,nodeIntegration:false,contextIsolation:true}})
+        width:380,height:48,x:area.x+area.width-396,y:area.y+16,backgroundColor:'#231e1a',
+        webPreferences:{preload:require('node:path').join(__dirname,'yuri-dock.cjs'),sandbox:true,nodeIntegration:false,contextIsolation:true}})
       const current=badge
-      badge.on('closed',()=>{if(current===badge && (sharing||live))stop()})
+      badge.on('closed',()=>{if(current===badge && (sharing||live||expanded))stop()})
       badge.webContents.on('render-process-gone',()=>{if(badge===current)stop()})
       badge.webContents.on('will-navigate',e=>e.preventDefault())
       badge.webContents.setWindowOpenHandler(()=>({action:'deny'}))
-      badge.webContents.on('did-finish-load',()=>{if(badge===current)current.showInactive()})
+      badge.webContents.on('did-finish-load',()=>{if(badge===current){refresh();current.showInactive()}})
+      badge.loadFile(require('node:path').join(__dirname,'yuri-dock.html')).catch(()=>{if(badge===current)stop()})
       timer=setTimeout(()=>stop(),30*60*1000)
       timer.unref()
     }
-    const status=live && sharing?'Voice + window':live?'Voice on':'Window shared'
-    const html='<body style="background:#231e1a;color:#fff3e8;font:13px Segoe UI;margin:0;display:flex;align-items:center;justify-content:space-between;padding:7px 10px;-webkit-app-region:drag"><b><span style="color:#ff8756">●</span> Yuri · '+status+'</b><button onclick="window.close()" style="-webkit-app-region:no-drag;color:white;background:#a33a1e;border:none;border-radius:9px;padding:8px;cursor:pointer">Stop · Ctrl+Alt+Y</button></body>'
-    badge.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent(html)).catch(()=>{if(badge===current)stop()})
+    win.webContents.setBackgroundThrottling(false)
+    refresh()
   }
   function requireFocus() {
     if(!win.isFocused()) throw Error('Focus X1 Chat to continue.')
@@ -48,6 +60,64 @@ function connect(win, register, stopVoice) {
     try {return await fn(arg)}
     catch(e){return {error:e.name==='AbortError'?'Stopped.':e.message}}
   }
+  let expanded=false, busy=false, status='Ready', quitting=false
+  function restore(){
+    if(win.isDestroyed()||quitting)return
+    expanded=false
+    if(win.isMinimized())win.restore()
+    win.show()
+    win.focus()
+    if(badge&&!badge.isDestroyed())refresh()
+  }
+  function refresh(){
+    if(!badge||badge.isDestroyed())return
+    const title=taskSpace?(live?'Voice + apps':'Apps shared'):live && sharing?'Voice + window':live?'Voice on':sharing?'Window shared':'Yuri'
+    const area=screen.getDisplayMatching(badge.getBounds()).workArea
+    const [x,y]=badge.getPosition()
+    const height=expanded?180:48
+    badge.setBounds({x:Math.max(area.x,Math.min(x,area.x+area.width-380)),y:Math.max(area.y,Math.min(y,area.y+area.height-height)),width:380,height})
+    badge.webContents.send('yuri:status',{title:'Yuri · '+title,status,expanded,busy,live})
+  }
+  function dock(event,op,text){
+    if(!badge||badge.isDestroyed()||event.sender!==badge.webContents||event.senderFrame!==badge.webContents.mainFrame)return
+    if(op==='stop')return stop()
+    if(op==='show'){restore();if(!sharing&&!live)stop();return}
+    if(!expanded||busy||taskBusy)return
+    if(op==='voice'){
+      live=!live
+      emit('dock-voice',live)
+      if(!live)stopVoice()
+      refresh()
+    }
+    if(op==='prompt'&&typeof text==='string'&&text.trim()&&text.length<=1000){
+      busy=true
+      refresh()
+      emit('prompt',text)
+    }
+  }
+  ipcMain.on('yuri:dock',dock)
+  win.once('closed',()=>ipcMain.removeListener('yuri:dock',dock))
+  win.on('restore',()=>{if(expanded){expanded=false;refresh();if(!sharing&&!live)stop(false)}})
+  app.once('before-quit',()=>{quitting=true})
+  const marker=require('node:path').join(app.getPath('userData'),'welcome-finished')
+  const fs=require('node:fs')
+  register('welcome',()=>!fs.existsSync(marker))
+  register('welcomed',()=>fs.promises.writeFile(marker,'1'))
+  register('background',safe(async()=>{
+    requireFocus()
+    expanded=true
+    badgeState()
+    win.minimize()
+    return {ok:true}
+  }))
+  register('interrupt',()=>{if(!taskBusy)stopVoice()})
+  register('dock-status',({message,locked,review})=>{
+    if(typeof message!=='string')return
+    status=message.slice(0,800)
+    busy=!!locked
+    if(expanded && review){restore();if(!live&&!sharing)stop(false)}
+    refresh()
+  })
   register('continuous',safe(async()=>{
     requireFocus()
     live=true
@@ -59,13 +129,14 @@ function connect(win, register, stopVoice) {
   })
   register('windows',safe(async()=>{
     requireFocus()
-    if(sharing) throw Error('Stop sharing before switching windows.')
+    if(sharing || starting) throw Error('Stop sharing before switching windows.')
     const windows=await desktop.list()
     available.clear()
     windows.forEach(w=>available.set(w.token,w.title))
     return {windows}
   }))
   register('scan',safe(async token=>{
+    if(taskSpace || starting)throw Error('Stop hands-free tasks first.')
     if(token) {
       requireFocus()
       if(sharing) throw Error('Stop sharing before switching windows.')
@@ -82,6 +153,75 @@ function connect(win, register, stopVoice) {
     const epoch=generation
     try {return await desktop.scan(token)}
     catch(e){if(generation===epoch)stop(false);throw e}
+  }))
+
+  register('start-tasks',safe(async tokens=>{
+    requireFocus()
+    if(sharing || live || starting)throw Error('Stop the current session first.')
+    if(!Array.isArray(tokens)||!tokens.length||tokens.length>6||new Set(tokens).size!==tokens.length)
+      throw Error('Choose up to six different apps.')
+    const apps=tokens.map(token=>{
+      if(token==='new:Notepad'||token==='new:Calculator'){
+        const inbox=token.slice(4)
+        return {inbox,title:inbox+' (open on request)'}
+      }
+      const app=desktop.resolve(token)
+      if(!app || available.get(token)!==app.title)throw Error('Choose a listed app.')
+      return {...app}
+    })
+    const names=apps.map((a,i)=>(i+1)+'. '+a.title).join('\n')
+    if(names.length>900)throw Error('Choose fewer windows.')
+    const epoch=generation
+    starting=true
+    try{
+      const answer=await dialog.showMessageBox(win,{
+        title:'Yuri · Hands-free tasks',type:'question',buttons:['Cancel','Allow these apps'],cancelId:0,defaultId:0,
+        message:'Allow voice and tasks for up to 30 minutes?',
+        detail:names+'\n\nYuri can listen in the background, inspect these windows locally, switch apps and copy text between them. It can fill empty fields without another prompt. Some apps may sync or share typed text. Keep private data out of view. Review prompts for other clicks and AI plans. Ctrl+Alt+Y stops everything.'
+      })
+      if(epoch!==generation||answer.response!==1)return {error:'Cancelled.'}
+      desktop.reset()
+      available.clear()
+      taskSpace=workspace({
+        apps,launch,model:(messages,signal)=>infer(engine,messages,signal),
+        progress:state=>emit('task-progress',state),
+        confirm:async(detail,signal)=>{
+          if(signal.aborted)return false
+          emit('task-progress',{message:'Check the Windows confirmation'})
+          if(expanded)restore()
+          const decision=await dialog.showMessageBox(win,{title:'Yuri · Confirm action',type:'question',
+            message:'Allow this action?',detail,buttons:['Cancel','Allow'],cancelId:0,defaultId:0})
+          return decision.response===1 && generation===epoch && !signal.aborted
+        }
+      })
+      sharing=live=true
+      badgeState()
+      try{await taskSpace.prepare()}
+      catch(e){if(epoch===generation)stop(false);throw e}
+      if(epoch!==generation)throw Error('Stopped.')
+      return {apps:apps.map(a=>a.title)}
+    }finally{starting=false}
+  }))
+  register('task',safe(async text=>{
+    if(!taskSpace || (!live&&!expanded&&!win.isFocused()))throw Error('Start hands-free tasks first.')
+    if(taskBusy)throw Error('Wait for this task to finish.')
+    taskBusy=true
+    const selected=taskSpace
+    let watcher
+    try{
+      if(live) {
+        watcher=speech({mode:'guard',commands:['stop Yuri','stop listening','cancel task','stop task','stop']})
+        guard=watcher
+        watcher.done.then(result=>{
+          if(guard===watcher && (result.text || result.error))stop()
+        },()=>{if(guard===watcher)stop()})
+      }
+      return await selected.run(text)
+    } finally {
+      if(guard===watcher)guard=undefined
+      watcher?.cancel()
+      taskBusy=false
+    }
   }))
   register('parse',safe(({text,controls})=>{
     if(typeof text!=='string'||text.length>1000||!Array.isArray(controls)||controls.length>100)throw Error('Invalid task.')
@@ -102,6 +242,6 @@ function connect(win, register, stopVoice) {
   win.webContents.on('render-process-gone',()=>stop(false))
   win.once('closed',()=>stop(false))
   app.once('before-quit',()=>stop(false))
-  return {stop,labels:desktop.labels,live:()=>live,generation:()=>generation}
+  return {stop,restore,background:()=>expanded,handsFree:()=>!!taskSpace,labels:()=>taskSpace?taskSpace.commands():desktop.labels(),live:()=>live,generation:()=>generation}
 }
 module.exports={connect}

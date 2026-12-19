@@ -12,6 +12,15 @@ declare global {
       run(text: string): Promise<{ reply?: string; question?: boolean; screen?:boolean; theme?: 'light' | 'dark' }>
       speak(text: string): Promise<boolean>
       stop(): Promise<void>
+      welcome():Promise<boolean>
+      welcomed():Promise<void>
+      background():Result<{ok:true}>
+      interrupt():Promise<void>
+      dockStatus(state:{message:string;locked:boolean;review:boolean}):Promise<void>
+      onDock(prompt:(text:string)=>void,voice:(enabled:boolean)=>void):()=>void
+      startTasks(tokens:string[]):Result<{apps:string[]}>
+      task(text:string):Promise<{reply:string;log:string[]}|{error:string;log?:string[]}>
+      onTask(handler:(status:{message:string;index?:number;total?:number;log?:string[]})=>void):()=>void
       pause(): Promise<void>
       continuous(): Result<{ok:true}>
       windows(): Result<{windows:Target[]}>

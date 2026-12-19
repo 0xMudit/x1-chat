@@ -13,51 +13,16 @@ By taking part, you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
    cd x1-chat
    ```
 
-2. Install dependencies:
+2. Use Node.js 22.12 or newer and run `npm ci`.
+3. Run `npm run typecheck`, `npm run lint` and `npm test`. Unit tests work without a model or microphone.
+4. For local Windows inference, follow the [desktop build instructions](README.md#build-from-source-on-windows-x64). The app uses its bundled llama.cpp engine and two GGUF files. Local chat uses SQLite. You can leave Neon unconfigured.
+5. Run `npm run build` and `npm run desktop` to try the app.
 
-   ```bash
-   npm install
-   ```
+## 2. Pick an issue
 
-3. Install Ollama, start it, and pull a model:
+Browse [open contributor issues](https://github.com/0xMudit/x1-chat/issues). Comment on an issue with your approach or open a draft pull request. Include steps to reproduce bugs using synthetic data.
 
-   ```bash
-   ollama pull llama3.2
-   ```
-
-4. Create `.env.local` in the project root and add your Neon connection string:
-
-   ```env
-   DATABASE_URL=postgresql://user:password@host/dbname?sslmode=require
-   ```
-
-5. Start the dev server:
-
-   ```bash
-   npm run dev
-   ```
-
-6. Open http://localhost:3000 and check that the header shows "Connected".
-
-Never commit `.env.local`. It is ignored by `.gitignore`.
-
-## 2. Pick a story
-
-Open feature stories are in [`docs/stories/`](docs/stories/). Each story has:
-
-- A user story ("As a ..., I want ..., so that ...")
-- Why it matters and the current state in the code
-- Acceptance criteria as checkboxes
-- Implementation notes and files to touch
-- Out of scope items
-
-To claim a story:
-
-1. Open a GitHub issue with the story title, or comment on the existing issue.
-2. Wait for a maintainer to say it is yours (or just open a draft PR for small stories).
-3. Work on one story per pull request when possible.
-
-If you find a bug that is not in the stories, open an issue with steps to reproduce, what you expected, and what happened.
+For Yuri work, run `node scripts/prepare-yuri.mjs` on Windows x64 and test on an unlocked desktop with `node scripts/test-yuri-window.cjs` and `node scripts/test-yuri-tasks.cjs`. These open temporary forms, move the pointer and interact with test controls. Keep private information out of screenshots and logs. Preserve the stop shortcut, window permissions, and confirmation checks.
 
 ## 3. Make your change
 
@@ -76,7 +41,7 @@ If you find a bug that is not in the stories, open an issue with steps to reprod
   - Use parameterized queries in `lib/neon-db.ts`. Never build SQL with string concatenation.
   - Use the design tokens in `app/globals.css` (CSS variables such as `--accent` and `--line`) and inline styles like the other components.
 - Do not add a new library unless the project needs it. Explain why in the pull request.
-- Update the story file: mark finished checkboxes and add a short note if a decision changed.
+- Update relevant documentation and tests when behavior changes.
 
 ## 4. Check your work
 
@@ -97,7 +62,7 @@ For UI changes, write in the pull request what you clicked and what you saw. Scr
 Your pull request should include:
 
 - What changed and why
-- The story file it closes (for example "Closes story 01: User accounts")
+- The issue number it addresses
 - How you tested it
 - Screenshots or a short recording for UI changes
 

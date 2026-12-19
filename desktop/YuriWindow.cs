@@ -16,6 +16,7 @@ using System.Windows.Automation;
 static class YuriWindow {
     delegate bool Callback(IntPtr h, IntPtr unused);
     [StructLayout(LayoutKind.Sequential)] struct Rect { public int L,T,R,B; }
+    [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr window,Callback fn, IntPtr arg);
     [DllImport("user32.dll")] static extern bool EnumWindows(Callback fn, IntPtr arg);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
     [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
@@ -39,14 +40,14 @@ static class YuriWindow {
         [FieldOffset(20)] public int mouseFlags;
     }
     public class Request {
-        public string op, title, key, text;
+        public string op, title, key, text, inbox;
         public long handle;
         public int pid;
-        public bool activate;
+        public bool activate, task;
     }
     public class Control {
         public string key, name, kind;
-        public bool editable;
+        public bool editable, readable;
         [ScriptIgnore] public AutomationElement node;
     }
     static string Title(IntPtr h) {
@@ -61,12 +62,43 @@ static class YuriWindow {
         if (title.Length>=511 || Regex.IsMatch(title,@"[\u0000-\u001f\u202a-\u202e\u2066-\u2069]") || String.IsNullOrWhiteSpace(title) || Regex.IsMatch(title,@"(?i)password|passcode|one.time code|authenticator|credential|windows security|private browsing|incognito|inprivate|^X1 Chat|^Program Manager$")) return false;
         try {
             using (var p=Process.GetProcessById(pid))
-                return !Regex.IsMatch(p.ProcessName,@"(?i)^(cmd|powershell.*|pwsh|conhost|windowsterminal|mintty|wt|wezterm.*|bash|wsl|regedit|taskmgr|mmc|consent|credentialui.*|1password|bitwarden|keepass.*|code|cursor|devenv|electron|x1 chat)$");
+                return !Regex.IsMatch(p.ProcessName,@"(?i)^(cmd|powershell.*|pwsh|conhost|windowsterminal|mintty|wt|wezterm.*|bash|wsl|regedit|taskmgr|mmc|consent|credentialui.*|1password|protonpass|proton pass|protonvpn.*|bitwarden|keepass.*|code|cursor|devenv|electron|x1 chat)$");
         } catch { return false; }
+    }
+    // Only auto-attach newly created windows from the inbox Windows apps.
+    static string Inbox(int pid) {
+        try {
+            using(var p=Process.GetProcessById(pid)) {
+                var path=Path.GetFullPath(p.MainModule.FileName);
+                if(String.Equals(path,Path.Combine(Environment.SystemDirectory,"notepad.exe"),StringComparison.OrdinalIgnoreCase)) return "Notepad";
+                var packages=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"WindowsApps")+"\\";
+                if(!path.StartsWith(packages,StringComparison.OrdinalIgnoreCase)) return "";
+                var suffix=path.Substring(packages.Length);
+                if(Regex.IsMatch(suffix,@"(?i)^Microsoft\.WindowsNotepad_[^\\]+__8wekyb3d8bbwe\\(Notepad\\)?Notepad\.exe$")) return "Notepad";
+                if(Regex.IsMatch(suffix,@"(?i)^Microsoft\.WindowsCalculator_[^\\]+__8wekyb3d8bbwe\\Calculator(App)?\.exe$")) return "Calculator";
+            }
+        } catch {}
+        return "";
+    }
+    static string InboxWindow(IntPtr h,int pid) {
+        string name=Inbox(pid);
+        if(name!="")return name;
+        try {
+            using(var p=Process.GetProcessById(pid)){
+                if(!String.Equals(p.MainModule.FileName,Path.Combine(Environment.SystemDirectory,"ApplicationFrameHost.exe"),StringComparison.OrdinalIgnoreCase)) return "";
+            }
+            EnumChildWindows(h,(child,arg)=>{
+                int owner;
+                GetWindowThreadProcessId(child,out owner);
+                if(owner!=pid && Inbox(owner)=="Calculator") name="Calculator";
+                return name=="";
+            },IntPtr.Zero);
+        } catch {}
+        return name;
     }
     static void Check(IntPtr h,Request q) {
         int pid;
-        if (!Allowed(h,out pid) || pid!=q.pid || Title(h)!=q.title) throw new Exception("The shared window changed. Choose it again.");
+        if (!Allowed(h,out pid) || pid!=q.pid || Title(h)!=q.title || (!String.IsNullOrEmpty(q.inbox) && InboxWindow(h,pid)!=q.inbox)) throw new Exception("The shared window changed. Choose it again.");
     }
     static string Photo(IntPtr h) {
         Rect r;
@@ -90,12 +122,13 @@ static class YuriWindow {
     static bool Sensitive(string name) {
         return Regex.IsMatch(name,@"(?i)pass(word|code)|\bpin\b|card number|secret|verification code|security code|one.time|address and search|address bar|command line|terminal");
     }
-    static List<Control> Controls(IntPtr h, out bool secret) {
+    static List<Control> Controls(IntPtr h, out bool secret, bool task) {
         var root=AutomationElement.FromHandle(h);
         var list=new List<Control>();
         secret=false;
         var types=new []{ControlType.Button,ControlType.CheckBox,ControlType.RadioButton,ControlType.Edit,
             ControlType.Document,ControlType.Hyperlink,ControlType.TabItem,ControlType.MenuItem,ControlType.ListItem,ControlType.ComboBox};
+        if(task) types=types.Concat(new[]{ControlType.Text}).ToArray();
         var filter=new OrCondition(types.Select(t=>(Condition)new PropertyCondition(AutomationElement.ControlTypeProperty,t)).ToArray());
         var nodes=root.FindAll(TreeScope.Descendants,new AndCondition(filter,new PropertyCondition(AutomationElement.IsOffscreenProperty,false)));
         Rect rect; GetWindowRect(h,out rect);
@@ -107,12 +140,14 @@ static class YuriWindow {
             var name=(info.Name??"").Trim();
             if (info.IsPassword || (kind=="Edit" && Sensitive(name) && !Regex.IsMatch(name,@"(?i)address"))) { secret=true; continue; }
             if (list.Count>=100 || !info.IsEnabled || Sensitive(name) || Regex.IsMatch(name,@"[\u0000-\u001f\u202a-\u202e\u2066-\u2069]")) continue;
-            var editable=kind=="Edit" || (kind=="Document" && Regex.IsMatch(Title(h),@"(?i)notepad"));
+            int processId; GetWindowThreadProcessId(h,out processId);
+            var editable=kind=="Edit" || (kind=="Document" && Inbox(processId)=="Notepad");
             if (kind=="Document" && !editable) continue;
             if (name.Length==0) name=kind;
+            if(task && name.Length>85 && kind!="Text") continue;
             if(name.Length>85) name=name.Substring(0,85);
             string key=String.Join(".",node.GetRuntimeId())+"|"+kind+"|"+name;
-            list.Add(new Control{node=node,key=key,name=name,kind=kind,editable=editable});
+            list.Add(new Control{node=node,key=key,name=name,kind=kind,editable=editable,readable=editable || kind=="Text"});
         }
         return list;
     }
@@ -125,12 +160,21 @@ static class YuriWindow {
         if(SendInput((uint)inputs.Length,inputs,Marshal.SizeOf(typeof(Input)))!=inputs.Length)
             throw new Exception("Windows blocked input.");
     }
+    static string ReadValue(Control c) {
+        if(!c.readable || c.node.Current.IsOffscreen || c.node.Current.IsPassword || Sensitive(c.node.Current.Name??"")) throw new Exception("This field is protected.");
+        object pattern;
+        if(c.kind=="Text") return c.node.Current.Name??"";
+        if(c.node.TryGetCurrentPattern(ValuePattern.Pattern,out pattern)) return ((ValuePattern)pattern).Current.Value??"";
+        if(c.node.TryGetCurrentPattern(TextPattern.Pattern,out pattern))
+            return ((TextPattern)pattern).DocumentRange.GetText(502).TrimEnd('\r','\n');
+        throw new Exception("This app cannot expose the field text.");
+    }
     static object Run(Request q) {
         if(q.op=="list") {
             var items=new List<object>();
             EnumWindows((window,arg)=>{
                 int pid;
-                if (Allowed(window,out pid)) items.Add(new {handle=window.ToInt64(),pid=pid,title=Title(window)});
+                if (Allowed(window,out pid)) items.Add(new {handle=window.ToInt64(),pid=pid,title=Title(window),inbox=InboxWindow(window,pid)});
                 return items.Count<60;
             },IntPtr.Zero);
             return new {windows=items};
@@ -138,18 +182,65 @@ static class YuriWindow {
         IntPtr h=new IntPtr(q.handle);
         Check(h,q);
         bool secret;
-        var controls=Controls(h,out secret);
+        var controls=Controls(h,out secret,q.task);
         if(secret) throw new Exception("A protected field is visible. Choose a different window.");
-        if(q.op=="scan") {
-            var image=Photo(h);
+        if(q.op=="scan" || q.op=="inspect") {
+            var image=q.op=="scan"?Photo(h):null;
             Check(h,q);
             return new {controls=controls,image=image};
         }
-        if(q.op!="click" && q.op!="move" && q.op!="type") throw new Exception("Unknown action.");
+        if(q.task && q.op=="focus") {
+            Check(h,q);
+            if(GetForegroundWindow()!=h) {
+                SetForegroundWindow(h);
+                Thread.Sleep(220);
+                if(GetForegroundWindow()!=h) {
+                    Check(h,q);
+                    AutomationElement.FromHandle(h).SetFocus();
+                    Thread.Sleep(180);
+                }
+            }
+            Guard(h,q);
+            return new {ok=true};
+        }
+        if(q.op!="click" && q.op!="move" && q.op!="type" && !(q.task && (q.op=="read" || q.op=="write" || q.op=="invoke"))) throw new Exception("Unknown action.");
         var match=controls.Where(c=>c.key==q.key).ToArray();
         if(match.Length!=1) throw new Exception("The selected control changed. Refresh the window.");
         var control=match[0];
         var node=control.node;
+        if(q.task && (q.op=="read" || q.op=="write" || q.op=="invoke")) {
+            Check(h,q);
+            if(node.Current.IsOffscreen || node.Current.IsPassword || !node.Current.IsEnabled || Sensitive(node.Current.Name??""))
+                throw new Exception("Control unavailable.");
+            if(q.op=="read") return new {text=ReadValue(control)};
+            if(GetForegroundWindow()!=h) { SetForegroundWindow(h); Thread.Sleep(160); }
+            Check(h,q);
+            if(!node.Current.IsEnabled || node.Current.IsOffscreen || node.Current.IsPassword || Sensitive(node.Current.Name??"")
+               || ((node.Current.Name??"").Trim().Length>0 && node.Current.Name.Trim()!=control.name))
+                throw new Exception("Control changed. Stopped.");
+            object pattern;
+            if(q.op=="invoke") {
+                if(node.TryGetCurrentPattern(InvokePattern.Pattern,out pattern)) ((InvokePattern)pattern).Invoke();
+                else if(node.TryGetCurrentPattern(SelectionItemPattern.Pattern,out pattern)) ((SelectionItemPattern)pattern).Select();
+                else if(node.TryGetCurrentPattern(TogglePattern.Pattern,out pattern)) ((TogglePattern)pattern).Toggle();
+                else if(control.editable) { Guard(h,q);node.SetFocus(); }
+                else throw new Exception("This app does not expose an accessible click. Try single-window mode.");
+                Thread.Sleep(200);
+                return new {ok=true};
+            }
+            if(!control.editable || String.IsNullOrWhiteSpace(q.text) || q.text.Length>500 || q.text.Any(Char.IsControl))
+                throw new Exception("Choose a plain text field.");
+            if(ReadValue(control).Length!=0) throw new Exception("The field contains text. I left it unchanged.");
+            if(node.TryGetCurrentPattern(ValuePattern.Pattern,out pattern) && !((ValuePattern)pattern).Current.IsReadOnly) {
+                Check(h,q);
+                ((ValuePattern)pattern).SetValue(q.text);
+                Thread.Sleep(160);
+                if(ReadValue(control)!=q.text) throw new Exception("The app did not confirm the text. Check the field before retrying.");
+                return new {ok=true};
+            }
+            if(Inbox(q.pid)!="Notepad") throw new Exception("This app does not support verified writing.");
+            q.op="type";
+        }
         if(q.activate && GetForegroundWindow()!=h) { SetForegroundWindow(h); Thread.Sleep(180); }
         Guard(h,q);
         if(node.Current.IsOffscreen || node.Current.IsPassword || !node.Current.IsEnabled) throw new Exception("Control unavailable.");
@@ -171,7 +262,9 @@ static class YuriWindow {
             Guard(h,q);
             if(!node.Current.HasKeyboardFocus) throw new Exception("The field lost focus.");
             if(new[]{16,17,18,91,92}.Any(k=>(GetAsyncKeyState(k)&0x8000)!=0)) throw new Exception("Release modifier keys and try again.");
+            if(q.task && ReadValue(control).Length!=0) throw new Exception("Field changed.");
             Inject(keys.ToArray());
+            if(q.task) { Thread.Sleep(200); if(ReadValue(control)!=q.text) throw new Exception("Check the result before retrying."); }
         } else {
             System.Windows.Point position;
             if(!node.TryGetClickablePoint(out position)) throw new Exception("This control is covered.");

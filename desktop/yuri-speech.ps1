@@ -29,12 +29,14 @@ try {
   $grammar = [System.Speech.Recognition.Grammar]::new($builder)
   $grammar.Name = 'commands'
   $engine.LoadGrammar($grammar)
-  $engine.LoadGrammar([System.Speech.Recognition.DictationGrammar]::new())
+  if ($req.mode -ne 'guard') { $engine.LoadGrammar([System.Speech.Recognition.DictationGrammar]::new()) }
   if ($req.wave) { $engine.SetInputToWaveFile($req.wave) }
   else { $engine.SetInputToDefaultAudioDevice() }
   $engine.EndSilenceTimeout = [TimeSpan]::FromMilliseconds(850)
   [Console]::WriteLine('READY')
-  $result = $engine.Recognize([TimeSpan]::FromSeconds(9))
+  do {
+    $result = $engine.Recognize([TimeSpan]::FromSeconds(9))
+  } while ($req.mode -eq 'guard' -and !$req.wave -and !$result)
   if (!$result) {
     [Console]::Write('{"silence":true}')
   } else {

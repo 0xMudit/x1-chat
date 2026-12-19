@@ -1,8 +1,9 @@
 'use client'
 import Image from 'next/image'
+import metadata from '../package.json'
 import { useRef, useState } from 'react'
 import {
-  MessageSquare, Moon, MoreHorizontal, Pencil, Pin, PinOff, Plus, Search,
+  History, MessageSquare, Moon, MoreHorizontal, Pencil, Pin, PinOff, Plus, Search,
   Settings, Sun, Trash2, Upload,
 } from 'lucide-react'
 import { useStore } from '@/store'
@@ -193,7 +194,10 @@ export function Sidebar({ collapsed, open, onClose, onSettings, onImport }: Prop
           <div className="min-w-0 leading-tight">
             <div className="flex items-center gap-2">
               <div className="truncate text-[17px] font-semibold tracking-tight">X1 Chat</div>
-              <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/15 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-primary">Beta</span>
+              <button type="button" onClick={()=>window.dispatchEvent(new Event('x1-changelog'))}
+                aria-label="View changelog" title="What’s new" className="whitespace-nowrap rounded-full border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary hover:bg-primary/20">
+                v{metadata.version}
+              </button>
             </div>
           </div>
         </div>
@@ -270,6 +274,10 @@ export function Sidebar({ collapsed, open, onClose, onSettings, onImport }: Prop
             >
               <Upload className="h-3.5 w-3.5" />
               Import chat
+            </Button>
+            <Button variant="ghost" size="sm" onClick={()=>window.dispatchEvent(new Event('x1-changelog'))}
+              className="w-full justify-start gap-2.5 px-2.5 font-normal text-muted-foreground hover:text-foreground">
+              <History className="h-3.5 w-3.5"/>What’s new
             </Button>
             <Button
               variant="ghost"

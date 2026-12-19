@@ -14,6 +14,25 @@ contextBridge.exposeInMainWorld('x1Updater', {
 })
 if (process.platform === 'win32') {
   contextBridge.exposeInMainWorld('yuri', {
+    welcome: () => ipcRenderer.invoke('yuri:welcome'),
+    welcomed: () => ipcRenderer.invoke('yuri:welcomed'),
+    background: () => ipcRenderer.invoke('yuri:background'),
+    interrupt: () => ipcRenderer.invoke('yuri:interrupt'),
+    dockStatus: state => ipcRenderer.invoke('yuri:dock-status',state),
+    onDock: (prompt,voice) => {
+      const submit=(_,text)=>prompt(text)
+      const toggle=(_,value)=>voice(value)
+      ipcRenderer.on('yuri:prompt',submit)
+      ipcRenderer.on('yuri:dock-voice',toggle)
+      return ()=>{ipcRenderer.removeListener('yuri:prompt',submit);ipcRenderer.removeListener('yuri:dock-voice',toggle)}
+    },
+    startTasks: tokens => ipcRenderer.invoke('yuri:start-tasks',tokens),
+    task: text => ipcRenderer.invoke('yuri:task',text),
+    onTask: callback => {
+      const fn = (_,state) => callback(state)
+      ipcRenderer.on('yuri:task-progress',fn)
+      return () => ipcRenderer.removeListener('yuri:task-progress',fn)
+    },
     pause: () => ipcRenderer.invoke('yuri:pause'),
     continuous: () => ipcRenderer.invoke('yuri:continuous'),
     windows: () => ipcRenderer.invoke('yuri:windows'),

@@ -133,6 +133,6 @@ function session(invoke=native) {
     const numbers='one two three four five six seven eight nine ten'.split(' ').slice(0,snapshot?.controls.length || 0)
     return [...new Set([...names,...numbers.map(n=>'number '+n)])].flatMap(name=>['click '+name,'move to '+name])
   }
-  return {list,scan,execute,reset,labels}
+  return {list,scan,execute,reset,labels,resolve:token=>windows.get(token)}
 }
 module.exports={session,validate,instructions,native}

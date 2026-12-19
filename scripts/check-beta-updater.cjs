@@ -17,7 +17,7 @@ const file = require.resolve('../desktop/updater.cjs')
 const load = createRequire(file)
 const tag = 'v' + version
 const app = Object.assign(new EventEmitter(),{
-  isPackaged:true, getVersion:() => '2.0.2-beta.5', getPath:() => directory,
+  isPackaged:true, getVersion:() => '2.0.2-beta.6', getPath:() => directory,
   quit:() => app.emit('will-quit'),
 })
 const handlers = {}, launches = [], urls = []

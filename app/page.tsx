@@ -1,4 +1,5 @@
 'use client'
+import { Welcome } from '@/components/Welcome'
 import { useEffect, useState, useRef } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { useStore } from '@/store'
@@ -186,6 +187,7 @@ export default function Home() {
         <ModelInfoDialog open={showModelInfo} onClose={() => setShowModelInfo(false)} modelName={selectedModel} />
         <ShortcutsDialog open={showShortcuts} onClose={() => setShowShortcuts(false)} />
 
+        <Welcome />
         <UpdateBanner />
 
         {/* Hidden import input */}

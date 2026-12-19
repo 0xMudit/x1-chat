@@ -1,0 +1,53 @@
+'use client'
+
+import {useEffect,useState} from 'react'
+import {AudioLines,ImagePlus,MessagesSquare,ShieldCheck} from 'lucide-react'
+import {Dialog,DialogContent,DialogTitle,DialogDescription} from '@/components/ui/dialog'
+import {Button} from '@/components/ui/button'
+import metadata from '../package.json'
+const {version}=metadata
+
+const releases=[
+  [version,'Hands-free tasks','Choose up to six windows, then ask Yuri to move text between them. Use Run in background for a floating prompt and voice controls.'],
+  ['2.0.2-beta.6','Voice and window sharing','Talk continuously, describe a shared window and review a sequence of clicks or typing.'],
+  ['2.0.2-beta.5','Smaller updates','Windows checks for signed updates and reuses the model already on your PC.'],
+]
+
+export function Welcome(){
+  const [page,setPage]=useState<'start'|'changes'|null>(null)
+  useEffect(()=>{
+    let mounted=true
+    window.yuri?.welcome().then(show=>{if(show&&mounted)setPage('start')}).catch(()=>{})
+    const changes=()=>setPage('changes')
+    window.addEventListener('x1-changelog',changes)
+    return ()=>{mounted=false;window.removeEventListener('x1-changelog',changes)}
+  },[])
+  function dismiss(){
+    setPage(null)
+    void window.yuri?.welcomed().catch(()=>{})
+  }
+  const intro=page==='start'
+  return <Dialog open={!!page} onOpenChange={open=>{if(!open)dismiss()}}>
+    <DialogContent className="max-w-[490px] gap-5">
+      <div className="rounded-xl bg-cover bg-center px-5 pb-4 pt-12 text-white" style={{backgroundImage:'linear-gradient(0deg,rgba(30,16,12,.95),rgba(30,16,12,.08)),url(/valley.webp)'}}>
+        <p className="mb-1 text-xs font-medium tracking-wide text-orange-100">X1 Chat · v{version}</p>
+        <DialogTitle className="text-2xl">{intro?'Welcome to X1 Chat':'What’s new'}</DialogTitle>
+      </div>
+      <DialogDescription>{intro?'Your model is ready on this PC. Start with a question, a picture, or a voice request.':'Recent changes to the Windows beta'}</DialogDescription>
+      {intro?<div className="space-y-4 text-sm">
+        <div className="flex gap-3"><MessagesSquare className="shrink-0 text-primary" size={19}/><div><strong>Ask a question</strong><p className="text-muted-foreground">Type in the box at the bottom. Enter sends your message. Shift+Enter adds a line.</p></div></div>
+        <div className="flex gap-3"><ImagePlus className="shrink-0 text-primary" size={19}/><div><strong>Try a picture</strong><p className="text-muted-foreground">Attach an image and ask what’s in it. Check important answers for mistakes.</p></div></div>
+        <div className="flex gap-3"><AudioLines className="shrink-0 text-primary" size={19}/><div><strong>Talk to Yuri · Ctrl+Shift+Y</strong><p className="text-muted-foreground">Try “What time is it?” Choose Hands-free tasks to work across apps. Only share windows you trust.</p></div></div>
+        <div className="flex gap-3 rounded-lg bg-primary/10 p-3"><ShieldCheck className="shrink-0 text-primary" size={19}/><p className="text-xs leading-relaxed">Voice and window access are optional. Ctrl+Alt+Y stops an active session. Check suggested actions before approving.</p></div>
+      </div>:<div className="space-y-4">
+        {releases.map(([v,title,detail])=><div key={v} className="border-l-2 border-primary/40 pl-3">
+          <p className="text-xs text-primary">v{v}</p><strong className="text-sm">{title}</strong>
+          <p className="text-sm text-muted-foreground">{detail}</p></div>)}
+      </div>}
+      <div className="flex justify-between gap-2">
+        <Button variant="ghost" onClick={()=>setPage(intro?'changes':'start')}>{intro?'View changelog':'Quick start'}</Button>
+        <Button onClick={dismiss}>{intro?'Start chatting':'Done'}</Button>
+      </div>
+    </DialogContent>
+  </Dialog>
+}

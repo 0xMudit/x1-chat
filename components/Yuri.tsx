@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowUp, AudioLines, Mic, Monitor, RefreshCw, Square, Volume2, VolumeX } from 'lucide-react'
+import { ArrowUp, AudioLines, Layers, Mic, Monitor, RefreshCw, Square, Volume2, VolumeX } from 'lucide-react'
 import Image from 'next/image'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
@@ -26,6 +26,11 @@ export function Yuri() {
   const [live,setLive]=useState(false)
   const [review,setReview]=useState(false)
   const [windows,setWindows]=useState<Target[]|null>(null)
+  const [apps,setApps]=useState<string[]>([])
+  const [multi,setMulti]=useState(false)
+  const [chosen,setChosen]=useState<string[]>([])
+  const [taskLog,setTaskLog]=useState<string[]>([])
+  const [taskStatus,setTaskStatus]=useState('')
   const [view,setView]=useState<View>()
   const [steps,setSteps]=useState<Step[]>()
   const [progress,setProgress]=useState(0)
@@ -40,6 +45,10 @@ export function Yuri() {
     controller.current?.abort()
     void window.yuri?.stop().catch(()=>{})
     history.current=[]
+    setApps([])
+    setChosen([])
+    setTaskLog([])
+    setTaskStatus('')
     setPhase('idle')
     setLive(false)
     setWindows(null)
@@ -57,8 +66,12 @@ export function Yuri() {
     setEnabled(true)
     const off=window.yuri.onReady(()=>setPhase(v=>v==='starting'?'listening':v))
     const end=window.yuri.onEnd(()=>stop('Yuri stopped.'))
+    const task=window.yuri.onTask(state=>{
+      setTaskStatus((state.total?state.index+' / '+state.total+' · ':'')+state.message)
+      if(state.log)setTaskLog(state.log)
+    })
     const progress=window.yuri.onProgress(i=>{setPhase('running');setProgress(i+1)})
-    return ()=>{off();end();progress();stop()}
+    return ()=>{off();end();progress();task();stop()}
   },[stop])
   useEffect(()=>{
     function shortcut(e:KeyboardEvent) {
@@ -78,10 +91,10 @@ export function Yuri() {
     return ()=>window.removeEventListener('blur',blur)
   },[phase,live,stop])
 
-  type Mode='request'|'live'|'choose'|'scan'|'execute'
+  type Mode='request'|'live'|'choose'|'scan'|'execute'|'multi'|'start'|'dock'
   async function handle(typed?:string,mode:Mode='request') {
     const api=window.yuri
-    if(!api || busy) return
+    if(!api || (busy && mode!=='dock')) return
     const turn=++active.current
     const current=()=>turn===active.current
     const abort=new AbortController()
@@ -107,6 +120,7 @@ export function Yuri() {
       }
     }
     try {
+      if(mode==='dock'){await api.interrupt();if(!current())return}
       if(mode==='live') {
         const result=await api.continuous()
         if(!current()) return
@@ -114,7 +128,23 @@ export function Yuri() {
         setLive(true)
         return
       }
-      if(mode==='choose') {
+
+      if(mode==='start'){
+        setPhase('approval')
+        const result=await api.startTasks(chosen)
+        if(!current())return
+        if('error' in result)throw Error(result.error)
+        setApps(result.apps)
+        setWindows(null)
+        setChosen([])
+        setInput('')
+        setLive(true)
+        setReply('Listening for a task. Say “stop Yuri” to end the session.')
+        return
+      }
+      if(mode==='choose'||mode==='multi') {
+        setMulti(mode==='multi')
+        setChosen([])
         const result=await api.windows()
         if(!current()) return
         if('error' in result) throw Error(result.error)
@@ -145,7 +175,7 @@ export function Yuri() {
         uncertain=!!heard.review
       }
       const command=text.trim().replace(/^(?:hey )?yuri[ ,]+/i,'').replace(/^(?:please |can you |could you )/i,'')
-      if(/^(?:stop(?: listening| yuri| sharing)?|cancel)[.!?]*$/i.test(command)) {stop('Stopped.');return}
+      if(/^(?:stop(?: listening| yuri| sharing| task)?|cancel(?: task)?)[.!?]*$/i.test(command)) {stop('Stopped.');return}
       setRequest(text)
       setReply('')
       if(uncertain) {
@@ -157,6 +187,21 @@ export function Yuri() {
       setReview(false)
       setInput('')
       setPhase('working')
+
+      if(apps.length && /^(?:task\b|automate\b|help me\b|switch to (?!light mode|dark mode)|focus |use |go to |in |on |using |open (?:calculator|notepad|app |window )|launch (?:calculator|notepad)|copy |paste|describe |summarize |what(?:'s| is) (?:on|in) (?:app|window)|read |click |press |hit |select |move |wait |enter |fill |write |type |put |draft |transfer |take .+ from |i (?:want|would like) )/i.test(command)){
+        setTaskLog([])
+        setTaskStatus('Checking shared apps…')
+        const result=await api.task(text)
+        if(!current())return
+        setTaskStatus('')
+        setTaskLog(result.log||[])
+        if('error' in result){
+          await respond(result.error)
+          return
+        }
+        await respond(result.reply)
+        return
+      }
       const task=/^(?:task\b|automate\b|help me\b|fill\b)/i.test(command)
       if(task || /^(?:click|press|select|hit|type|enter|put|write|move (?:the (?:mouse|pointer) )?to|point (?:at|to))\b/i.test(command)) {
         if(!view) throw Error('Share a window first, then repeat the task.')
@@ -199,6 +244,18 @@ export function Yuri() {
       if(current()) setPhase('idle')
     }
   }
+  const dock=useRef<(text:string)=>void>(()=>{})
+  const interactive=phase==='idle'||phase==='listening'||phase==='starting'
+  useEffect(()=>{dock.current=text=>{if(interactive&&!steps&&!windows&&!review)void handle(text,'dock')}})
+  useEffect(()=>window.yuri?.onDock(text=>dock.current(text),enabled=>{
+    if(!enabled){active.current++;setPhase('idle')}
+    setLive(enabled)
+  }),[])
+  useEffect(()=>{
+    if(!open)return
+    const message=taskStatus||hint||(interactive ? reply : '')||phases[phase]
+    void window.yuri?.dockStatus({message,locked:!interactive||!!steps||!!windows||review,review:review||!!steps})
+  },[open,phase,reply,hint,steps,windows,review,interactive,taskStatus])
   const listen=useRef(()=>{})
   useEffect(()=>{listen.current=()=>void handle()})
   useEffect(()=>{
@@ -214,7 +271,7 @@ export function Yuri() {
     setPhase('idle')
     setLive(false)
   }
-  const session=busy || live || !!view
+  const session=busy || live || !!view || !!apps.length
   const locked=busy || !!steps || !!windows
   return (
     <Dialog open={open} onOpenChange={value=>{if(!value)stop();setOpen(value)}}>
@@ -223,6 +280,10 @@ export function Yuri() {
       <DialogContent data-yuri-panel="" className="max-w-[560px] grid-cols-[minmax(0,1fr)] gap-3">
         <div className="flex items-center justify-between pr-8">
           <DialogTitle className="flex items-center gap-2"><AudioLines className="text-primary" size={21}/>Yuri</DialogTitle>
+          <Button variant="ghost" size="sm" className="ml-auto" disabled={!interactive||!!windows||!!steps||review}
+            onClick={async()=>{const result=await window.yuri?.background();if(result&&'error' in result)setHint(result.error)}}>
+            Run in background
+          </Button>
           <Button variant="ghost" size="icon-sm" aria-label={sound?'Mute replies':'Speak replies'}
             onClick={()=>{soundEnabled.current=!sound;setSound(!sound);if(phase==='talking')stop()}}>
             {sound?<Volume2/>:<VolumeX/>}
@@ -245,10 +306,41 @@ export function Yuri() {
           <Button variant={live?'default':'outline'} className="flex-1 gap-2" size="sm" aria-pressed={live}
             disabled={live ? busy && phase!=='listening' && phase!=='starting' : locked||review||!!input} onClick={()=>live?pauseVoice():void handle(undefined,'live')}>
             <AudioLines size={15}/>{live?'Pause voice':'Continuous voice'}</Button>
-          <Button variant="outline" className="flex-1 gap-2" size="sm" disabled={!view && (locked||review)}
-            onClick={()=>view?stop():void handle(undefined,'choose')}><Monitor size={15}/>{view?'Stop sharing':'Share window'}</Button>
+          {!apps.length && <Button variant="outline" className="flex-1 gap-2" size="sm" disabled={!view && (locked||review)}
+            onClick={()=>view?stop():void handle(undefined,'choose')}><Monitor size={15}/>{view?'Stop sharing':'Share window'}</Button>}
         </div>
-        {windows && <div className="rounded-xl border p-3 text-sm">
+
+        {!view && !windows && !apps.length && <Button size="sm" variant="secondary" disabled={locked||live||review}
+          onClick={()=>void handle(undefined,'multi')}><Layers size={15}/>Hands-free tasks across apps</Button>}
+        {!!apps.length && <div className="space-y-2 rounded-xl border bg-card/60 p-3 text-xs">
+          <div className="flex items-center gap-2"><Layers size={15} className="text-primary"/><strong>Hands-free tasks</strong>
+            <span className="ml-auto text-muted-foreground">{apps.length} shared</span></div>
+          <div className="grid grid-cols-2 gap-1.5">
+            {apps.map((name,i)=><div key={i} title={name} className="truncate rounded-md bg-muted px-2 py-1.5"><b className="text-primary">App {i+1}</b> · {name}</div>)}
+          </div>
+          {!!taskLog.length && <ol className="max-h-28 overflow-y-auto text-muted-foreground">
+            {taskLog.map((line,i)=><li key={i} className="truncate">✓ {line}</li>)}
+          </ol>}
+          {taskStatus && <p className="text-primary" role="status">{taskStatus}</p>}
+        </div>}
+        {windows && multi && <div className="space-y-2 rounded-xl border p-3 text-sm">
+          <div className="flex items-center justify-between"><strong>Choose up to six apps</strong>
+            <Button variant="ghost" size="sm" onClick={()=>setWindows(null)} disabled={busy}>Cancel</Button></div>
+          <p className="text-xs text-muted-foreground">Choose in speaking order. App one is the first window you select. Keep sensitive information out of view.</p>
+          <div className="max-h-48 space-y-1 overflow-y-auto">
+            {[...windows,...['Notepad','Calculator'].map(name=>({token:'new:'+name,title:'Open '+name+' on request'}))].map(w=>{
+              const position=chosen.indexOf(w.token)
+              return <button type="button" key={w.token} disabled={busy||(position<0&&chosen.length>=6)}
+                onClick={()=>setChosen(position<0?[...chosen,w.token]:chosen.filter(t=>t!==w.token))}
+                aria-pressed={position>=0} title={w.title} className="flex w-full items-center gap-2 rounded-lg p-1.5 text-left hover:bg-accent aria-pressed:bg-primary/10">
+                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md border text-xs text-primary">{position>=0?position+1:'+'}</span>
+                <span className="truncate">{w.title}</span>
+              </button>
+            })}
+          </div>
+          <Button size="sm" className="w-full" disabled={!chosen.length||busy} onClick={()=>void handle(undefined,'start')}>Start hands-free session</Button>
+        </div>}
+        {windows && !multi && <div className="rounded-xl border p-3 text-sm">
           <div className="flex items-center justify-between"><strong>Choose an open window</strong>
             <Button variant="ghost" size="sm" onClick={()=>setWindows(null)} disabled={busy}>Cancel</Button></div>
           <div className="max-h-44 space-y-1 overflow-y-auto">
@@ -289,7 +381,7 @@ export function Yuri() {
           <Button size="icon-sm" aria-label="Send request" disabled={busy || !input.trim()} type="submit"><ArrowUp/></Button>
         </form>}
         <p className="text-xs leading-relaxed text-muted-foreground">
-          {view?'Ask “What’s on my screen?” or try “Click Message then type hello then click Apply”. Use “Task” for a suggested plan. Check every step before you approve.':
+          {apps.length?'Try “Copy Message from app one to Message in app two” or “Summarize app one”. Start a more complex goal with “Task”. Yuri can fill empty fields automatically.':view?'Ask “What’s on my screen?” or try “Click Message then type hello then click Apply”. Use “Task” for a suggested plan. Check every step before you approve.':
             'Try “Open Calculator” or “What time is it?” Share one window for local snapshots and approved clicks or typing.'}
           {' '}Continuous voice listens between replies, even in the background. Pause voice to type or choose a window. Sessions end after 30 minutes. Ctrl+Alt+Y stops voice and sharing.
         </p>

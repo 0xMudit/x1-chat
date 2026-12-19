@@ -43,7 +43,7 @@ function speech(request, onReady=()=>{}) {
     ['-NoProfile','-NonInteractive','-Command',script],
     {windowsHide:true,stdio:['pipe','pipe','ignore']})
   const done = new Promise((resolve,reject)=>{
-    const timeout = setTimeout(()=>child.kill(),request.mode === 'listen' ? 24000 : 90000)
+    const timeout = setTimeout(()=>child.kill(),request.mode === 'listen' ? 24000 : request.mode==='guard' ? 155000 : 90000)
     let data = '', ready = false
     child.stdout.setEncoding('utf8')
     child.stdout.on('data',chunk=>{
@@ -74,7 +74,7 @@ function openProgram(file, args=[]) {
   })
 }
 
-function attachYuri(win, url) {
+function attachYuri(win, url, engine) {
   if (process.platform !== 'win32') return
   const { app, shell, ipcMain, dialog } = require('electron')
   let running
@@ -90,7 +90,12 @@ function attachYuri(win, url) {
   }
   win.once('closed',stop)
   app.once('before-quit',stop)
-  const session=require('./yuri-session.cjs').connect(win,register,stop)
+  const session=require('./yuri-session.cjs').connect(win,register,stop,{
+    engine,speech,launch:async name=>{
+      if(!['Calculator','Notepad'].includes(name))throw Error('Choose a supported app.')
+      await openProgram(applications.get(name.toLowerCase())[0])
+    }
+  })
   register('stop',()=>session.stop(false))
   async function voice(request) {
     stop()
@@ -108,7 +113,7 @@ function attachYuri(win, url) {
       if (result.error || result.silence) return result
       const confidence=Number(result.confidence)
       return {text:result.text, review:!Number.isFinite(confidence) || confidence < (result.grammar === 'commands' ? 0.55 : 0.78) ||
-        (result.grammar !== 'commands' && plan(result.text).kind !== 'question')}
+        (result.grammar !== 'commands' && !session.handsFree() && plan(result.text).kind !== 'question')}
     } catch { return {error:'Check your microphone and Windows speech permissions, or type your request.'} }
   })
   register('speak',async text=>{
@@ -116,7 +121,7 @@ function attachYuri(win, url) {
     try { await voice({mode:'speak',text:text.slice(0,650)}); return true } catch { return false }
   })
   register('run',async text=>{
-    if (!win.isFocused() && !session.live()) return {reply:'Return to X1 Chat and try again.'}
+    if (!win.isFocused() && !session.live() && !session.background()) return {reply:'Return to X1 Chat and try again.'}
     const epoch=session.generation()
     const action=plan(text)
     const {kind,name,value}=action
@@ -139,6 +144,7 @@ function attachYuri(win, url) {
       if (kind==='date') return {reply:new Date().toLocaleDateString('en',{dateStyle:'full'})}
       if (kind==='dark'||kind==='light') return {theme:kind,reply:'Switching to '+kind+' mode.'}
       if (kind==='search'||kind==='note') {
+        if(session.background())session.restore()
         const search = kind==='search'
         const answer = await dialog.showMessageBox(win,{
           title:'Yuri',type:'question',buttons:['Cancel',search?'Search':'Save note'],cancelId:0,defaultId:0,
@@ -159,7 +165,7 @@ function attachYuri(win, url) {
       if (kind==='stop') return {reply:'Stopped.'}
       if (kind==='screen') return {screen:true}
       if (kind==='question') return {question:true}
-      if (kind==='help') return {reply:'Share a window to ask about it, click a named control or type into a field. Link steps with then. I can also open apps and folders, take notes, search, or answer questions.'}
+      if (kind==='help') return {reply:'Choose Hands-free tasks to work across apps. Try copy Message from app one to Message in app two. I can also open apps and folders, take notes, search, or answer questions.'}
       return {reply:'I can’t perform that action yet. Say “help” to hear my commands.'}
     } catch { return {reply:'I couldn’t complete that action. Check whether the app or folder is available.'} }
   })

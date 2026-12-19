@@ -110,8 +110,8 @@ function createWindow(url) {
   })
 
   initUpdater(mainWindow)
-  mainWindow.setMaxListeners(25)
-  require('./yuri.cjs').attachYuri(mainWindow, url)
+  mainWindow.setMaxListeners(32)
+  require('./yuri.cjs').attachYuri(mainWindow, url, engine)
   mainWindow.loadURL(url)
   mainWindow.webContents.setWindowOpenHandler(({ url: target }) => {
     if (/^https?:\/\//i.test(target)) shell.openExternal(target)
