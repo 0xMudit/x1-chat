@@ -20,6 +20,10 @@ export function SettingsDialog({ open, onClose }: { open: boolean; onClose: () =
 
   useEffect(() => { if (open) setForm(settings) }, [open, settings])
 
+  const valid = Number.isInteger(form.ctx) && form.ctx >= 512 && form.ctx <= 8192 &&
+    Number.isInteger(form.predict) && form.predict >= -1 && form.predict <= 8192 &&
+    form.temp >= 0 && form.temp <= 2 && form.system.length <= 100000
+
   function bind(key: keyof Settings, numeric = false) {
     return {
       value: String(form[key]),
@@ -102,7 +106,8 @@ export function SettingsDialog({ open, onClose }: { open: boolean; onClose: () =
           <Button type="button" variant="ghost" onClick={() => setForm({ ...DEFAULTS })}>
             Reset defaults
           </Button>
-          <Button type="button" onClick={() => { setSettings(form); onClose() }}>
+          {!valid && <span role="alert" className="text-xs text-destructive">Check the context, token and temperature limits.</span>}
+          <Button type="button" disabled={!valid} onClick={() => { setSettings(form); onClose() }}>
             Save settings
           </Button>
         </DialogFooter>

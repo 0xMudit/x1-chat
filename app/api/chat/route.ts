@@ -241,10 +241,11 @@ export async function POST(req: NextRequest) {
         if (useCache && sawDone && !errored && fullContent) {
           setCachedResponse(key, { content: fullContent, perf })
         }
-        controller.close()
+        if (!abortCtrl.signal.aborted || controller.desiredSize !== null) controller.close()
       }
     },
     cancel() {
+      abortCtrl.abort()
       reader?.cancel().catch(() => {})
     },
   })

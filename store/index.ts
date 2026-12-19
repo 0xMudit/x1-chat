@@ -62,9 +62,18 @@ async function apiCall(url: string, options?: RequestInit): Promise<any> {
 
 export { DEFAULTS }
 
+let writing = Promise.resolve()
+function persistPreferences({ theme, settings }: Store) {
+  writing = writing.then(() => apiCall('/api/preferences', {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ theme, settings }), keepalive: true,
+  })).catch(err => console.error('Failed to save preferences', err))
+}
+
 // Messages get a temporary local id until the server returns the real one.
 // Patches that arrive while the create request is in flight are kept and
 // sent once the real id is known.
+let messageWrites: Promise<void> = Promise.resolve()
 const pendingLocalIds = new Set<string>()
 const pendingMessagePatches = new Map<string, Partial<Message>>()
 
@@ -263,8 +272,8 @@ export const useStore = create<Store>((set, get) => ({
       c.id === chatId ? { ...c, messages: [...c.messages, message] } : c
     )
     set({ chats })
-    // Fire and forget - API call
-    apiCall(`/api/chats/${chatId}/messages`, {
+    // Keep user and assistant rows in conversation order even with large images.
+    messageWrites = messageWrites.then(() => apiCall(`/api/chats/${chatId}/messages`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -274,7 +283,7 @@ export const useStore = create<Store>((set, get) => ({
         stopped: msg.stopped,
         perf: msg.perf,
       }),
-    }).then((data) => {
+    })).then((data) => {
       pendingLocalIds.delete(localId)
       saveStates.delete(localId)
       const queued = pendingMessagePatches.get(localId)
@@ -337,6 +346,7 @@ export const useStore = create<Store>((set, get) => ({
 
   setSettings: (s) => {
     set({ settings: s })
+    persistPreferences(get())
     // Fire and forget - save to localStorage as backup
     try { localStorage.setItem('qqchat.settings', JSON.stringify(s)) } catch { /* ignore */ }
   },
@@ -349,6 +359,8 @@ export const useStore = create<Store>((set, get) => ({
   toggleTheme: () => {
     const theme = get().theme === 'dark' ? 'light' : 'dark'
     set({ theme })
+    persistPreferences(get())
+    try { localStorage.setItem('qqchat.theme', theme) } catch { /* unavailable */ }
     if (typeof document !== 'undefined')
       document.documentElement.dataset.theme = theme
   },
@@ -389,11 +401,10 @@ export const useStore = create<Store>((set, get) => ({
         }
       }
 
-      // Load settings from localStorage as fallback
-      const settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('qqchat.settings') || '{}') }
-      const selectedModel = localStorage.getItem('qqchat.model') || ''
-      const theme = (localStorage.getItem('qqchat.theme') || 'dark') as 'dark' | 'light'
-
+      const prefs = await apiCall('/api/preferences').catch(() => ({}))
+      const settings = { ...DEFAULTS, ...(prefs.settings ?? JSON.parse(localStorage.getItem('qqchat.settings') || '{}')) }
+      const selectedModel = get().selectedModel || localStorage.getItem('qqchat.model') || ''
+      const theme = prefs.theme ?? localStorage.getItem('qqchat.theme') ?? 'dark'
       set({ chats: formattedChats, settings, selectedModel, theme })
       if (typeof document !== 'undefined')
         document.documentElement.dataset.theme = theme

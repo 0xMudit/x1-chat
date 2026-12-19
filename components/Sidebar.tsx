@@ -69,12 +69,12 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
     setRenameId(null)
   }
 
-  function ChatRow({ c }: { c: Chat }) {
+  function renderChatRow(c: Chat) {
     const isActive = c.id === activeId
 
     if (renameId === c.id) {
       return (
-        <div className="px-1 py-0.5">
+        <div key={c.id} className="px-1 py-0.5">
           <Input
             ref={renameInputRef}
             value={renameValue}
@@ -91,7 +91,7 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
     }
 
     return (
-      <div
+      <div key={c.id}
         className={cn(
           'group relative flex items-center gap-1 rounded-[10px] px-1 transition-colors',
           isActive
@@ -117,13 +117,14 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
           {c.pinned && <Pin className="h-3 w-3 shrink-0 text-primary/80" />}
         </button>
 
-        <DropdownMenu>
+        {/* The delete dialog owns the modal focus lock. */}
+        <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
               size="icon-sm"
               className="h-7 w-7 shrink-0 rounded-lg text-muted-foreground opacity-100 transition-opacity focus-visible:opacity-100 data-[state=open]:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
-              aria-label="Chat options"
+              aria-label="Chat options" disabled={generating}
             >
               <MoreHorizontal className="h-4 w-4" />
             </Button>
@@ -151,12 +152,12 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
     )
   }
 
-  function ChatList({ list }: { list: Chat[] }) {
+  function renderChatList(list: Chat[]) {
     const filtered = filter(list)
     if (!filtered.length) return null
     return (
       <div className="space-y-0.5">
-        {filtered.map(c => <ChatRow key={c.id} c={c} />)}
+        {filtered.map(renderChatRow)}
       </div>
     )
   }
@@ -224,7 +225,7 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
                   <div className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                     Pinned
                   </div>
-                  <ChatList list={pinned} />
+                  {renderChatList(pinned)}
                 </>
               )}
               {unpinned.length > 0 && (
@@ -232,7 +233,7 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
                   <div className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                     Recent
                   </div>
-                  <ChatList list={unpinned} />
+                  {renderChatList(unpinned)}
                 </>
               )}
               {q && filter(chats).length === 0 && (
@@ -251,7 +252,7 @@ export function Sidebar({ open, onClose, onSettings, onImport }: Props) {
             <Button
               variant="ghost"
               size="sm"
-              onClick={onImport}
+              onClick={onImport} disabled={generating}
               className="w-full justify-start gap-2.5 px-2.5 font-normal text-muted-foreground hover:text-foreground"
             >
               <Upload className="h-3.5 w-3.5" />

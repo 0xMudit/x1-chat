@@ -3,6 +3,7 @@
 // The API shapes match the old Neon layer so routes and client stay the same.
 
 import Database from 'better-sqlite3'
+import type { Chat, Message } from '@/types'
 import path from 'path'
 import fs from 'fs'
 
@@ -31,6 +32,7 @@ function getDb(): Database.Database {
   conn.pragma('foreign_keys = ON')
   conn.pragma('synchronous = NORMAL')
   conn.exec(`
+    CREATE TABLE IF NOT EXISTS preferences (id INTEGER PRIMARY KEY, value TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS chats (
       id TEXT PRIMARY KEY,
       title TEXT NOT NULL,
@@ -269,4 +271,35 @@ export async function updateMessage(
 
 export async function deleteMessages(chatId: string): Promise<void> {
   getDb().prepare('DELETE FROM messages WHERE chat_id = ?').run(chatId)
+}
+
+
+// Imports use fresh IDs and commit as one unit, including all message rows.
+export function importChat(title: string, pinned: boolean, messages: Message[]): Chat {
+  const conn = getDb()
+  const id = crypto.randomUUID()
+  const createdAt = Date.now()
+  return conn.transaction(() => {
+    conn.prepare('INSERT INTO chats (id, title, pinned, created_at) VALUES (?, ?, ?, ?)')
+      .run(id, title, Number(pinned), createdAt)
+    const insert = conn.prepare(
+      'INSERT INTO messages (id, chat_id, role, content, images, stopped, perf, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+    )
+    const saved = messages.map(({ role, content, images, stopped, perf }) => {
+      const messageId = crypto.randomUUID()
+      insert.run(messageId, id, role, content, images ? JSON.stringify(images) : null,
+        stopped ? 1 : 0, perf ? JSON.stringify(perf) : null, createdAt)
+      return { id: messageId, role, content, images, stopped, perf }
+    })
+    return { id, title, pinned, createdAt, messages: saved }
+  })()
+}
+
+export function readPreferences() {
+  const row = getDb().prepare('SELECT value FROM preferences WHERE id=1').get() as {value: string} | undefined
+  return row ? JSON.parse(row.value) : {}
+}
+
+export function savePreferences(value: object) {
+  getDb().prepare('INSERT OR REPLACE INTO preferences (id,value) VALUES (1,?)').run(JSON.stringify(value))
 }

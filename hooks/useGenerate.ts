@@ -8,7 +8,7 @@ import type { Message } from '@/types'
 export function useGenerate() {
   const ctrlRef = useRef<AbortController | null>(null)
 
-  async function generate(chatId: string, opts: { cache?: boolean } = {}) {
+  async function generate(chatId: string, opts: { cache?: boolean; replace?: boolean } = {}) {
     const store = useStore.getState()
     if (ctrlRef.current || !store.online) return
 
@@ -27,7 +27,7 @@ export function useGenerate() {
 
     // Build local model message history: stable system prompt first, newest messages
     // that fit in the context window, oldest messages dropped.
-    const windowed = buildContextWindow(chat.messages, {
+    const windowed = buildContextWindow(opts.replace ? chat.messages.slice(0, -1) : chat.messages, {
       ctx: settings.ctx,
       reserve: replyReserve(settings.ctx, settings.predict),
       system: settings.system,
@@ -47,7 +47,8 @@ export function useGenerate() {
     }
 
     // Add empty assistant placeholder
-    store.pushMessage(chatId, { role: 'assistant', content: '' })
+    if (opts.replace) store.updateLastAssistant(chatId, { content: '', stopped: false, perf: undefined })
+    else store.pushMessage(chatId, { role: 'assistant', content: '' })
 
     let content = ''
     let done = false
@@ -140,12 +141,7 @@ export function useGenerate() {
         } catch { /* ignore malformed trailing line */ }
       }
 
-      // Don't throw if done is false - just log warning (some streams may not send done:true)
-      if (!done) {
-        console.warn('Stream ended without done:true flag')
-        // Still update content so user sees the response
-        useStore.getState().updateLastAssistant(chatId, { content })
-      }
+      if (!done) throw new Error('The local model stopped before completing its reply. Try again.')
     } catch (e) {
       const err = e as Error
       const st = useStore.getState()
@@ -169,7 +165,7 @@ export function useGenerate() {
 
   async function send(text: string, images: string[]) {
     const store = useStore.getState()
-    if (!store.online || ctrlRef.current) return
+    if (!store.online || store.generating || ctrlRef.current) return
     const { chats, activeId, settings } = store
 
     let chatId = activeId
@@ -182,8 +178,10 @@ export function useGenerate() {
         createdAt: Date.now(),
       }
       // Wait for the server chat id before any message is pushed or sent
+      store.setGenerating(true)
       const createdId = await store.addChat(newChat)
       if (!createdId) {
+        store.setGenerating(false)
         store.setActiveId(newChat.id)
         store.appendLocalMessage(newChat.id, {
           role: 'assistant',
@@ -214,8 +212,7 @@ export function useGenerate() {
     if (!chat || ctrlRef.current || !store.online) return
     const last = chat.messages[chat.messages.length - 1]
     if (!last || last.role !== 'assistant') return
-    store.popLastMessage(chat.id)
-    await generate(chat.id, { cache: false })
+    await generate(chat.id, { cache: false, replace: true })
   }
 
   return { send, stop, regenerate }

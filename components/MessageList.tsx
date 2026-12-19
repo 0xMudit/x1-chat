@@ -89,6 +89,7 @@ function TypingDots() {
 }
 
 function AssistantMessage({ msg, isLast, onRegenerate }: { msg: Message; isLast: boolean; onRegenerate: () => void }) {
+  const showPerf = useStore(s => s.settings.showPerf)
   const generating = useStore(s => s.generating)
   const isPending = isLast && generating && !msg.content
   const isStreaming = isLast && generating && !!msg.content
@@ -133,7 +134,7 @@ function AssistantMessage({ msg, isLast, onRegenerate }: { msg: Message; isLast:
           </p>
         )}
 
-        {msg.perf && (
+        {showPerf && msg.perf && (
           <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px] font-medium tabular-nums text-muted-foreground">
             {msg.perf.tps ? (
               <span className="inline-flex items-center gap-1 rounded-md border border-border/50 bg-secondary/40 px-1.5 py-0.5">

@@ -2,7 +2,8 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { closeDb } from '@/lib/db'
+import { GET as preferences, PUT as savePreferences } from '@/app/api/preferences/route'
+import { closeDb, listMessages } from '@/lib/db'
 import { GET as listChatsRoute, POST as createChatRoute } from '@/app/api/chats/route'
 import { POST as addMessageRoute } from '@/app/api/chats/[id]/messages/route'
 
@@ -111,4 +112,36 @@ describe('/api/chats/[id]/messages', () => {
     )
     expect(res.status).toBe(201)
   })
+})
+
+it('imports a chat with fresh IDs and preserves the full message sequence on disk', async () => {
+  const messages = [
+    { id: 'old-1', role: 'user', content: 'Question', images: ['data:image/png;base64,QQ=='] },
+    { id: 'old-2', role: 'assistant', content: 'Answer', stopped: true },
+  ]
+  const result = await createChatRoute(jsonRequest('http://localhost/api/chats', { title: 'Imported', pinned: true, messages }))
+  expect(result.status).toBe(201)
+  const chat = await result.json()
+  expect(chat.messages[0].id).not.toBe('old-1')
+  closeDb()
+  const saved = await listMessages(chat.id)
+  expect(saved.map(m => m.content)).toEqual(['Question', 'Answer'])
+  expect(saved[0].images).toEqual(messages[0].images)
+  expect(saved[1].stopped).toBe(true)
+})
+
+it('rejects an invalid import before creating any chat', async () => {
+  const res = await createChatRoute(jsonRequest('http://localhost/api/chats', {
+    title: 'Invalid import', messages: [{ role: 'user', content: 'Hi' }, { role: 'bad', content: 42 }],
+  }))
+  expect(res.status).toBe(400)
+  expect(await (await listChatsRoute()).json()).toEqual([])
+})
+
+it('retains theme and preferences across database reopen and rejects invalid settings', async () => {
+  const data = { theme: 'light', settings: { ctx: 4096, system: 'Be concise', predict: 40, temp: 0.5, showPerf: true, autoTitle: false } }
+  expect((await savePreferences(jsonRequest('http://localhost/api/preferences', data))).status).toBe(200)
+  closeDb()
+  expect((await savePreferences(jsonRequest('http://localhost/api/preferences', { ...data, theme: 'bad' }))).status).toBe(400)
+  expect(await preferences().json()).toEqual(data)
 })

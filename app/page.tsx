@@ -56,7 +56,7 @@ export default function Home() {
         const next = e.key === 'ArrowUp'
           ? Math.max(0, idx - 1)
           : Math.min(chats.length - 1, idx + 1)
-        if (chats[next]) setActiveId(chats[next].id)
+        if (!generating && chats[next]) setActiveId(chats[next].id)
       }
     }
     window.addEventListener('keydown', onKey)
@@ -90,16 +90,18 @@ export default function Home() {
 
   function importJson(file: File) {
     const reader = new FileReader()
-    reader.onload = () => {
+    reader.onload = async () => {
       try {
         const data = JSON.parse(reader.result as string)
         const chat = data.chat || data
         if (!chat.id || !Array.isArray(chat.messages)) throw new Error('Invalid X1 Chat JSON')
-        const st = useStore.getState()
-        if (!st.chats.find(c => c.id === chat.id)) {
-          st.addChat({ ...chat, pinned: chat.pinned || false })
-        }
-        st.setActiveId(chat.id)
+        const res = await fetch('/api/chats', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title: chat.title, pinned: chat.pinned, messages: chat.messages }),
+        })
+        const saved = await res.json()
+        if (!res.ok) throw new Error(saved.error || 'Cannot import chat')
+        useStore.setState(st => ({ chats: [saved, ...st.chats], activeId: saved.id }))
         setErrorMsg('Chat imported: ' + (chat.title || chat.id))
         setTimeout(() => setErrorMsg(''), 3000)
       } catch (err) {
