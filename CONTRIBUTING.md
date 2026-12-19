@@ -24,6 +24,12 @@ Browse [open contributor issues](https://github.com/0xMudit/x1-chat/issues). Com
 
 For Yuri work, run `node scripts/prepare-yuri.mjs` on Windows x64 and test on an unlocked desktop with `node scripts/test-yuri-window.cjs` and `node scripts/test-yuri-tasks.cjs`. These open temporary forms, move the pointer and interact with test controls. Keep private information out of screenshots and logs. Preserve the stop shortcut, window permissions, and confirmation checks.
 
+### Voice regression checks
+
+On Windows, set `X1_TEST_SPEECH=1` for the test process and run `npm test -- --maxWorkers=2` with an installed English speech recognizer and voice. These optional tests generate local WAV files and remove them afterwards. They do not record the microphone.
+
+Exercise [the user guide](docs/yuri.md) in a disposable profile before changing tray behavior, speech or sharing. Check that a lock, stop or quit releases the microphone, that the status indicator follows wake mode and that the tray remains reachable after a shortcut collision.
+
 ## 3. Make your change
 
 - Create a branch from `main`:

@@ -1,10 +1,22 @@
-# X1 Chat
+# X1 Chat · Beta 8
 
-<p align="center">
-  <img src="docs/banner.png" alt="X1 Chat — private, local AI chat" width="100%">
-</p>
+**Offline chat and a voice assistant for Windows.** Write a draft, ask about an image or say “Hey Yuri” to begin a voice request. No Ollama install, account or API key is required.
+
+[Windows download](https://x1-chat-0x-mudit.vercel.app/download) · [Meet Yuri](docs/yuri.md) · [Releases](https://github.com/0xMudit/x1-chat/releases) · [Contributor tasks](https://github.com/0xMudit/x1-chat/issues?q=is%3Aopen+label%3A%22help+wanted%22)
 
 X1 Chat runs Qwen3.5 on your Windows PC. The installer includes the model, vision projector and llama.cpp. Chats are stored locally in SQLite.
+
+## What’s new in Beta 8
+
+| Shortcut | Action |
+| --- | --- |
+| Ctrl+Shift+Y | Open a Yuri prompt from another app |
+| Ctrl+Alt+Space | Speak once |
+| Ctrl+Alt+Y | Stop an active voice or window session |
+
+Choose **Hey Yuri** to turn on wake listening. Say the phrase, wait for **Listening**, then ask a question. Tray and sign-in settings are under **Yuri → Windows & shortcuts**. The microphone stays off at sign-in.
+
+Start with [the Windows guide](docs/yuri.md) for examples, permission boundaries and troubleshooting. Installers need Windows 10 or 11 x64 and 3 GB of free space during setup. Speech requires an installed English Windows recognizer. Screen control depends on each app’s accessible controls.
 
 ## Features
 
@@ -18,7 +30,7 @@ X1 Chat runs Qwen3.5 on your Windows PC. The installer includes the model, visio
 - Context window trimming to fit `num_ctx`
 - System prompt prefix cache (`lib/prompt-cache.ts`)
 - Export chat as Markdown or JSON, import from JSON
-- Keyboard shortcuts, Apple-style dark/light theme, responsive sidebar
+- Keyboard shortcuts, dark and light themes, responsive sidebar
 - shadcn/ui component library (`components/ui`) with Tailwind CSS
 - Speed stats (tokens per second) while generating
 
@@ -83,7 +95,7 @@ The preparation script verifies both models and downloads the checksum-pinned CP
 
 On Beta 3, run the model-free **Upgrade Beta 3** download once. New installations and installations missing a model file need the full setup instead. Back up important chats first.
 
-Beta 4 and newer check published GitHub releases at startup and every 30 minutes while online. The app downloads a signed manifest and a compressed patch, then combines that patch with verified local runtime blocks. A changed runtime can require the larger Update executable. Neither path downloads the model. Select **Restart to update** or quit normally to install. Allow setup to finish before reopening X1 Chat. Keep 3 GB free. Offline use continues if a release check fails.
+Beta 4 and newer check published GitHub releases at startup and every 30 minutes while online. The app downloads a signed manifest and a compressed patch, then combines that patch with verified local runtime blocks. A changed runtime can require the larger Update executable. Neither path downloads the model. Select **Restart to update** or choose **Quit X1 Chat** in the tray to install. Allow setup to finish before reopening X1 Chat. Keep 3 GB free. Offline use continues if a release check fails.
 
 ### Publishing a new beta
 
@@ -198,7 +210,7 @@ public/                Icons and web manifest
 
 ## Roadmap
 
-Feature stories are in [`docs/stories/`](docs/stories/). Open stories include user accounts, real token counting, chat search, file chat, tool use, branching, auto titles, local-first sync, and native performance work.
+[Browse contributor tasks](https://github.com/0xMudit/x1-chat/issues) or try the [Windows compatibility checklist](docs/windows-compatibility.md). Historical stories are in [`docs/stories/`](docs/stories/). Open stories include user accounts, real token counting, chat search, file chat, tool use, branching, auto titles, local-first sync, and native performance work.
 
 Each story has acceptance criteria and implementation notes. Pick one and follow [CONTRIBUTING.md](CONTRIBUTING.md).
 
