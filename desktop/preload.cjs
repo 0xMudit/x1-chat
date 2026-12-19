@@ -12,3 +12,16 @@ contextBridge.exposeInMainWorld('x1Updater', {
     return () => ipcRenderer.removeListener('updater:status', listener)
   },
 })
+if (process.platform === 'win32') {
+  contextBridge.exposeInMainWorld('yuri', {
+    listen: () => ipcRenderer.invoke('yuri:listen'),
+    run: text => ipcRenderer.invoke('yuri:run', text),
+    speak: text => ipcRenderer.invoke('yuri:speak', text),
+    stop: () => ipcRenderer.invoke('yuri:stop'),
+    onReady: callback => {
+      const notify = () => callback()
+      ipcRenderer.on('yuri:ready', notify)
+      return () => ipcRenderer.removeListener('yuri:ready', notify)
+    },
+  })
+}

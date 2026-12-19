@@ -1,6 +1,7 @@
 'use client'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Activity, Braces, Cpu, Download, FileText, Keyboard, Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { Yuri } from '@/components/Yuri'
 import { useStore } from '@/store'
 import type { LocalModel } from '@/types'
 import { shortModelName } from '@/lib/utils'
@@ -149,6 +150,7 @@ export function Header({
 
       <Separator orientation="vertical" className="mx-1 hidden h-5 sm:block" />
 
+      <Yuri />
       {/* Shortcuts */}
       <Tooltip>
         <TooltipTrigger asChild>

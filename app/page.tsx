@@ -47,6 +47,7 @@ export default function Home() {
   // Global keyboard shortcuts
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      if (document.querySelector('[data-yuri-panel]')) return
       const inInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(
         (document.activeElement as HTMLElement)?.tagName ?? ''
       )
