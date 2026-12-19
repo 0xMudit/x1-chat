@@ -79,14 +79,26 @@ function initUpdater(win) {
     state = next
     if (!win.isDestroyed()) win.webContents.send('updater:status', state)
   }
-  async function check() {
-    if (!enabled || busy || pending) return
+  let requested = false
+  async function check(manual = false) {
+    if (pending) return
+    if (!enabled) {
+      if (manual) show({status:'error',error:'Updates require the installed Windows app.'})
+      return
+    }
+    if (manual) requested = true
+    if (busy) return
     busy = true
+    show({status:'checking'})
     let version, temp, patch
     try {
       const list = await json(api, 8 * 1024 * 1024)
+      if (!Array.isArray(list)) throw Error('Invalid release feed')
       version = latest(list, app.getVersion())
-      if (!version) { show({status:'idle'}); return }
+      if (!version) {
+        show(requested ? {status:'current',currentVersion:app.getVersion()} : {status:'idle'})
+        return
+      }
       const base = rootURL(version)
       const release = authenticate(await json(base + manifestName, 1024 * 1024), version, key)
       await fs.promises.mkdir(cache, { recursive: true })
@@ -121,21 +133,32 @@ function initUpdater(win) {
       show({status:'downloaded', version})
     } catch (err) {
       console.warn('[x1] Update check:', err.message)
-      if (version) show({status:'error',version,error:err.message.startsWith('Free 3 GB') ?
-        err.message : 'Could not verify or download this update. X1 Chat will retry automatically.'})
+      if (version || requested) {
+        show({status:'error',version,error:!version
+          ? 'Could not check GitHub. Check your connection and try again.'
+          : err.message.startsWith('Free 3 GB') ? err.message
+          : 'Could not verify or download this update. X1 Chat will retry automatically.'})
+      } else show({status:'idle'})
     } finally {
       for (const item of [temp,patch]) if (item) await fs.promises.unlink(item).catch(() => {})
+      requested = false
       busy = false
     }
   }
   ipcMain.handle('updater:get-state', () => state)
+  const trusted = event => event.sender === win.webContents && event.senderFrame === win.webContents.mainFrame
+  // Keep discovery separate from restart so a check can never quit a running app.
+  ipcMain.handle('updater:check', event => {
+    if (trusted(event)) void check(true)
+    return state
+  })
   ipcMain.handle('updater:update', event => {
-    if (event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame) return state
+    if (!trusted(event)) return state
     if (pending && !restart) {
       restart = true
       show({status:'installing',version:state.version})
       setTimeout(() => app.quit(), 250)
-    } else if (state.status === 'error') void check()
+    }
     return state
   })
   if (!enabled) return

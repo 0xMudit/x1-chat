@@ -93,7 +93,7 @@ async function startServer() {
 
 function createWindow(url) {
   mainWindow = new BrowserWindow({
-    show: !trayLaunch && !process.env.X1_DESKTOP_SMOKE,
+    show: false,
     width: 1280,
     height: 860,
     minWidth: 820,
@@ -110,6 +110,15 @@ function createWindow(url) {
     },
   })
 
+  // Keep the restore size, but start maximized on the first visible launch.
+  // Maximizing a hidden window can show it, so defer that step for --tray.
+  if (!process.env.X1_DESKTOP_SMOKE) {
+    if (trayLaunch) mainWindow.once('show', () => mainWindow?.maximize())
+    else {
+      mainWindow.maximize()
+      mainWindow.show()
+    }
+  }
   initUpdater(mainWindow)
   mainWindow.setMaxListeners(32)
   const yuri = require('./yuri.cjs').attachYuri(mainWindow, url, engine)

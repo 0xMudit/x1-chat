@@ -5,22 +5,67 @@ import { Button } from '@/components/ui/button'
 import { useStore } from '@/store'
 import type { UpdaterState } from '@/types/updater'
 
-export function UpdateBanner() {
+function useUpdater() {
   const [state, setState] = useState<UpdaterState>({ status: 'idle' })
-  const [hidden, setHidden] = useState('')
+  const [enabled, setEnabled] = useState(false)
   const generating = useStore(s => s.generating)
   useEffect(() => {
     const api = window.x1Updater
     if (!api) return
+    setEnabled(true)
     let live = true
-    const off = api.onStatus(setState)
-    api.getState().then(s => { if (live && s) setState(s) }).catch(() => {})
+    let changed = false
+    const off = api.onStatus(next => { changed = true; setState(next) })
+    api.getState().then(s => { if (live && !changed && s) setState(s) }).catch(() => {})
     return () => { live = false; off() }
   }, [])
+  const ready = state.status === 'downloaded'
+  const action = () => {
+    const api = window.x1Updater
+    if (!api || (ready && generating)) return
+    void (ready ? api.update() : api.check()).catch(() => {
+      setState({status:'error',error:'Could not reach the updater. Restart X1 Chat and try again.'})
+    })
+  }
+  return {state, generating, ready, action, enabled}
+}
+
+export function UpdateButton() {
+  const {state, generating, ready, action, enabled} = useUpdater()
+  const {status, version, progress} = state
+  const [showCurrent, setShowCurrent] = useState(false)
+  useEffect(() => {
+    setShowCurrent(status === 'current')
+    if (status !== 'current') return
+    const timeout = setTimeout(() => setShowCurrent(false), 5000)
+    return () => clearTimeout(timeout)
+  }, [status])
+  if (!enabled) return null
+  const checking = status === 'checking'
+  const downloading = status === 'downloading'
+  const installing = status === 'installing'
+  const current = status === 'current' && showCurrent
+  const label = ready ? 'Restart to update' : checking ? 'Checking for updates…'
+    : downloading ? (progress === 100 ? 'Preparing update…' : 'Downloading '+(progress ?? 0)+'%')
+    : installing ? 'Restarting…' : current ? 'You’re up to date' : status === 'error' ? 'Retry update check' : 'Check for updates'
+  const Icon = current ? CircleCheck : ready || downloading ? ArrowDownToLine : RefreshCw
+  return (
+    <Button variant="ghost" size="sm" onClick={action} disabled={checking || downloading || installing || (ready && generating)}
+      title={ready && generating ? 'Finish the current reply before restarting.' : state.error || (version ? 'Version '+version : 'Check GitHub for a new version')}
+      className={'w-full justify-start gap-2.5 px-2.5 font-normal disabled:opacity-80 '+(ready ? 'text-primary' : 'text-muted-foreground hover:text-foreground')}>
+      <Icon aria-hidden="true" className={'h-3.5 w-3.5 '+(checking || installing ? 'motion-safe:animate-spin' : '')} />
+      <span role="status">{label}</span>
+    </Button>
+  )
+}
+
+export function UpdateBanner() {
+  const {state, generating, ready, action} = useUpdater()
+  const [hidden, setHidden] = useState('')
   const { status, version, progress, total } = state
   const id = version + '/' + status
-  if (status === 'idle' || hidden === id) return null
-  const ready = status === 'downloaded'
+  useEffect(() => { if (status === 'checking') setHidden('') }, [status])
+  if (status === 'idle' || status === 'checking' || status === 'current' || hidden === id) return null
   const Icon = ready ? CircleCheck : status === 'downloading' ? ArrowDownToLine : RefreshCw
   return (
     <aside aria-label="Software update" className="fixed right-4 top-20 z-40 w-[min(340px,calc(100vw-2rem))] rounded-2xl border bg-card p-4 text-card-foreground shadow-xl">
@@ -43,7 +88,7 @@ export function UpdateBanner() {
       </p>}
       {status === 'error' && <p className="mt-2 text-xs text-muted-foreground">{state.error}</p>}
       {(ready || status === 'error') && <div className="mt-3 flex gap-2">
-        <Button size="sm" disabled={ready && generating} onClick={() => window.x1Updater?.update()}>{ready ? 'Restart to update' : 'Retry'}</Button>
+        <Button size="sm" disabled={ready && generating} onClick={action}>{ready ? 'Restart to update' : 'Retry'}</Button>
         <Button variant="ghost" size="sm" onClick={() => setHidden(id)}>Later</Button>
       </div>}
     </aside>

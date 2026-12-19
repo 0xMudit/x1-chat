@@ -6,6 +6,7 @@ import {
   History, MessageSquare, Moon, MoreHorizontal, Pencil, Pin, PinOff, Plus, Search,
   Settings, Sun, Trash2, Upload,
 } from 'lucide-react'
+import { UpdateButton } from '@/components/UpdateBanner'
 import { useStore } from '@/store'
 import type { Chat } from '@/types'
 import { cn } from '@/lib/utils'
@@ -297,6 +298,7 @@ export function Sidebar({ collapsed, open, onClose, onSettings, onImport }: Prop
               {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
               {theme === 'dark' ? 'Light appearance' : 'Dark appearance'}
             </Button>
+            <UpdateButton />
           </div>
           <div
             className={cn(

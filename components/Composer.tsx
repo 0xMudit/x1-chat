@@ -14,6 +14,32 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 
+// The local vision decoder cannot read WebP. Decode it in Chromium and
+// send a bounded still image that the bundled model can load.
+async function readImage(file: File): Promise<string> {
+  if (file.type === 'image/webp') {
+    const bitmap = await createImageBitmap(file)
+    try {
+      const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height))
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale))
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale))
+      const context = canvas.getContext('2d')
+      if (!context) throw Error('Image conversion failed')
+      context.fillStyle = '#fff'
+      context.fillRect(0, 0, canvas.width, canvas.height)
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+      return canvas.toDataURL('image/jpeg', 0.92)
+    } finally { bitmap.close() }
+  }
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result as string)
+    reader.onerror = reject
+    reader.readAsDataURL(file)
+  })
+}
+
 interface Props {
   onSubmit: (text: string, images: string[]) => void
   onStop: () => void
@@ -78,12 +104,7 @@ export function Composer({ onSubmit, onStop }: Props) {
         break
       }
       try {
-        const dataUrl = await new Promise<string>((res, rej) => {
-          const reader = new FileReader()
-          reader.onload = () => res(reader.result as string)
-          reader.onerror = rej
-          reader.readAsDataURL(f)
-        })
+        const dataUrl = await readImage(f)
         next.push({ dataUrl, name: f.name })
       } catch {
         error = `${f.name}: could not read the file.`

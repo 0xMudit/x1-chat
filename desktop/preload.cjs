@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer } = require('electron')
 
 contextBridge.exposeInMainWorld('x1Updater', {
   getState: () => ipcRenderer.invoke('updater:get-state'),
+  check: () => ipcRenderer.invoke('updater:check'),
   update: () => ipcRenderer.invoke('updater:update'),
   onStatus: callback => {
     const listener = (_event, state) => {
