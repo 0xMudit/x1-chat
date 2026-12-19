@@ -16,7 +16,8 @@ const simple = new Map([
   ['what is the date','date'], ['what day is it','date'], ['today’s date','date'],
   ['open settings','settings'],['open windows settings','settings'],
   ['dark mode','dark'],['light mode','light'],['switch to light mode','light'],['switch to dark mode','dark'],
-  ['help','help'],['what can you do','help'],['stop','stop'],['cancel','stop'],
+  ['help','help'],['what can you do','help'],['stop','stop'],['cancel','stop'], ['stop listening','stop'], ['stop yuri','stop'],
+  ['describe this window','screen'], ['what is on my screen','screen'], ['read my screen','screen'],
 ])
 const targets = [...applications.keys(), ...folders.keys()]
 const commands = [...simple.keys(), ...targets.flatMap(x=>['open '+x,'launch '+x]),'open my downloads','open my documents','open my pictures']
@@ -89,7 +90,8 @@ function attachYuri(win, url) {
   }
   win.once('closed',stop)
   app.once('before-quit',stop)
-  register('stop',stop)
+  const session=require('./yuri-session.cjs').connect(win,register,stop)
+  register('stop',()=>session.stop(false))
   async function voice(request) {
     stop()
     const task = speech(request,()=>{
@@ -100,10 +102,10 @@ function attachYuri(win, url) {
     finally { if (running===task) running=undefined }
   }
   register('listen',async ()=>{
-    if (!win.isFocused()) return {error:'Focus X1 Chat to listen.'}
+    if (!win.isFocused() && !session.live()) return {error:'Focus X1 Chat to listen.'}
     try {
-      const result=await voice({mode:'listen',commands})
-      if (result.error) return result
+      const result=await voice({mode:'listen',commands:commands.concat(session.labels())})
+      if (result.error || result.silence) return result
       const confidence=Number(result.confidence)
       return {text:result.text, review:!Number.isFinite(confidence) || confidence < (result.grammar === 'commands' ? 0.55 : 0.78) ||
         (result.grammar !== 'commands' && plan(result.text).kind !== 'question')}
@@ -114,7 +116,8 @@ function attachYuri(win, url) {
     try { await voice({mode:'speak',text:text.slice(0,650)}); return true } catch { return false }
   })
   register('run',async text=>{
-    if (!win.isFocused()) return {reply:'Return to X1 Chat and try again.'}
+    if (!win.isFocused() && !session.live()) return {reply:'Return to X1 Chat and try again.'}
+    const epoch=session.generation()
     const action=plan(text)
     const {kind,name,value}=action
     try {
@@ -142,7 +145,7 @@ function attachYuri(win, url) {
           message:search?'Send this search to Google in your browser?':'Save a new text file in Documents and open it in Notepad?',
           detail:value,
         })
-        if (answer.response!==1) return {reply:'Cancelled.'}
+        if (epoch!==session.generation() || answer.response!==1) return {reply:'Cancelled.'}
         if (search) {
           await shell.openExternal('https://www.google.com/search?q='+encodeURIComponent(value))
           return {reply:'Opening search results.'}
@@ -154,8 +157,9 @@ function attachYuri(win, url) {
         return {reply:'Saved a new note in Documents.'}
       }
       if (kind==='stop') return {reply:'Stopped.'}
+      if (kind==='screen') return {screen:true}
       if (kind==='question') return {question:true}
-      if (kind==='help') return {reply:'I can open Calculator, Notepad, Paint, File Explorer, Windows Settings or your folders. Ask for the time, switch themes, take a note, search the web or ask a question.'}
+      if (kind==='help') return {reply:'Share a window to ask about it, click a named control or type into a field. Link steps with then. I can also open apps and folders, take notes, search, or answer questions.'}
       return {reply:'I can’t perform that action yet. Say “help” to hear my commands.'}
     } catch { return {reply:'I couldn’t complete that action. Check whether the app or folder is available.'} }
   })

@@ -36,7 +36,7 @@ try {
   [Console]::WriteLine('READY')
   $result = $engine.Recognize([TimeSpan]::FromSeconds(9))
   if (!$result) {
-    [Console]::Write('{"error":"I did not catch that. Tap the microphone to try again."}')
+    [Console]::Write('{"silence":true}')
   } else {
     [Console]::Write((@{ text=$result.Text; confidence=$result.Confidence; grammar=$result.Grammar.Name } | ConvertTo-Json -Compress))
   }

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { createReadStream } from 'node:fs'
 import { access, readFile } from 'node:fs/promises'
@@ -11,6 +12,10 @@ const installed = JSON.parse(await readFile(join(resources, 'app', 'package.json
 assert.equal(installed.version, app.version, 'Installed desktop server version differs from source')
 await access(join(root, 'X1 Chat.exe'))
 await access(join(resources, 'engine', 'llama-server.exe'))
+const yuri = join(resources, 'engine', 'YuriWindow.exe')
+await access(yuri)
+const probe = execFileSync(yuri, [], {input:JSON.stringify({op:'list'}),encoding:'utf8',windowsHide:true,timeout:15000})
+assert.ok(Array.isArray(JSON.parse(probe).windows), 'Yuri could not enumerate windows')
 const models = app.build.extraResources.find(entry => entry.to === 'model').filter
 assert.equal(models.length, 2)
 async function digest(file) {

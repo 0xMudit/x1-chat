@@ -1,177 +1,297 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowUp, AudioLines, Mic, Square, Volume2, VolumeX } from 'lucide-react'
+import { ArrowUp, AudioLines, Mic, Monitor, RefreshCw, Square, Volume2, VolumeX } from 'lucide-react'
+import Image from 'next/image'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { useStore } from '@/store'
-
-declare global {
-  interface Window {
-    yuri?: {
-      listen(): Promise<{ text?: string; error?: string; review?: boolean }>
-      run(text: string): Promise<{ reply?: string; question?: boolean; theme?: 'light' | 'dark' }>
-      speak(text: string): Promise<boolean>
-      stop(): Promise<void>
-      onReady(handler: () => void): () => void
-    }
-  }
-}
-
-async function answer(text: string, signal: AbortSignal) {
-  const res = await fetch('/api/chat', {
-    method: 'POST', signal, headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: useStore.getState().selectedModel || 'Qwen3.5-0.8B',
-      messages: [
-        { role: 'system', content: 'You are Yuri. Answer the question in one or two short spoken sentences. You cannot see or operate the PC. Never claim to have performed an action.' },
-        { role: 'user', content: text },
-      ],
-      options: { num_predict: 90, temperature: 0.4 },
-    }),
-  })
-  if (!res.ok) throw Error('Model unavailable')
-  const lines = (await res.text()).trim().split('\n')
-  const message = lines.map(line => JSON.parse(line).message?.content || '').join('').trim()
-  if (!message) throw Error('Empty answer')
-  return message
-}
+import { ask, readPlan, type Step, type Target, type Turn, type View } from './yuri-model'
 
 const phases = {
-  idle: 'Ready', starting: 'Getting the microphone ready…', listening: 'Listening…',
-  working: 'Working…', answering: 'Thinking…', talking: 'Speaking…',
+  idle:'Tap to talk', starting:'Getting the microphone ready…', listening:'Listening…',
+  working:'Working…', answering:'Thinking…', talking:'Speaking…', reading:'Reading window…',
+  planning:'Preparing steps…', approval:'Waiting for approval…', running:'Running step',
 }
 
 export function Yuri() {
-  const [enabled, setEnabled] = useState(false)
-  const [open, setOpen] = useState(false)
-  const [phase, setPhase] = useState<keyof typeof phases>('idle')
-  const [input, setInput] = useState('')
-  const [reply, setReply] = useState('')
-  const [request, setRequest] = useState('')
-  const [sound, setSound] = useState(true)
-  const [hint, setHint] = useState('')
-  const active = useRef(0)
-  const controller = useRef<AbortController | null>(null)
-  const soundEnabled = useRef(true)
-  const busy = phase !== 'idle'
+  const [enabled,setEnabled]=useState(false)
+  const [open,setOpen]=useState(false)
+  const [phase,setPhase]=useState<keyof typeof phases>('idle')
+  const [input,setInput]=useState('')
+  const [reply,setReply]=useState('')
+  const [request,setRequest]=useState('')
+  const [sound,setSound]=useState(true)
+  const [hint,setHint]=useState('')
+  const [live,setLive]=useState(false)
+  const [review,setReview]=useState(false)
+  const [windows,setWindows]=useState<Target[]|null>(null)
+  const [view,setView]=useState<View>()
+  const [steps,setSteps]=useState<Step[]>()
+  const [progress,setProgress]=useState(0)
+  const history=useRef<Turn[]>([])
+  const active=useRef(0)
+  const controller=useRef<AbortController|null>(null)
+  const soundEnabled=useRef(true)
+  const busy=phase !== 'idle'
 
-  const stop = useCallback(() => {
+  const stop=useCallback((message='')=>{
     active.current++
     controller.current?.abort()
-    void window.yuri?.stop().catch(() => {})
+    void window.yuri?.stop().catch(()=>{})
+    history.current=[]
     setPhase('idle')
-  }, [])
-  useEffect(() => {
-    if (!window.yuri) return
+    setLive(false)
+    setWindows(null)
+    setView(undefined)
+    setSteps(undefined)
+    setReview(false)
+    setInput('')
+    setRequest('')
+    setReply('')
+    setHint(message)
+  },[])
+
+  useEffect(()=>{
+    if(!window.yuri) return
     setEnabled(true)
-    const off = window.yuri.onReady(() => setPhase(v => v === 'starting' ? 'listening' : v))
-    function shortcut(e: KeyboardEvent) {
-      if (e.ctrlKey && e.shiftKey && e.code === 'KeyY' && !e.repeat) {
+    const off=window.yuri.onReady(()=>setPhase(v=>v==='starting'?'listening':v))
+    const end=window.yuri.onEnd(()=>stop('Yuri stopped.'))
+    const progress=window.yuri.onProgress(i=>{setPhase('running');setProgress(i+1)})
+    return ()=>{off();end();progress();stop()}
+  },[stop])
+  useEffect(()=>{
+    function shortcut(e:KeyboardEvent) {
+      if (e.ctrlKey && e.shiftKey && e.code==='KeyY' && !e.repeat) {
         e.preventDefault()
-        if (open) { stop(); setOpen(false) }
-        else if (!document.querySelector('[role="dialog"],[role="alertdialog"]')) setOpen(true)
+        if(open) { stop(); setOpen(false) }
+        else if(!document.querySelector('[role="dialog"],[role="alertdialog"]')) setOpen(true)
       }
     }
-    window.addEventListener('keydown', shortcut)
-    return () => { off(); window.removeEventListener('keydown', shortcut) }
-  }, [open, stop])
-  useEffect(() => {
-    if (phase !== 'listening' && phase !== 'starting') return
-    window.addEventListener('blur',stop)
-    return () => window.removeEventListener('blur',stop)
-  }, [phase, stop])
+    window.addEventListener('keydown',shortcut)
+    return ()=>window.removeEventListener('keydown',shortcut)
+  },[open,stop])
+  useEffect(()=>{
+    if(live || (phase!=='listening' && phase!=='starting')) return
+    const blur=()=>stop()
+    window.addEventListener('blur',blur)
+    return ()=>window.removeEventListener('blur',blur)
+  },[phase,live,stop])
 
-  async function handle(typed?: string) {
-    const api = window.yuri
-    if (!api || busy) return
-    const turn = ++active.current
-    const current = () => active.current === turn
+  type Mode='request'|'live'|'choose'|'scan'|'execute'
+  async function handle(typed?:string,mode:Mode='request') {
+    const api=window.yuri
+    if(!api || busy) return
+    const turn=++active.current
+    const current=()=>turn===active.current
+    const abort=new AbortController()
+    controller.current=abort
+    setPhase('working')
     setHint('')
-    setReply('')
-    setRequest('')
-    try {
-      let text = typed?.trim()
-      if (!text) {
-        setPhase('starting')
-        const result = await api.listen()
-        if (!current()) return
-        if (!result.text) { setHint(result.error || 'Please try again.'); return }
-        text = result.text
-        if (result.review) {
-          setInput(text)
-          setHint('Check what I heard, then press Enter to continue.')
-          return
-        }
+    const read=async(token?:string)=>{
+      setPhase('reading')
+      const result=await api.scan(token)
+      if(!current()) throw Error('Stopped.')
+      if('error' in result) {stop(result.error);throw Error(result.error)}
+      setView(result)
+      setWindows(null)
+      return result
+    }
+    const respond=async(message:string)=>{
+      if(!current()) return
+      setReply(message)
+      if(soundEnabled.current && message) {
+        setPhase('talking')
+        const spoken=await api.speak(message)
+        if(current() && !spoken) setHint('Voice playback is unavailable. Check Windows speech settings.')
       }
-      if (!current()) return
+    }
+    try {
+      if(mode==='live') {
+        const result=await api.continuous()
+        if(!current()) return
+        if('error' in result) throw Error(result.error)
+        setLive(true)
+        return
+      }
+      if(mode==='choose') {
+        const result=await api.windows()
+        if(!current()) return
+        if('error' in result) throw Error(result.error)
+        setWindows(result.windows)
+        return
+      }
+      if(mode==='scan') {await read(typed);return}
+      if(mode==='execute' && view && steps) {
+        setPhase('approval')
+        const result=await api.execute(view.id,steps)
+        if(!current()) return
+        setSteps(undefined)
+        if('error' in result) {stop('Task stopped. Check for partial changes. '+result.error);return}
+        if(result.cancelled) {setHint('Cancelled.');return}
+        await respond('Sent '+result.completed+' steps. Check the result in your window.')
+        return
+      }
+
+      let text=typed?.trim()
+      let uncertain=false
+      if(!text) {
+        setPhase('starting')
+        const heard=await api.listen()
+        if(!current()) return
+        if(heard.error) {stop(heard.error);return}
+        if(!heard.text) {if(!live)setHint('I didn’t hear anything. Try again.');return}
+        text=heard.text
+        uncertain=!!heard.review
+      }
+      const command=text.trim().replace(/^(?:hey )?yuri[ ,]+/i,'').replace(/^(?:please |can you |could you )/i,'')
+      if(/^(?:stop(?: listening| yuri| sharing)?|cancel)[.!?]*$/i.test(command)) {stop('Stopped.');return}
       setRequest(text)
+      setReply('')
+      if(uncertain) {
+        setReview(true)
+        setInput(text)
+        setHint('Check what I heard, then press Enter to continue.')
+        return
+      }
+      setReview(false)
       setInput('')
       setPhase('working')
-      const action = await api.run(text)
-      if (!current()) return
-      if (action.theme && action.theme !== useStore.getState().theme) useStore.getState().toggleTheme()
-      let result = action.reply || ''
-      if (action.question) {
+      const task=/^(?:task\b|automate\b|help me\b|fill\b)/i.test(command)
+      if(task || /^(?:click|press|select|hit|type|enter|put|write|move (?:the (?:mouse|pointer) )?to|point (?:at|to))\b/i.test(command)) {
+        if(!view) throw Error('Share a window first, then repeat the task.')
+        const fresh=await read()
+        const parsed=await api.parse(text,fresh.controls)
+        if(!current())return
+        if('error' in parsed) throw Error(parsed.error)
+        let plan=parsed.steps
+        if(!plan) {
+          if(!task)throw Error('Try “click Message then type hello then click Apply”.')
+          setPhase('planning')
+          plan=readPlan(await ask(text,abort.signal,[],fresh,true),fresh.controls,text)
+        }
+        if(!current()) return
+        setSteps(plan)
+        await respond('Review the proposed steps in X1 Chat.')
+        return
+      }
+      const action=await api.run(text)
+      if(!current()) return
+      if(action.theme && action.theme!==useStore.getState().theme) useStore.getState().toggleTheme()
+      let result=action.reply || ''
+      if(action.question || action.screen) {
+        if(!view && (action.screen || /\b(?:my screen|this window|on screen)\b/i.test(text)))
+          throw Error('Choose Share window so I can see it.')
+        const fresh=view?await read():undefined
         setPhase('answering')
-        controller.current = new AbortController()
-        result = await answer(text,controller.current.signal)
+        result=await ask(text,abort.signal,history.current,fresh)
+        if(!current())return
+        history.current=[...history.current.slice(-4),{role:'user',content:text},{role:'assistant',content:result}]
       }
-      if (!current()) return
-      setReply(result)
-      if (soundEnabled.current && result) {
-        setPhase('talking')
-        const spoken = await api.speak(result)
-        if (current() && !spoken) setHint('Voice playback is unavailable. Check your Windows speech settings.')
+      await respond(result)
+    } catch(e) {
+      if(current()) {
+        const message=e instanceof Error?e.message:'Try a shorter request.'
+        if(mode==='execute' || mode==='live') stop(message)
+        else {setHint(message);if(live)setReview(true)}
       }
-    } catch {
-      if (current()) setHint('I couldn’t complete that request. Try a shorter command.')
     } finally {
-      if (current()) setPhase('idle')
+      if(current()) setPhase('idle')
     }
   }
-  if (!enabled) return null
+  const listen=useRef(()=>{})
+  useEffect(()=>{listen.current=()=>void handle()})
+  useEffect(()=>{
+    if(!open || !live || busy || review || steps || windows || input) return
+    const timer=setTimeout(()=>listen.current(),500)
+    return ()=>clearTimeout(timer)
+  },[open,live,busy,review,steps,windows,input])
+
+  if(!enabled) return null
+  function pauseVoice() {
+    active.current++
+    void window.yuri?.pause().catch(()=>stop())
+    setPhase('idle')
+    setLive(false)
+  }
+  const session=busy || live || !!view
+  const locked=busy || !!steps || !!windows
   return (
-    <Dialog open={open} onOpenChange={value => { if (!value) stop(); setOpen(value) }}>
+    <Dialog open={open} onOpenChange={value=>{if(!value)stop();setOpen(value)}}>
       <Button variant="ghost" size="sm" className="gap-1.5 text-primary" title="Talk to Yuri (Ctrl+Shift+Y)"
-        aria-label="Talk to Yuri" onClick={() => setOpen(true)}><AudioLines size={16} />Yuri</Button>
-      <DialogContent data-yuri-panel="" className="max-w-[460px] gap-4 p-6">
+        aria-label="Talk to Yuri" onClick={()=>setOpen(true)}><AudioLines size={16}/>Yuri</Button>
+      <DialogContent data-yuri-panel="" className="max-w-[560px] grid-cols-[minmax(0,1fr)] gap-3">
         <div className="flex items-center justify-between pr-8">
           <DialogTitle className="flex items-center gap-2"><AudioLines className="text-primary" size={21}/>Yuri</DialogTitle>
-          <Button variant="ghost" size="icon-sm" aria-label={sound ? 'Mute replies' : 'Speak replies'}
-            onClick={() => {
-              if (phase === 'talking') stop()
-              soundEnabled.current = !sound
-              setSound(!sound)
-            }}>{sound ? <Volume2/> : <VolumeX/>}</Button>
-        </div>
-        <div className="flex flex-col items-center gap-3 rounded-2xl bg-gradient-to-b from-primary/10 to-transparent px-4 pt-7">
-          <Button size="icon" aria-label={busy ? 'Stop Yuri' : 'Listen for a command'}
-            onClick={() => busy ? stop() : void handle()}
-            className={'h-16 w-16 rounded-full ring-8 ring-primary/10 ' + (phase === 'listening' ? 'motion-safe:animate-pulse' : '')}>
-            {busy ? <Square fill="currentColor" className="!h-5 !w-5"/> : <Mic className="!h-6 !w-6"/>}
+          <Button variant="ghost" size="icon-sm" aria-label={sound?'Mute replies':'Speak replies'}
+            onClick={()=>{soundEnabled.current=!sound;setSound(!sound);if(phase==='talking')stop()}}>
+            {sound?<Volume2/>:<VolumeX/>}
           </Button>
-          <strong role="status" className="mt-2 text-sm">{busy ? phases[phase] : 'Tap to talk'}</strong>
-          <DialogDescription className="text-center text-xs">One request at a time · English · Windows speech</DialogDescription>
         </div>
+        <div className="flex items-center gap-4 rounded-2xl bg-gradient-to-r from-primary/15 to-primary/5 p-4">
+          <Button size="icon" aria-label={busy?'Stop Yuri':'Listen for a command'} disabled={!busy && (!!steps || !!windows)}
+            onClick={()=>busy?stop():void handle()}
+            className={'h-12 w-12 shrink-0 rounded-full ring-4 ring-primary/10 '+(phase==='listening'?'motion-safe:animate-pulse':'')}>
+            {busy?<Square fill="currentColor" size={16}/>:<Mic size={21}/>}
+          </Button>
+          <div className="flex-1">
+            <strong role="status" className="text-sm">{busy?phases[phase]:steps?'Review task':review?'Paused':live?'Voice on':phases.idle}
+              {phase==='running' && ' '+progress+' of '+steps?.length}</strong>
+            <DialogDescription className="text-xs">{session?'Esc stops Yuri in X1 Chat':'English · Windows speech on this PC'}</DialogDescription>
+          </div>
+          {session && <Button size="sm" variant="outline" onClick={()=>stop('Stopped.')}>Stop all</Button>}
+        </div>
+        <div className="flex gap-2">
+          <Button variant={live?'default':'outline'} className="flex-1 gap-2" size="sm" aria-pressed={live}
+            disabled={live ? busy && phase!=='listening' && phase!=='starting' : locked||review||!!input} onClick={()=>live?pauseVoice():void handle(undefined,'live')}>
+            <AudioLines size={15}/>{live?'Pause voice':'Continuous voice'}</Button>
+          <Button variant="outline" className="flex-1 gap-2" size="sm" disabled={!view && (locked||review)}
+            onClick={()=>view?stop():void handle(undefined,'choose')}><Monitor size={15}/>{view?'Stop sharing':'Share window'}</Button>
+        </div>
+        {windows && <div className="rounded-xl border p-3 text-sm">
+          <div className="flex items-center justify-between"><strong>Choose an open window</strong>
+            <Button variant="ghost" size="sm" onClick={()=>setWindows(null)} disabled={busy}>Cancel</Button></div>
+          <div className="max-h-44 space-y-1 overflow-y-auto">
+            {!windows.length && <p>Bring a supported window out of the taskbar and try again.</p>}
+            {windows.map(w=><button key={w.token} disabled={busy} onClick={()=>void handle(w.token,'scan')}
+              className="block w-full truncate rounded-lg p-2 text-left hover:bg-accent" title={w.title}>{w.title}</button>)}
+          </div>
+        </div>}
+        {view && <div className="rounded-xl border p-3">
+          <div className="flex items-center gap-2 text-sm"><strong className="flex-1 truncate" title={view.title}>{view.title}</strong>
+            <Button variant="ghost" size="icon-sm" aria-label="Refresh window" disabled={locked} onClick={()=>void handle(undefined,'scan')}><RefreshCw size={14}/></Button>
+          </div>
+          <div className="mt-1 flex items-center gap-3 text-xs">
+            {view.image?<Image unoptimized width={320} height={180} alt="Last shared snapshot" className="max-h-28 w-2/5 rounded-md object-contain" src={'data:image/jpeg;base64,'+view.image}/>:<span>Controls only</span>}
+            <div className="max-h-28 flex-1 overflow-y-auto">
+              {!view.controls.length && 'No accessible controls found.'}
+              {view.controls.map(c=><p key={c.id} className="truncate py-0.5" title={c.name}>#{c.id} · {c.name} <span className="text-muted-foreground">{c.editable?'field':c.kind}</span></p>)}
+            </div>
+          </div>
+        </div>}
         <div aria-live="polite" className="space-y-2 text-sm">
           {request && <p className="break-words text-muted-foreground">{request}</p>}
           {reply && <p className="break-words leading-relaxed">{reply}</p>}
           {hint && <p className="text-primary">{hint}</p>}
-          {!request && !hint && !busy && <div className="flex flex-wrap justify-center gap-1.5">
-            {['Open Calculator', 'Open Downloads', 'What time is it?', 'Help'].map(label =>
-              <button type="button" key={label} onClick={() => void handle(label)}
-                className="rounded-full border bg-card px-3 py-1.5 text-xs hover:bg-accent">{label}</button>)}
-          </div>}
         </div>
-        <form className="flex items-center gap-1 rounded-xl border bg-background px-2 py-1.5 focus-within:border-primary"
-          onSubmit={e => { e.preventDefault(); if (input.trim()) void handle(input) }}>
-          <input value={input} disabled={busy} maxLength={1000} onChange={e => setInput(e.target.value)}
+        {steps && view && <div className="space-y-2 rounded-xl border p-3 text-sm">
+          {steps.map((s,i)=><p key={i} className="break-words">{i+1}. {s.op} {s.text && '“'+s.text+'” into '}#{s.id} {view.controls.find(c=>c.id===s.id)?.name}</p>)}
+          <div className="flex gap-2">
+            <Button size="sm" disabled={busy} onClick={()=>void handle(undefined,'execute')}>Review &amp; run</Button>
+            <Button size="sm" variant="outline" disabled={busy} onClick={()=>{setSteps(undefined);setReply('Cancelled.')}}>Discard</Button>
+          </div>
+        </div>}
+        {!steps && !windows && <form className="flex items-center gap-1 rounded-xl border bg-background px-2 py-1.5 focus-within:border-primary"
+          onSubmit={e=>{e.preventDefault();if(input.trim())void handle(input)}}>
+          <input value={input} disabled={busy} maxLength={1000} onChange={e=>setInput(e.target.value)}
             aria-label="Request for Yuri" placeholder="Or type a request…" className="min-w-0 flex-1 bg-transparent px-1 text-sm outline-none"/>
+          {review && <Button type="button" size="sm" variant="ghost" onClick={()=>{setReview(false);setInput('');setHint('')}}>{live?'Resume':'Clear'}</Button>}
           <Button size="icon-sm" aria-label="Send request" disabled={busy || !input.trim()} type="submit"><ArrowUp/></Button>
-        </form>
+        </form>}
         <p className="text-xs leading-relaxed text-muted-foreground">
-          Try “Take a note, call Sam tomorrow” or “Search for train times”. Yuri asks before saving or searching. Press Esc to stop.
+          {view?'Ask “What’s on my screen?” or try “Click Message then type hello then click Apply”. Use “Task” for a suggested plan. Check every step before you approve.':
+            'Try “Open Calculator” or “What time is it?” Share one window for local snapshots and approved clicks or typing.'}
+          {' '}Continuous voice listens between replies, even in the background. Pause voice to type or choose a window. Sessions end after 30 minutes. Ctrl+Alt+Y stops voice and sharing.
         </p>
       </DialogContent>
     </Dialog>

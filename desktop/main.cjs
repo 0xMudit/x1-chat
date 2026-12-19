@@ -110,6 +110,7 @@ function createWindow(url) {
   })
 
   initUpdater(mainWindow)
+  mainWindow.setMaxListeners(25)
   require('./yuri.cjs').attachYuri(mainWindow, url)
   mainWindow.loadURL(url)
   mainWindow.webContents.setWindowOpenHandler(({ url: target }) => {
@@ -117,7 +118,7 @@ function createWindow(url) {
     return { action: 'deny' }
   })
   mainWindow.webContents.on('will-navigate', (event, target) => {
-    if (!target.startsWith(url)) {
+    if (new URL(target).origin !== url) {
       event.preventDefault()
       if (/^https?:\/\//i.test(target)) shell.openExternal(target)
     }

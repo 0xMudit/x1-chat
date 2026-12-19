@@ -4,6 +4,8 @@ import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
+import './prepare-yuri.mjs'
+
 const version = 'b13465'
 const dir = 'runtime/win-x64'
 const digest = '0561a1aa8ec8f4ae3417f272be7ff2b9071460ba9e2baefce8b48203cdd33be5'

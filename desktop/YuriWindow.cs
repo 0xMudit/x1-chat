@@ -1,0 +1,206 @@
+// Build on the Windows runner. All requests and replies are JSON on private pipes.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Web.Script.Serialization;
+using System.Windows.Automation;
+
+static class YuriWindow {
+    delegate bool Callback(IntPtr h, IntPtr unused);
+    [StructLayout(LayoutKind.Sequential)] struct Rect { public int L,T,R,B; }
+    [DllImport("user32.dll")] static extern bool EnumWindows(Callback fn, IntPtr arg);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out Rect r);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s,int n);
+    [DllImport("user32.dll")] static extern int GetWindowThreadProcessId(IntPtr h, out int pid);
+    [DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
+    [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr mode);
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint flags);
+    [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(Point p);
+    [DllImport("user32.dll")] static extern bool SetCursorPos(int x,int y);
+    [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
+    [DllImport("user32.dll")] static extern uint SendInput(uint n, Input[] values, int size);
+    // This helper is compiled only for x64. KEYBDINPUT starts at offset 8.
+    [StructLayout(LayoutKind.Explicit, Size=40)] struct Input {
+        [FieldOffset(0)] public int type;
+        [FieldOffset(10)] public ushort scan;
+        [FieldOffset(12)] public int flags;
+        [FieldOffset(20)] public int mouseFlags;
+    }
+    public class Request {
+        public string op, title, key, text;
+        public long handle;
+        public int pid;
+        public bool activate;
+    }
+    public class Control {
+        public string key, name, kind;
+        public bool editable;
+        [ScriptIgnore] public AutomationElement node;
+    }
+    static string Title(IntPtr h) {
+        var s=new StringBuilder(512);
+        GetWindowText(h,s,s.Capacity);
+        return s.ToString();
+    }
+    static bool Allowed(IntPtr h,out int pid) {
+        GetWindowThreadProcessId(h,out pid);
+        if (pid<=0 || !IsWindowVisible(h) || IsIconic(h)) return false;
+        var title=Title(h);
+        if (title.Length>=511 || Regex.IsMatch(title,@"[\u0000-\u001f\u202a-\u202e\u2066-\u2069]") || String.IsNullOrWhiteSpace(title) || Regex.IsMatch(title,@"(?i)password|passcode|one.time code|authenticator|credential|windows security|private browsing|incognito|inprivate|^X1 Chat|^Program Manager$")) return false;
+        try {
+            using (var p=Process.GetProcessById(pid))
+                return !Regex.IsMatch(p.ProcessName,@"(?i)^(cmd|powershell.*|pwsh|conhost|windowsterminal|mintty|wt|wezterm.*|bash|wsl|regedit|taskmgr|mmc|consent|credentialui.*|1password|bitwarden|keepass.*|code|cursor|devenv|electron|x1 chat)$");
+        } catch { return false; }
+    }
+    static void Check(IntPtr h,Request q) {
+        int pid;
+        if (!Allowed(h,out pid) || pid!=q.pid || Title(h)!=q.title) throw new Exception("The shared window changed. Choose it again.");
+    }
+    static string Photo(IntPtr h) {
+        Rect r;
+        if(!GetWindowRect(h,out r)) return null;
+        int w=r.R-r.L, height=r.B-r.T;
+        if (w<10 || height<10 || (long)w*height>26000000) return null;
+        using(var image=new Bitmap(w,height,PixelFormat.Format24bppRgb)) {
+            using(var g=Graphics.FromImage(image)) {
+                var dc=g.GetHdc();
+                try { if(!PrintWindow(h,dc,2)) return null; }
+                finally { g.ReleaseHdc(dc); }
+            }
+            double scale=Math.Min(1,Math.Min(1080.0/w,760.0/height));
+            using(var small=new Bitmap(image,Math.Max(1,(int)(w*scale)),Math.Max(1,(int)(height*scale))))
+            using(var stream=new MemoryStream()) {
+                small.Save(stream,ImageFormat.Jpeg);
+                return Convert.ToBase64String(stream.ToArray());
+            }
+        }
+    }
+    static bool Sensitive(string name) {
+        return Regex.IsMatch(name,@"(?i)pass(word|code)|\bpin\b|card number|secret|verification code|security code|one.time|address and search|address bar|command line|terminal");
+    }
+    static List<Control> Controls(IntPtr h, out bool secret) {
+        var root=AutomationElement.FromHandle(h);
+        var list=new List<Control>();
+        secret=false;
+        var types=new []{ControlType.Button,ControlType.CheckBox,ControlType.RadioButton,ControlType.Edit,
+            ControlType.Document,ControlType.Hyperlink,ControlType.TabItem,ControlType.MenuItem,ControlType.ListItem,ControlType.ComboBox};
+        var filter=new OrCondition(types.Select(t=>(Condition)new PropertyCondition(AutomationElement.ControlTypeProperty,t)).ToArray());
+        var nodes=root.FindAll(TreeScope.Descendants,new AndCondition(filter,new PropertyCondition(AutomationElement.IsOffscreenProperty,false)));
+        Rect rect; GetWindowRect(h,out rect);
+        foreach(AutomationElement node in nodes) {
+            var info=node.Current;
+            var box=info.BoundingRectangle;
+            if (box.IsEmpty || box.Width<3 || box.Height<3 || box.Left>=rect.R || box.Top>=rect.B || box.Right<=rect.L || box.Bottom<=rect.T) continue;
+            var kind=info.ControlType.ProgrammaticName.Substring(12);
+            var name=(info.Name??"").Trim();
+            if (info.IsPassword || (kind=="Edit" && Sensitive(name) && !Regex.IsMatch(name,@"(?i)address"))) { secret=true; continue; }
+            if (list.Count>=100 || !info.IsEnabled || Sensitive(name) || Regex.IsMatch(name,@"[\u0000-\u001f\u202a-\u202e\u2066-\u2069]")) continue;
+            var editable=kind=="Edit" || (kind=="Document" && Regex.IsMatch(Title(h),@"(?i)notepad"));
+            if (kind=="Document" && !editable) continue;
+            if (name.Length==0) name=kind;
+            if(name.Length>85) name=name.Substring(0,85);
+            string key=String.Join(".",node.GetRuntimeId())+"|"+kind+"|"+name;
+            list.Add(new Control{node=node,key=key,name=name,kind=kind,editable=editable});
+        }
+        return list;
+    }
+    static void Guard(IntPtr h,Request q) {
+        Check(h,q);
+        if(GetForegroundWindow()!=h || (GetAsyncKeyState(27)&0x8000)!=0)
+            throw new Exception("Focus changed or Escape was pressed. Stopped.");
+    }
+    static void Inject(Input[] inputs) {
+        if(SendInput((uint)inputs.Length,inputs,Marshal.SizeOf(typeof(Input)))!=inputs.Length)
+            throw new Exception("Windows blocked input.");
+    }
+    static object Run(Request q) {
+        if(q.op=="list") {
+            var items=new List<object>();
+            EnumWindows((window,arg)=>{
+                int pid;
+                if (Allowed(window,out pid)) items.Add(new {handle=window.ToInt64(),pid=pid,title=Title(window)});
+                return items.Count<60;
+            },IntPtr.Zero);
+            return new {windows=items};
+        }
+        IntPtr h=new IntPtr(q.handle);
+        Check(h,q);
+        bool secret;
+        var controls=Controls(h,out secret);
+        if(secret) throw new Exception("A protected field is visible. Choose a different window.");
+        if(q.op=="scan") {
+            var image=Photo(h);
+            Check(h,q);
+            return new {controls=controls,image=image};
+        }
+        if(q.op!="click" && q.op!="move" && q.op!="type") throw new Exception("Unknown action.");
+        var match=controls.Where(c=>c.key==q.key).ToArray();
+        if(match.Length!=1) throw new Exception("The selected control changed. Refresh the window.");
+        var control=match[0];
+        var node=control.node;
+        if(q.activate && GetForegroundWindow()!=h) { SetForegroundWindow(h); Thread.Sleep(180); }
+        Guard(h,q);
+        if(node.Current.IsOffscreen || node.Current.IsPassword || !node.Current.IsEnabled) throw new Exception("Control unavailable.");
+        if(q.op=="type") {
+            if(!control.editable || String.IsNullOrEmpty(q.text) || q.text.Length>500 || q.text.Any(Char.IsControl)) throw new Exception("Choose a plain text field.");
+            node.SetFocus();
+            Thread.Sleep(120);
+            var focused=AutomationElement.FocusedElement;
+            if(!Automation.Compare(node,focused) || focused.Current.IsPassword || Sensitive(focused.Current.Name??""))
+                throw new Exception("The text field could not receive focus.");
+            object value;
+            if(node.TryGetCurrentPattern(ValuePattern.Pattern,out value) && ((ValuePattern)value).Current.IsReadOnly)
+                throw new Exception("This field is read only.");
+            var keys=new List<Input>();
+            foreach(char ch in q.text) {
+                keys.Add(new Input{type=1,scan=ch,flags=4});
+                keys.Add(new Input{type=1,scan=ch,flags=6});
+            }
+            Guard(h,q);
+            if(!node.Current.HasKeyboardFocus) throw new Exception("The field lost focus.");
+            if(new[]{16,17,18,91,92}.Any(k=>(GetAsyncKeyState(k)&0x8000)!=0)) throw new Exception("Release modifier keys and try again.");
+            Inject(keys.ToArray());
+        } else {
+            System.Windows.Point position;
+            if(!node.TryGetClickablePoint(out position)) throw new Exception("This control is covered.");
+            var point=new Point((int)position.X,(int)position.Y);
+            if(GetAncestor(WindowFromPoint(point),2)!=h || !SetCursorPos(point.X,point.Y)) throw new Exception("The window is covered.");
+            Thread.Sleep(80);
+            Guard(h,q);
+            if(q.op=="click") {
+                if(new[]{16,17,18,91,92}.Any(k=>(GetAsyncKeyState(k)&0x8000)!=0)) throw new Exception("Release modifier keys and try again.");
+                if(System.Windows.Forms.Cursor.Position!=point || GetAncestor(WindowFromPoint(point),2)!=h || !node.Current.BoundingRectangle.Contains(position))
+                    throw new Exception("The pointer or window moved. Stopped.");
+                var hit=AutomationElement.FromPoint(position);
+                for(int i=0;hit!=null && i<6 && !Automation.Compare(hit,node);i++) hit=TreeWalker.ControlViewWalker.GetParent(hit);
+                if(hit==null || !Automation.Compare(hit,node)) throw new Exception("The target changed before clicking.");
+                Guard(h,q);
+                Inject(new[]{new Input{mouseFlags=2},new Input{mouseFlags=4}});
+            }
+        }
+        Thread.Sleep(180);
+        return new {ok=true};
+    }
+    [MTAThread] static void Main() {
+        Console.InputEncoding=new UTF8Encoding(false);
+        Console.OutputEncoding=new UTF8Encoding(false);
+        SetProcessDpiAwarenessContext(new IntPtr(-4));
+        var js=new JavaScriptSerializer{MaxJsonLength=5000000};
+        try { Console.Write(js.Serialize(Run(js.Deserialize<Request>(Console.In.ReadToEnd())))); }
+        catch(Exception ex) {
+            Console.Write(js.Serialize(new {error=ex.GetType()==typeof(Exception)?ex.Message:"Windows could not read that control. Refresh and try again."}));
+        }
+    }
+}

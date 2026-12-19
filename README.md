@@ -22,6 +22,19 @@ X1 Chat runs Qwen3.5 on your Windows PC. The installer includes the model, visio
 - shadcn/ui component library (`components/ui`) with Tailwind CSS
 - Speed stats (tokens per second) while generating
 
+## Yuri on Windows
+
+Open Yuri with **Ctrl+Shift+Y**. Tap the microphone for one request or choose **Continuous voice**. Windows needs an English speech recognizer and microphone permission. Yuri waits for its reply to finish before listening again. It may ask you to correct uncertain speech. Pause voice to type or choose a window.
+
+1. Select **Share window**, pick an open window, and confirm. Keep sensitive information out of view. The local model uses snapshots on request. Yuri does not add these snapshots to chat history.
+2. Ask “Describe this window” or use a named control or its number. Try “Click Message then type hello then click Apply”. For a suggested plan try “Task, fill in Message with hello then click Apply”.
+3. Check each step, target and text, then select **Review & run**. The Windows prompt asks for your approval. Clicks can submit changes. Keep the target in view and avoid touching the mouse or keyboard during execution.
+4. Say “stop listening” during a listening turn or use the floating Stop button or **Ctrl+Alt+Y**. Closing the panel stops the session. Sharing and continuous voice time out after 30 minutes.
+
+This beta handles up to eight actions on visible controls exposed by one Windows app. Some apps provide incomplete controls or blank images. Password detection is best effort. A changed window or missing control can stop a task after earlier steps have run. Check results before retrying. The local model can misunderstand screen contents or propose incorrect steps.
+
+Developers can run `node scripts/prepare-yuri.mjs` and then `node scripts/test-yuri-window.cjs` on an unlocked Windows desktop to test a temporary form. The test moves the pointer, clicks, types sample text and checks the protected-field refusal.
+
 ## Screenshot
 
 <p align="center">

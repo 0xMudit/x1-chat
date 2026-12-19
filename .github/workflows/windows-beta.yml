@@ -117,5 +117,5 @@ jobs:
           $files = Get-ChildItem "dist-electron/$v/publish" -File
           if ($files.Count -ne 5) { throw 'Missing release assets' }
           $assets = @($files.FullName)
-          $notes = 'Beta 4 and newer check for this update automatically. Choose Restart to update or quit normally. Your local model stays on this PC. Beta 3 users can run the Update executable once. New users should download Setup. Windows may show an unknown publisher warning. Check the file against SHA256SUMS.txt before opening it.'
+          $notes = 'Yuri now supports continuous English voice and local snapshots of one shared window. Open Yuri with Ctrl+Shift+Y, choose Share window, and ask about a window or request up to eight actions on visible Windows controls. Review all clicks and typing before approving. Stop with Ctrl+Alt+Y. Keep sensitive information out of view. Beta 4 and newer check for this update automatically. Choose Restart to update or quit normally. Your local model stays on this PC. Beta 3 users can run the Update executable once. New users should download Setup. Windows may show an unknown publisher warning. Check the file against SHA256SUMS.txt before opening it.'
           gh release create $env:GITHUB_REF_NAME --verify-tag --prerelease --latest=false --notes $notes --title "X1 Chat $v for Windows x64" @assets

@@ -17,12 +17,12 @@ const file = require.resolve('../desktop/updater.cjs')
 const load = createRequire(file)
 const tag = 'v' + version
 const app = Object.assign(new EventEmitter(),{
-  isPackaged:true, getVersion:() => '2.0.2-beta.3', getPath:() => directory,
+  isPackaged:true, getVersion:() => '2.0.2-beta.5', getPath:() => directory,
   quit:() => app.emit('will-quit'),
 })
 const handlers = {}, launches = [], urls = []
 const webContents = { mainFrame:{},send:()=>{},isLoading:()=>false }
-let first
+let first, signedRelease
 const context = {
   process:{ platform:'win32',env:{},execPath:path.join(root,'X1 Chat.exe') },
   __dirname:path.dirname(file), module:{},console, Buffer, AbortController, clearTimeout,
@@ -42,7 +42,13 @@ const context = {
   async fetch(url, opts) {
     urls.push(url)
     if (url.includes('.exe')) throw Error('Unexpected model-free fallback or full installer download')
-    if (live) return fetch(url,opts)
+    if (live) {
+      const result=await fetch(url,opts)
+      if (url.endsWith(core.manifestName)) {
+        signedRelease=core.authenticate(await result.clone().json(),version,fs.readFileSync(path.join(context.__dirname,'update-public.pem')))
+      }
+      return result
+    }
     const bytes = url.includes('/releases?') ?
       JSON.stringify([{tag_name:tag,prerelease:true,assets:[{name:core.manifestName,state:'uploaded'}]}]) :
       fs.readFileSync(path.join(pub,path.basename(url)))
@@ -59,7 +65,7 @@ async function run() {
   assert.equal(launches.length,0)
   assert.equal(urls.length,3)
   const exe = path.join(directory,'updates','X1-Chat-Update-' + version + '.exe')
-  assert.equal(await core.fileHash(exe),await core.fileHash(path.join(pub,path.basename(exe))))
+  assert.equal(await core.fileHash(exe),live ? signedRelease.update.sha256 : await core.fileHash(path.join(pub,path.basename(exe))))
   if (process.argv.includes('--exit')) app.quit()
   else {
     await handlers['updater:update']({sender:webContents,senderFrame:webContents.mainFrame})
