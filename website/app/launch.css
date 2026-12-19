@@ -1,0 +1,93 @@
+/* Public beta */
+:root {
+  --paper:#fcfaf6; --text:#231f1c; --copy:#625b54; --edge:#ded8cf; --ember:#b83c1c;
+  --blue:var(--ember); --blue-600:#90311b; --ink:var(--text); --muted:var(--copy);
+  --bg:var(--paper); --line:var(--edge); --soft:#f6f1ea;
+}
+body { background:var(--paper); color:var(--text); }
+.mast,.colophon,.launch { width:min(1120px,92%); margin-inline:auto; }
+.mast,.mast nav,.wordmark,.mast-actions,.pill,.launch-actions,.quiet-link,.colophon,.release-note,.repo-icon {display:flex;align-items:center}
+.mast { height:84px; justify-content:space-between; gap:32px; }
+.mast nav { gap:32px; margin-left:auto; }
+.mast nav a,.colophon>a:not(.wordmark) { font-size:14px; font-weight:500; color:var(--copy) }
+.mast nav a:hover,.colophon a:hover,.quiet-link:hover { color:var(--ember); }
+.wordmark {gap:10px; font-size:22px; font-weight:720; letter-spacing:-1.2px; color:var(--text)}
+.mast-actions { gap:22px; }
+.pill { background:#24201e; color:white; padding:16px 25px; gap:10px; justify-content:center; font-size:15px; font-weight:600; border-radius:15px; width:fit-content; transition:background .18s,transform .18s; box-shadow:0 3px 5px #35211010; line-height:1.5; }
+.pill:hover { background:#a9361b; color:white; transform:translateY(-2px); }
+.pill.small { font-size:14px; padding:11px 17px; border-radius:12px; gap:7px; }
+.intro,.download-copy {display:flex; flex-direction:column; align-items:center; text-align:center;}
+.intro {padding:clamp(48px,7vh,85px) 0 52px;}
+.release-note {gap:8px;font-size:13px;font-weight:550;color:#864028;border:1px solid #f1d3bd;background:#ffefe2;padding:6px 12px;border-radius:100px;}
+.release-note i {background:#de542c;width:7px;height:7px;border-radius:50%}
+.launch h1,.launch h2 {font-family:Georgia,'Times New Roman',serif; font-weight:400; color:var(--text); letter-spacing:-.055em;line-height:1.06}
+.launch h1 {font-size:clamp(50px,7.2vw,94px);margin:20px 0 18px}
+.launch h1 em { color:var(--ember); font-weight:400; }
+.launch h2 { font-size:clamp(36px,4.4vw,58px); }
+.launch p,.installation li {font-size:16px;line-height:1.65;color:var(--copy);letter-spacing:-.018em}
+.intro p,.download-copy p {max-width:592px;font-size:clamp(17px,1.6vw,20px);line-height:1.5;text-wrap:balance}
+.launch-actions {gap:26px;margin:28px 0 0;justify-content:center}
+.quiet-link {font-weight:550; font-size:14px; gap:6px; color:var(--text);width:fit-content}
+.launch small {font-size:13px; color:var(--copy); margin-top:16px;}
+.product-shot {max-width:1010px;margin:0 auto;border:7px solid #24191412; border-radius:26px;box-shadow:0 32px 75px -30px #64291055,0 6px 16px -10px #3e281c50;}
+.product-shot img {width:100%;height:auto;display:block;border-radius:19px}
+.launch-block {padding:98px 12px;}
+.kicker { color:var(--ember); font-size:12px; text-transform:uppercase; font-weight:650; letter-spacing:.16em; margin-bottom:18px; }
+.launch-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:48px; margin-top:44px; }
+.launch-grid article {border-top:1px solid var(--edge);padding-top:26px;}
+.launch-grid svg {color:var(--ember)}
+.launch h3 { font-size:21px; margin:14px 0 9px; letter-spacing:-.045em; font-weight:630; }
+.questions {border-top:1px solid var(--edge);display:grid; grid-template-columns: .9fr 1.1fr;gap:36px;}
+.questions .quiet-link,.installation .quiet-link {margin-top:24px;color:var(--ember);}
+.questions details {border-bottom:1px solid var(--edge);}
+.questions summary {display:flex; align-items:center;justify-content:space-between; gap:12px; font-size:17px; padding:20px 0;cursor:pointer; font-weight:550;letter-spacing:-.025em}
+.questions summary svg {flex-shrink:0}
+.questions details[open] svg {transform:rotate(45deg)}
+.questions p {padding:0 18px 20px 0;}
+.launch-final {background:linear-gradient(90deg,#ffd2a6a6,transparent 65%),url('/valley.webp') center 46%/cover; padding:58px;border-radius:24px;min-height:300px}
+.launch-final .pill {margin-top:22px}
+.colophon {margin-block:48px;gap:28px;flex-wrap:wrap;}
+.colophon .wordmark {margin-right:auto; font-size:19px;}
+.download-launch {max-width:920px;padding:40px 0 72px}
+.download-hero {background:#fff;border:1px solid var(--edge);border-radius:26px;overflow:hidden;box-shadow:0 22px 62px -40px #58261366}
+.valley-print {height:clamp(145px,20vw,225px);background:url('/valley.webp') center 50%/cover;}
+.download-copy {padding:0 22px 38px;}
+.download-copy img {margin-top:-38px;outline:5px solid white;border-radius:18px;}
+.download-copy h1 {font-size:clamp(42px,6vw,64px);}
+.download-copy .pill {margin-top:26px;}
+.download-copy .quiet-link {margin-top:18px;color:var(--ember);}
+.installation {display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start;margin-top:64px}
+.installation h2 {font-size:40px}
+.installation ol {padding:0 0 0 20px;margin:18px 0;}
+.installation li {margin-bottom:8px;padding-left:5px;}
+.verify-file {padding:26px;background:#f2ece4;border-radius:18px;min-width:0;}
+.verify-file h3 {margin-top:0}
+.verify-file code {display:block;overflow-wrap:anywhere;white-space:normal;font-size:13px;background:var(--paper);padding:14px;border-radius:10px;margin:16px 0;}
+.verify-file summary {cursor:pointer;font-weight:550;font-size:14px;color:var(--ember);}
+.verify-file details[open] p {margin-top:12px}
+:focus-visible {outline:3px solid #cb5027;outline-offset:4px;}
+@media(max-width:760px){
+  .mast {height:72px;gap:12px}
+  .mast nav,.repo-icon {display:none}
+  .mast .wordmark {font-size:20px}
+  .intro {padding:38px 0;}
+  .intro p {max-width:440px;}
+  .intro h1 {text-wrap:balance;}
+  .intro em {white-space:nowrap}
+  .launch-actions {flex-direction:column;gap:14px;}
+  .product-shot {border-width:4px;border-radius:14px;}
+  .product-shot img {border-radius:10px;}
+  .launch-block {padding:54px 4px}
+  .launch-grid,.questions,.installation {grid-template-columns:minmax(0,1fr);gap:22px;}
+  .launch-grid {margin-top:26px;}
+  .launch-final {padding:28px 20px;min-height:220px;background-position:55% center;}
+  .colophon {gap:18px;margin-block:34px;}
+  .colophon .wordmark {width:100%;}
+  .download-launch {padding:16px 0 12px}
+  .installation {margin-top:42px;}
+  .launch small {font-size:12px}
+}
+.mast a,.colophon a,.launch a { text-decoration:none; }
+.mast nav a:hover,.colophon a:hover,.launch a.quiet-link:hover { text-decoration:underline; text-underline-offset:4px; }
+::selection { background:#ffb89e80 }
+@media(prefers-reduced-motion:reduce) { html {scroll-behavior:auto}.pill:hover{transform:none} }

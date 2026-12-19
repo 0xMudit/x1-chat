@@ -1,0 +1,20 @@
+import Image from "next/image";
+import { ArrowDownToLine, Github } from "lucide-react";
+import { REPO } from "@/lib/release";
+
+export default function SiteHeader() {
+  return (
+    <header className="mast">
+      <a href="/" className="wordmark"><Image unoptimized src="/logo.svg" width={36} height={36} alt="" />X1 Chat</a>
+      <nav aria-label="Main navigation">
+        <a href="/#features">Features</a>
+        <a href="/#faq">FAQ</a>
+        <a href="/changelog">Changelog</a>
+      </nav>
+      <div className="mast-actions">
+        <a className="repo-icon" href={REPO} aria-label="X1 Chat on GitHub"><Github size={21} /></a>
+        <a href="/download" className="pill small"><ArrowDownToLine size={16} />Download</a>
+      </div>
+    </header>
+  );
+}

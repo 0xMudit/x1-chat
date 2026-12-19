@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="1024" height="1024" role="img" aria-label="X1 Chat">
+  <defs>
+    <linearGradient id="sun" x1=".14" y1="0" x2=".73" y2="1">
+      <stop stop-color="#ff9566"/><stop offset=".53" stop-color="#ff663d"/><stop offset="1" stop-color="#eb4228"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="32" fill="url(#sun)"/>
+  <path d="M16 34h23l16 23-12 16zM56 75l12-16 22 34H67z" fill="#371929"/>
+  <path d="M15 93l45-59h24L39 93zM78 54l15-20h17v59H90V54z" fill="#fff9eb"/>
+</svg>

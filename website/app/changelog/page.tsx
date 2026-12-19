@@ -1,0 +1,207 @@
+import { getReleases } from "@/lib/releases";
+import { getLatestRelease, REPO } from "@/lib/release";
+import { Calendar, Tag, Github } from "lucide-react";
+
+export const metadata = {
+  title: "Changelog", alternates: { canonical: "/changelog" },
+  description: "Release notes and changelog for X1 Chat.",
+};
+
+function escapeHtml(s: string) {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function inline(s: string): string {
+  // code spans
+  s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+  // bold
+  s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  // links
+  s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, text, href) =>
+    /^https:\/\/[^\s<>"']+$/i.test(href)
+      ? '<a href="' + href + '" target="_blank" rel="noreferrer">' + text + '</a>'
+      : text);
+  return s;
+}
+
+function mdToHtml(md: string): string {
+  const lines = md.split("\n");
+  const out: string[] = [];
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    // code block
+    if (line.trim().startsWith("```")) {
+      const code: string[] = [];
+      i++;
+      while (i < lines.length && !lines[i].trim().startsWith("```")) {
+        code.push(escapeHtml(lines[i]));
+        i++;
+      }
+      i++;
+      out.push(`<pre class="code-block"><code>${code.join("\n")}</code></pre>`);
+      continue;
+    }
+    if (line.startsWith("### ")) {
+      out.push(`<h4>${inline(escapeHtml(line.slice(4)))}</h4>`);
+      i++;
+      continue;
+    }
+    if (line.startsWith("## ")) {
+      out.push(`<h3>${inline(escapeHtml(line.slice(3)))}</h3>`);
+      i++;
+      continue;
+    }
+    if (line.startsWith("# ")) {
+      out.push(`<h2>${inline(escapeHtml(line.slice(2)))}</h2>`);
+      i++;
+      continue;
+    }
+    if (/^[-*] /.test(line)) {
+      const items: string[] = [];
+      while (i < lines.length && /^[-*] /.test(lines[i])) {
+        items.push(`<li>${inline(escapeHtml(lines[i].slice(2)))}</li>`);
+        i++;
+      }
+      out.push(`<ul class="check-list">${items.join("")}</ul>`);
+      continue;
+    }
+    if (line.trim() === "") {
+      i++;
+      continue;
+    }
+    // paragraph
+    const para: string[] = [];
+    while (
+      i < lines.length &&
+      lines[i].trim() !== "" &&
+      !lines[i].startsWith("#") &&
+      !/^[-*] /.test(lines[i]) &&
+      !lines[i].trim().startsWith("```")
+    ) {
+      para.push(lines[i]);
+      i++;
+    }
+    out.push(`<p>${inline(escapeHtml(para.join(" ")))}</p>`);
+  }
+  return out.join("\n");
+}
+
+export default async function ChangelogPage() {
+  const [releases, beta] = await Promise.all([getReleases(), getLatestRelease()]);
+  if (!releases.some(item => item.tag_name === "v" + beta.version)) {
+    releases.unshift({ tag_name: "v" + beta.version, name: "Windows public beta", published_at: "",
+      body: "Collapsible chat history with Ctrl+B, a new app icon, sunset artwork, light and dark themes, four conversation starters and a simpler model information button. Includes Qwen3.5 for offline text and image chat.",
+      html_url: beta.releaseUrl });
+  }
+  return (
+    <main>
+      <section className="section" style={{ paddingTop: 48 }}>
+        <div className="container">
+          <div className="section-head">
+            <span className="eyebrow">Changelog</span>
+            <h2>Release notes</h2>
+            <p>
+              What shipped in each version of X1 Chat. New releases appear here
+              automatically.
+            </p>
+          </div>
+
+          {releases.length === 0 ? (
+            <p style={{ textAlign: "center", color: "var(--muted)" }}>
+              No releases found.{" "}
+              <a className="text-link" href={`${REPO}/releases`} target="_blank" rel="noreferrer">
+                View on GitHub <Github size={14} aria-hidden="true" />
+              </a>
+            </p>
+          ) : (
+            <div style={{ display: "grid", gap: 32, maxWidth: 860, margin: "0 auto" }}>
+              {releases.map((r) => {
+                const date = r.published_at
+                  ? new Date(r.published_at).toLocaleDateString("en-US", {
+                      year: "numeric",
+                      month: "long",
+                      day: "numeric",
+                    })
+                  : "";
+                return (
+                  <article
+                    key={r.tag_name}
+                    style={{
+                      background: "#fff",
+                      border: "1px solid var(--line)",
+                      borderRadius: 20,
+                      padding: 32,
+                      boxShadow: "var(--shadow-sm)",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 12,
+                        flexWrap: "wrap",
+                        marginBottom: 16,
+                      }}
+                    >
+                      <span
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 6,
+                          fontSize: 12,
+                          fontWeight: 700,
+                          color: "#fff",
+                          background: "var(--blue)",
+                          padding: "4px 10px",
+                          borderRadius: 999,
+                        }}
+                      >
+                        <Tag size={12} aria-hidden="true" />
+                        {r.tag_name}
+                      </span>
+                      {date && (
+                        <span
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 6,
+                            fontSize: 13,
+                            color: "var(--muted)",
+                          }}
+                        >
+                          <Calendar size={13} aria-hidden="true" />
+                          {date}
+                        </span>
+                      )}
+                      <a
+                        className="text-link"
+                        href={r.html_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{ marginLeft: "auto" }}
+                      >
+                        View on GitHub <Github size={14} aria-hidden="true" />
+                      </a>
+                    </div>
+                    <div
+                      className="changelog-body"
+                      // eslint-disable-next-line react/no-danger
+                      dangerouslySetInnerHTML={{
+                        __html: r.body ? mdToHtml(r.body) : "<p>No release notes.</p>",
+                      }}
+                    />
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+    </main>
+  );
+}
