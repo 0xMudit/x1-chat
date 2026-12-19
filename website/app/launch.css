@@ -146,4 +146,3 @@ body{background:radial-gradient(ellipse 52vw 460px at 50% 0,#35232a7d,transparen
 .product-shot figcaption{padding:16px;text-align:center;color:var(--copy)}
 .product-shot figcaption a{color:var(--ember);text-decoration:underline}
 @media(prefers-reduced-motion:reduce){.play-demo span{transition:none}.play-demo:hover span{transform:none}}
-.product-shot .film-credit{padding:10px 8px 3px;text-align:center;font-size:clamp(11px,1.25vw,13px);line-height:1.5;color:var(--copy)}

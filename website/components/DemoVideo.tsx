@@ -33,7 +33,6 @@ export default function DemoVideo() {
           <span><Play fill="currentColor" aria-hidden="true" /></span>
         </button>}
       </div>
-      {!failed && <figcaption className="film-credit">AI narration · App interactions shortened for the film</figcaption>}
       {failed && <figcaption>Can’t play the video here? <a href="/x1-demo.mp4?film=off-grid">Open the MP4</a> or <a href="/x1-demo.en.vtt?film=off-grid">read the captions</a>.</figcaption>}
     </figure>
   );
