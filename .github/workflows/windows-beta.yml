@@ -64,8 +64,9 @@ jobs:
           gh release download v2.0.2-beta.3 --pattern $setup --dir $env:RUNNER_TEMP
           $source = Join-Path $env:RUNNER_TEMP $setup
           if ((Get-FileHash $source).Hash -ne 'a6b248f35f9a123eb69fff32684790fa69c6ce492cf7ccf85d595240cb427d13') { throw 'Bootstrap mismatch' }
-          7z e $source 'resources\model\*.gguf' '-omodel' -y
-          if ($LASTEXITCODE) { throw 'Extraction failed' }
+          7z e -tzip $source 'resources\model\*.gguf' '-omodel' -y
+          if ($LASTEXITCODE -gt 1 -or @(Get-ChildItem model -Filter '*.gguf').Count -ne 2) { throw 'Extraction failed' }
+          # prepare:engine independently validates each GGUF against its pinned SHA-256.
           npm run prepare:engine
       - name: Build desktop server
         run: |
@@ -77,6 +78,10 @@ jobs:
           WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
           WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
         run: |
+          if (!$env:WIN_CSC_LINK) {
+            $env:WIN_CSC_LINK = $null
+            $env:WIN_CSC_KEY_PASSWORD = $null
+          }
           node scripts/windows-beta.mjs update
           if ($LASTEXITCODE) { throw 'Update package failed' }
           node scripts/windows-beta.mjs setup
@@ -98,6 +103,11 @@ jobs:
         env:
           X1_BETA_SIGNING_KEY: ${{ secrets.X1_BETA_SIGNING_KEY }}
         run: node scripts/sign-beta.mjs
+      - name: Check the signed update before publishing
+        shell: pwsh
+        run: |
+          node scripts/check-beta-updater.cjs "$env:LOCALAPPDATA/Programs/x1-chat"
+          if ($LASTEXITCODE) { throw 'Signed patch failed verification' }
       - name: Publish the complete prerelease
         shell: pwsh
         env:
@@ -106,4 +116,6 @@ jobs:
           $v = $env:GITHUB_REF_NAME.Substring(1)
           $files = Get-ChildItem "dist-electron/$v/publish" -File
           if ($files.Count -ne 5) { throw 'Missing release assets' }
-          gh release create $env:GITHUB_REF_NAME --verify-tag --prerelease --latest=false --generate-notes --title "X1 Chat $v for Windows x64" $files.FullName
+          $assets = @($files.FullName)
+          $notes = 'Beta 4 and newer check for this update automatically. Choose Restart to update or quit normally. Your local model stays on this PC. Beta 3 users can run the Update executable once. New users should download Setup. Windows may show an unknown publisher warning. Check the file against SHA256SUMS.txt before opening it.'
+          gh release create $env:GITHUB_REF_NAME --verify-tag --prerelease --latest=false --notes $notes --title "X1 Chat $v for Windows x64" @assets
