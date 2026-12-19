@@ -19,6 +19,18 @@ export default async function DownloadPage() {
           <a className="quiet-link" href={release.releaseUrl}>Release notes <ArrowUpRight size={15} /></a>
         </div>
       </section>
+      <section className="upgrade-beta" aria-labelledby="existing-install">
+        <div>
+          <h2 id="existing-install">Already using X1 Chat?</h2>
+          <p>Beta 4 and later download updates in the background. Choose <strong>Restart to update</strong> or quit when you’re done.</p>
+          <p>On Beta 3, close X1 Chat and run this one-time upgrade. It keeps your local model and chats. If the model is missing, use the full installer above.</p>
+        </div>
+        <div>
+          <a className="pill" href={release.updateUrl}><ArrowDownToLine size={18}/> Upgrade Beta 3</a>
+          <small>{(release.update.bytes / 1048576).toFixed(1)} MiB · Existing installations only</small>
+          <details><summary>Upgrade SHA-256</summary><code>{release.update.sha256}</code></details>
+        </div>
+      </section>
       <section className="installation">
         <div>
           <h2>Start in minutes</h2>
@@ -32,7 +44,7 @@ export default async function DownloadPage() {
         </div>
         <div className="verify-file">
           <h3>Verify your installer</h3>
-          <p>This beta is unsigned. Windows may show a SmartScreen warning. Only open the file if its SHA-256 matches.</p>
+          <p>Windows may show an unknown publisher warning. Compare the full installer with this SHA-256 before opening it.</p>
           <code>{release.sha256}</code>
           <details><summary>How to check in PowerShell</summary>
             <p>Open PowerShell in the download folder and run</p><code>Get-FileHash .\{release.filename} -Algorithm SHA256</code>

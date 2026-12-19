@@ -29,8 +29,16 @@ function compareVersions(a, b) {
   if (va.pre && !vb.pre) return -1
   if (!va.pre && vb.pre) return 1
   if (va.pre && vb.pre) {
-    if (va.pre > vb.pre) return 1
-    if (va.pre < vb.pre) return -1
+    const a = va.pre.split('.'), b = vb.pre.split('.')
+    for (let i = 0; i < Math.max(a.length,b.length); i++) {
+      if (a[i] === b[i]) continue
+      if (a[i] === undefined) return -1
+      if (b[i] === undefined) return 1
+      const numericA = /^\d+$/.test(a[i]), numericB = /^\d+$/.test(b[i])
+      if (numericA !== numericB) return numericA ? -1 : 1
+      if (numericA) return BigInt(a[i]) > BigInt(b[i]) ? 1 : -1
+      return a[i] > b[i] ? 1 : -1
+    }
   }
   return 0
 }

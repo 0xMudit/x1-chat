@@ -91,3 +91,11 @@ body { background:var(--paper); color:var(--text); }
 .mast nav a:hover,.colophon a:hover,.launch a.quiet-link:hover { text-decoration:underline; text-underline-offset:4px; }
 ::selection { background:#ffb89e80 }
 @media(prefers-reduced-motion:reduce) { html {scroll-behavior:auto}.pill:hover{transform:none} }
+
+.upgrade-beta {display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:center;gap:36px;border-block:1px solid #d7cfc3;margin:52px auto 0;padding:32px 0;}
+.upgrade-beta h2 {font-size:clamp(26px,3.4vw,38px);line-height:1.08;margin:0 0 14px;}
+.upgrade-beta p {font-size:16px;line-height:1.58;max-width:58ch;margin:10px 0;}
+.upgrade-beta small {display:block;margin:10px 0;font-size:13px;}
+.upgrade-beta summary {cursor:pointer;font-size:14px;}
+.upgrade-beta code {display:block;overflow-wrap:anywhere;font-size:12px;margin-top:10px;}
+@media(max-width:760px){.upgrade-beta{grid-template-columns:1fr;gap:16px;}}

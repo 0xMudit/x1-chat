@@ -1,0 +1,109 @@
+name: Windows beta
+on:
+  push:
+    tags: ['v*.*.*-beta.*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: windows-beta-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  inspect:
+    permissions:
+      contents: write
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.check.outputs.build }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]] || exit 1
+          # Never overwrite a published version or a manually staged draft.
+          if gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+  build:
+    needs: inspect
+    if: needs.inspect.outputs.build == 'true'
+    runs-on: windows-latest
+    environment: x1-windows-beta
+    timeout-minutes: 55
+    permissions:
+      contents: write
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Validate tag and test sources
+        shell: pwsh
+        run: |
+          if ("v$((Get-Content package.json -Raw | ConvertFrom-Json).version)" -ne $env:GITHUB_REF_NAME) { throw 'Version mismatch' }
+          npm ci
+          if ($LASTEXITCODE) { throw 'npm ci failed' }
+          npm run typecheck
+          if ($LASTEXITCODE) { throw 'Type check failed' }
+          npm test
+      - name: Restore the pinned model from the public bootstrap release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $setup = 'X1-Chat-Setup-2.0.2-beta.3.exe'
+          gh release download v2.0.2-beta.3 --pattern $setup --dir $env:RUNNER_TEMP
+          $source = Join-Path $env:RUNNER_TEMP $setup
+          if ((Get-FileHash $source).Hash -ne 'a6b248f35f9a123eb69fff32684790fa69c6ce492cf7ccf85d595240cb427d13') { throw 'Bootstrap mismatch' }
+          7z e $source 'resources\model\*.gguf' '-omodel' -y
+          if ($LASTEXITCODE) { throw 'Extraction failed' }
+          npm run prepare:engine
+      - name: Build desktop server
+        run: |
+          npm run build
+          if ($LASTEXITCODE) { throw 'Build failed' }
+          node scripts/prepare-server.mjs
+      - name: Package Windows executables
+        env:
+          WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+        run: |
+          node scripts/windows-beta.mjs update
+          if ($LASTEXITCODE) { throw 'Update package failed' }
+          node scripts/windows-beta.mjs setup
+      - name: Install, reconstruct patch, upgrade and verify model preservation
+        shell: pwsh
+        run: |
+          $v = $env:GITHUB_REF_NAME.Substring(1)
+          $dir = "dist-electron/$v"
+          $p = Start-Process "$dir/setup/X1-Chat-Setup-$v.exe" -ArgumentList '/S' -WindowStyle Hidden -Wait -PassThru
+          if ($p.ExitCode) { throw 'Setup failed' }
+          node scripts/verify-installed.mjs
+          if ($LASTEXITCODE) { throw 'Clean install verification failed' }
+          node scripts/make-patch.mjs "$dir/update" "$env:LOCALAPPDATA/Programs/x1-chat"
+          if ($LASTEXITCODE) { throw 'Patch mismatch' }
+          $p = Start-Process "$dir/update/X1-Chat-Update-$v.exe" -ArgumentList '/S' -WindowStyle Hidden -Wait -PassThru
+          if ($p.ExitCode) { throw 'Upgrade failed' }
+          node scripts/verify-installed.mjs
+      - name: Sign verified artifacts
+        env:
+          X1_BETA_SIGNING_KEY: ${{ secrets.X1_BETA_SIGNING_KEY }}
+        run: node scripts/sign-beta.mjs
+      - name: Publish the complete prerelease
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = $env:GITHUB_REF_NAME.Substring(1)
+          $files = Get-ChildItem "dist-electron/$v/publish" -File
+          if ($files.Count -ne 5) { throw 'Missing release assets' }
+          gh release create $env:GITHUB_REF_NAME --verify-tag --prerelease --latest=false --generate-notes --title "X1 Chat $v for Windows x64" $files.FullName

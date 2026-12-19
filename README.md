@@ -12,7 +12,7 @@ X1 Chat runs Qwen3.5 on your Windows PC. The installer includes the model, visio
 - Reply cache for repeat prompts (streamed replay), model list cache, and long-lived static asset cache
 - CPU inference with an 8,192-token context limit
 - Chat history in local SQLite, with an optional Neon Postgres layer and localStorage fallback
-- One-click desktop auto-update with download progress
+- Signed background updates with model reuse on Windows
 - Image attachments
 - Markdown rendering with an HTML allowlist and LaTeX math (KaTeX)
 - Context window trimming to fit `num_ctx`
@@ -53,23 +53,27 @@ Use Node.js 22.12+ and npm. Download the Q4_K_M GGUF and mmproj-Q8_0 GGUF from [
 
 The preparation script verifies both models and downloads the checksum-pinned CPU build of llama.cpp. Run npm run dist for the complete installer. Electron starts the model process on a private loopback port and stops it on exit. For web-only development, provide a llama.cpp server with the same model and alias Qwen3.5-0.8B.
 
-### Auto-update
+### Windows beta updates
 
-The desktop app checks GitHub releases once after startup and every 6 hours. When a newer version is found, a card in the bottom-right corner shows the new version and an **Update now** button. Clicking it downloads the installer with a live progress bar, then launches the installer and restarts the app.
+On Beta 3, run the model-free **Upgrade Beta 3** download once. New installations and installations missing a model file need the full setup instead. Back up important chats first.
 
-To publish an update:
+Beta 4 and newer check published GitHub releases at startup and every 30 minutes while online. The app downloads a signed manifest and a compressed patch, then combines that patch with verified local runtime blocks. A changed runtime can require the larger Update executable. Neither path downloads the model. Select **Restart to update** or quit normally to install. Allow setup to finish before reopening X1 Chat. Keep 3 GB free. Offline use continues if a release check fails.
 
-1. Bump `version` in `package.json`.
-2. Run `npm run dist` on the target OS.
-3. Create a GitHub release tagged `v<version>` (for example `v2.1.0`) and attach the installer to it (the `.exe` on Windows, `.dmg` on macOS, `.AppImage` on Linux).
+### Publishing a new beta
 
-The updater reads the latest GitHub release from `0xMudit/x1-chat`. Set `X1_UPDATE_URL` to point at your own JSON manifest instead (useful for testing or self-hosting):
+Start from a commit containing the Windows beta workflow. Review your changes and bump the version in both package files. For example, after committing your features on the Beta 4 line, run
 
-```json
-{ "version": "2.1.0", "url": "https://example.com/X1-Chat-Setup-2.1.0.exe", "notes": "What's new", "size": 12345678 }
-```
+    npm version 2.0.2-beta.5 --no-git-tag-version
+    git add package.json package-lock.json
+    git commit -m "Release Windows beta 5"
+    git tag v2.0.2-beta.5
+    git push origin refs/tags/v2.0.2-beta.5
 
-In development, update checks are skipped unless `X1_UPDATE_URL` is set. `X1_UPDATE_CHECK_DELAY_MS` overrides the startup delay before the first check.
+The tag must match the package version. The Windows beta workflow tests the source, restores the pinned model, builds both packages, installs them on a Windows runner, checks the models and patch, and publishes a signed prerelease. Leave the tag free of existing releases and drafts for automatic publishing. Source pushes alone do not trigger publication. A manually published beta needs all five assets produced by the same process. The download site checks signed beta metadata with a five-minute cache.
+
+The x1-windows-beta environment requires X1_BETA_SIGNING_KEY, an Ed25519 PKCS#8 PEM whose public key matches desktop/update-public.pem and the website. Keep the private key outside the repository. Only trusted maintainers should have beta tag creation rights. Changing the public key requires an upgrade signed by the old key first. The manifest authenticates the installer hashes. For Windows Authenticode, supply WIN_CSC_LINK and WIN_CSC_KEY_PASSWORD in that environment. Without those credentials Windows may warn about an unknown publisher.
+
+For local packaging after the production build, run scripts/prepare-server.mjs, scripts/windows-beta.mjs update, scripts/windows-beta.mjs setup, scripts/make-patch.mjs and scripts/sign-beta.mjs with Node in that order. Signed assets are under dist-electron/<version>/publish. Run node scripts/check-beta-updater.cjs with a previous installation folder to exercise the update logic. Add --exit to simulate normal exit or --live to verify the public GitHub feed. The harness records the installer command without executing it.
 
 ## Environment variables
 
@@ -79,8 +83,6 @@ In development, update checks are skipped unless `X1_UPDATE_URL` is set. `X1_UPD
 | `X1_DB_PATH` | No | SQLite file path. Default: `data/x1chat.db` (see `lib/db.ts`) |
 | `X1_RESPONSE_CACHE_TTL_MS` | No | Reply cache TTL in milliseconds. Default: `600000` (10 minutes). `0` disables the cache (see `lib/response-cache.ts`) |
 | X1_ENGINE_KEY | No | API key for a standalone llama.cpp server. Desktop generates a fresh key per session. |
-| `X1_UPDATE_URL` | No | Custom update feed URL (GitHub release JSON or simple manifest). Default: latest GitHub release (see `desktop/updater.cjs`) |
-| `X1_UPDATE_CHECK_DELAY_MS` | No | Delay before the first update check after the desktop window loads. Default: `3500` |
 | `DATABASE_URL` | No | Only for the optional cloud Neon layer (`lib/neon-db.ts`). Not used by the app by default. |
 
 ## Docker

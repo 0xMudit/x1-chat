@@ -1,231 +1,157 @@
-// Desktop auto-updater: checks GitHub releases (or X1_UPDATE_URL), downloads
-// the new installer with progress events, then launches it and quits.
-
-const { app, ipcMain, shell } = require('electron')
+// Windows beta updater. Trust the embedded release key, never a URL or a
+// checksum supplied by GitHub alone. The full model installer is never selected.
+const { app, ipcMain } = require('electron')
 const { spawn } = require('node:child_process')
 const fs = require('node:fs')
-const http = require('node:http')
-const https = require('node:https')
 const path = require('node:path')
-const { URL } = require('node:url')
-const { isNewer, normalizeRelease, pickAsset, downloadFile } = require('./updater-core.cjs')
+const crypto = require('node:crypto')
+const { repo, manifestName, rootURL, latest, authenticate, validFile, rebuild } = require('./release.cjs')
+const key = fs.readFileSync(path.join(__dirname, 'update-public.pem'))
+const api = 'https://api.github.com/repos/' + repo + '/releases?per_page=50'
+const interval = 30 * 60 * 1000
 
-const DEFAULT_FEED = 'https://api.github.com/repos/0xMudit/x1-chat/releases/latest'
-const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000 // every 6 hours
-const CHECK_DELAY_MS = Number(process.env.X1_UPDATE_CHECK_DELAY_MS) || 3500
-
-let mainWindow = null
-let status = { status: 'idle' }
-let release = null
-let checkTimer = null
-let downloading = false
-
-function log(...args) {
-  console.log('[x1:updater]', ...args)
-}
-
-function setStatus(next) {
-  status = next
-  if (process.env.X1_DESKTOP_SMOKE) log('state', JSON.stringify(next))
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send('updater:status', status)
+async function get(url, limit, consume) {
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 20 * 60 * 1000)
+  let stall
+  function reset() {
+    clearTimeout(stall)
+    stall = setTimeout(() => controller.abort(), 45000)
   }
-}
-
-function getJson(url, redirects = 0) {
-  return new Promise((resolve, reject) => {
-    let parsed
-    try { parsed = new URL(url) } catch { reject(new Error('Invalid update URL')); return }
-    if (!/^https?:$/.test(parsed.protocol)) { reject(new Error('Unsupported update URL')); return }
-    const client = parsed.protocol === 'https:' ? https : http
-    const req = client.get(
-      parsed,
-      {
-        headers: {
-          'User-Agent': `X1-Chat/${app.getVersion()}`,
-          Accept: 'application/json',
-        },
-      },
-      res => {
-        if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
-          res.resume()
-          if (redirects >= 5) { reject(new Error('Too many redirects')); return }
-          resolve(getJson(new URL(res.headers.location, url).toString(), redirects + 1))
-          return
-        }
-        if (res.statusCode < 200 || res.statusCode >= 300) {
-          res.resume()
-          reject(new Error(`Update feed returned HTTP ${res.statusCode}`))
-          return
-        }
-        let body = ''
-        res.setEncoding('utf8')
-        res.on('data', chunk => { body += chunk })
-        res.on('end', () => {
-          try { resolve(JSON.parse(body)) }
-          catch { reject(new Error('Invalid update feed JSON')) }
-        })
-      }
-    )
-    req.on('error', reject)
-    req.setTimeout(15000, () => req.destroy(new Error('Update check timed out')))
-  })
-}
-
-async function checkForUpdates() {
-  if (!app.isPackaged && !process.env.X1_UPDATE_URL) return null
-  if (downloading) return null
-  const feedUrl = process.env.X1_UPDATE_URL || DEFAULT_FEED
   try {
-    const data = await getJson(feedUrl)
-    const parsed = normalizeRelease(data)
-    if (!parsed) return null
-    const currentVersion = app.getVersion()
-    if (!isNewer(parsed.version, currentVersion)) {
-      log('up to date', currentVersion)
-      return null
+    reset()
+    const response = await fetch(url, { signal: controller.signal, headers: {
+      'User-Agent': 'X1-Chat/' + app.getVersion(), 'Accept-Encoding': 'identity'
+    } })
+    if (!response.ok || !response.url.startsWith('https://')) throw Error('Update service unavailable')
+    let count = 0
+    for await (const chunk of response.body) {
+      reset()
+      count += chunk.length
+      if (count > limit) throw Error('Update too large')
+      await consume(chunk, count)
     }
-    const asset = pickAsset(parsed.assets, process.platform)
-    if (!asset) {
-      log('update found but no installer asset for', process.platform)
-      return null
-    }
-    release = { ...parsed, asset }
-    log('update available', parsed.version, asset.name)
-    setStatus({
-      status: 'available',
-      version: parsed.version,
-      currentVersion,
-      size: asset.size || 0,
-      notes: parsed.notes || '',
-    })
-    return status
-  } catch (err) {
-    // Update checks are best-effort: never interrupt the user on network errors.
-    log('check failed:', err && err.message ? err.message : err)
-    return null
-  }
-}
-
-async function startDownload() {
-  if (downloading) return
-  if (!release || !release.asset) return
-  if (status.status !== 'available' && status.status !== 'error') return
-
-  downloading = true
-  const asset = release.asset
-  const version = release.version
-  const dir = path.join(app.getPath('temp'), 'x1-chat-update')
-  const safeName = path.basename(asset.name).replace(/[^\w.\- ]+/g, '_') || 'X1-Chat-Update.exe'
-  const filePath = path.join(dir, safeName)
-
-  try {
-    fs.mkdirSync(dir, { recursive: true })
-    try { fs.rmSync(filePath, { force: true }) } catch {}
-    setStatus({ status: 'downloading', version, progress: 0, received: 0, total: asset.size || 0 })
-
-    await downloadFile(
-      asset.url,
-      filePath,
-      (received, total) => {
-        const denominator = total || asset.size || 0
-        const progress = denominator > 0 ? Math.min(100, Math.round((received / denominator) * 100)) : 0
-        setStatus({
-          status: 'downloading',
-          version,
-          progress,
-          received,
-          total: denominator,
-        })
-      },
-      0,
-      { 'User-Agent': `X1-Chat/${app.getVersion()}` }
-    )
-
-    log('download complete', filePath)
-    setStatus({ status: 'downloaded', version, progress: 100, filePath })
-    // Give the UI a moment to show 100%, then launch the installer automatically.
-    setTimeout(() => installUpdate(), 900)
-  } catch (err) {
-    log('download failed:', err && err.message ? err.message : err)
-    setStatus({
-      status: 'error',
-      version,
-      error: err && err.message ? err.message : 'Update failed',
-    })
+    return count
   } finally {
-    downloading = false
+    clearTimeout(stall)
+    clearTimeout(timeout)
+    controller.abort()
   }
 }
 
-function installUpdate() {
-  if (!status.filePath) return
-  const filePath = status.filePath
-  const version = status.version
-  if (process.env.X1_DESKTOP_SMOKE) {
-    log('smoke: skipping installer launch', filePath)
-    return
-  }
-  setStatus({ status: 'installing', version, progress: 100 })
+async function json(url, limit) {
+  const data = []
+  await get(url, limit, chunk => data.push(chunk))
+  return JSON.parse(Buffer.concat(data).toString('utf8'))
+}
 
+async function download(base, asset, dest, progress) {
+  const file = await fs.promises.open(dest, 'wx')
   try {
-    if (process.platform === 'win32') {
-      // Launch the NSIS installer once this app has quit so it can replace files.
-      app.once('will-quit', () => {
-        try {
-          const child = spawn(filePath, [], { detached: true, stdio: 'ignore' })
-          child.unref()
-        } catch (err) {
-          log('failed to launch installer:', err && err.message ? err.message : err)
-        }
-      })
-      setTimeout(() => app.quit(), 600)
-    } else {
-      if (process.platform === 'linux') {
-        try { fs.chmodSync(filePath, 0o755) } catch {}
-      }
-      shell.openPath(filePath).catch(() => {})
-      setStatus({
-        status: 'installing',
-        version,
-        progress: 100,
-        message: 'The installer was opened. Follow its steps to finish updating.',
-      })
-    }
-  } catch (err) {
-    log('install failed:', err && err.message ? err.message : err)
-    setStatus({ status: 'error', version, error: err && err.message ? err.message : 'Install failed' })
-  }
+    const size = await get(base + asset.name, asset.bytes, async (chunk, count) => {
+      await file.writeFile(chunk)
+      progress(count, asset.bytes)
+    })
+    if (size !== asset.bytes) throw Error('Short download')
+  } finally { await file.close() }
+  if (!await validFile(dest, asset)) throw Error('Update file verification failed')
+}
+
+// Recheck the cached executable immediately before handing it to Windows.
+function intact(file, asset) {
+  const fd = fs.openSync(file, 'r')
+  try {
+    if (fs.fstatSync(fd).size !== asset.bytes) return false
+    const hash = crypto.createHash('sha256')
+    const block = Buffer.allocUnsafe(1024 * 1024)
+    let n
+    while ((n = fs.readSync(fd, block, 0, block.length, null))) hash.update(block.subarray(0,n))
+    return hash.digest('hex') === asset.sha256
+  } finally { fs.closeSync(fd) }
 }
 
 function initUpdater(win) {
-  mainWindow = win
-
-  ipcMain.handle('updater:get-state', () => status)
-  ipcMain.handle('updater:update', async () => {
-    if (status.status === 'available' || status.status === 'error') {
-      startDownload().catch(() => {})
+  let state = { status: 'idle' }, busy = false, pending, restart = false
+  const enabled = process.platform === 'win32' && app.isPackaged && !process.env.X1_DESKTOP_SMOKE
+  const root = path.dirname(process.execPath)
+  const cache = path.join(app.getPath('userData'), 'updates')
+  function show(next) {
+    state = next
+    if (!win.isDestroyed()) win.webContents.send('updater:status', state)
+  }
+  async function check() {
+    if (!enabled || busy || pending) return
+    busy = true
+    let version, temp, patch
+    try {
+      const list = await json(api, 8 * 1024 * 1024)
+      version = latest(list, app.getVersion())
+      if (!version) { show({status:'idle'}); return }
+      const base = rootURL(version)
+      const release = authenticate(await json(base + manifestName, 1024 * 1024), version, key)
+      await fs.promises.mkdir(cache, { recursive: true })
+      const file = path.join(cache, release.update.name)
+      // Remove only files created by this updater, after a successful upgrade.
+      for (const name of await fs.promises.readdir(cache)) {
+        if (/^X1-Chat-Update-[\d.]+(?:-beta\.\d+)?\.exe(?:\.part|\.patch)?$/.test(name) && name !== release.update.name)
+          await fs.promises.unlink(path.join(cache,name)).catch(() => {})
+      }
+      if (!await validFile(file, release.update)) {
+        const disk = await fs.promises.statfs(cache)
+        if (disk.bavail * disk.bsize < 3 * 1024 ** 3) throw Error('Free 3 GB for the update')
+        await fs.promises.rm(file, { force:true })
+        patch = file + '.patch'
+        temp = file + '.part'
+        let last = 0
+        const progress = (received,total) => {
+          if (Date.now() - last < 300 && received !== total) return
+          last = Date.now()
+          show({status:'downloading',version,received,total,progress:Math.floor(100 * received / total)})
+        }
+        await download(base, release.patch, patch, progress)
+        const ok = await rebuild(root, release, await fs.promises.readFile(patch), temp)
+        if (!ok) {
+          // An older runtime may have different bytes. This fallback still excludes both GGUFs.
+          await fs.promises.unlink(temp)
+          await download(base, release.update, temp, progress)
+        }
+        await fs.promises.rename(temp, file)
+      }
+      pending = { file, asset: release.update }
+      show({status:'downloaded', version})
+    } catch (err) {
+      console.warn('[x1] Update check:', err.message)
+      if (version) show({status:'error',version,error:err.message.startsWith('Free 3 GB') ?
+        err.message : 'Could not verify or download this update. X1 Chat will retry automatically.'})
+    } finally {
+      for (const item of [temp,patch]) if (item) await fs.promises.unlink(item).catch(() => {})
+      busy = false
     }
-    return status
+  }
+  ipcMain.handle('updater:get-state', () => state)
+  ipcMain.handle('updater:update', event => {
+    if (event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame) return state
+    if (pending && !restart) {
+      restart = true
+      show({status:'installing',version:state.version})
+      setTimeout(() => app.quit(), 250)
+    } else if (state.status === 'error') void check()
+    return state
   })
-
-  const firstCheck = () => {
-    if (process.env.X1_DESKTOP_SMOKE === 'update') {
-      checkForUpdates().then(found => {
-        if (found && found.status === 'available') startDownload().catch(() => {})
+  if (!enabled) return
+  setTimeout(check, 4000).unref()
+  setInterval(check, interval).unref()
+  app.once('will-quit', () => {
+    if (!pending) return
+    try {
+      if (!intact(pending.file, pending.asset)) throw Error('Staged installer changed')
+      const child = spawn(pending.file, restart ? ['/S','--force-run'] : ['/S'], {
+        detached:true, stdio:'ignore', windowsHide:true, cwd: cache
       })
-    } else {
-      setTimeout(() => checkForUpdates(), CHECK_DELAY_MS)
-    }
-  }
-  if (win.webContents.isLoading()) {
-    win.webContents.once('did-finish-load', firstCheck)
-  } else {
-    firstCheck()
-  }
-
-  checkTimer = setInterval(() => { checkForUpdates() }, CHECK_INTERVAL_MS)
-  if (checkTimer.unref) checkTimer.unref()
+      child.on('error', err => console.warn('[x1] Installer launch:', err.message))
+      child.unref()
+    } catch (err) { console.warn('[x1] Update skipped:', err.message) }
+  })
 }
 
-module.exports = { initUpdater, checkForUpdates }
+module.exports = { initUpdater }

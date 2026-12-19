@@ -95,7 +95,7 @@ export default async function ChangelogPage() {
   const [releases, beta] = await Promise.all([getReleases(), getLatestRelease()]);
   if (!releases.some(item => item.tag_name === "v" + beta.version)) {
     releases.unshift({ tag_name: "v" + beta.version, name: "Windows public beta", published_at: "",
-      body: "Collapsible chat history with Ctrl+B, a new app icon, sunset artwork, light and dark themes, four conversation starters and a simpler model information button. Includes Qwen3.5 for offline text and image chat.",
+      body: "Signed background updates, smaller downloads and the option to restart when ready. The Beta 3 upgrade reuses both local model files.",
       html_url: beta.releaseUrl });
   }
   return (
