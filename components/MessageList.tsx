@@ -2,12 +2,12 @@
 import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
 import {
-  ArrowDown, Check, Clock, Copy, RotateCcw, Zap,
+  ArrowDown, Check, Copy, RotateCcw,
 } from 'lucide-react'
 import { useStore } from '@/store'
 import { MarkdownContent } from './MarkdownContent'
 import type { Message } from '@/types'
-import { Badge } from '@/components/ui/badge'
+import { X1Mark } from './X1Mark'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
@@ -31,7 +31,7 @@ function UserMessage({ msg }: { msg: Message }) {
           ))}
         </div>
       )}
-      <div className="max-w-[82%] select-text whitespace-pre-wrap break-words rounded-[20px] rounded-br-md bg-primary px-4 py-2.5 text-[14.5px] leading-relaxed text-primary-foreground shadow-md shadow-primary/15 ring-1 ring-white/10">
+      <div className="user-message">
         {msg.content}
       </div>
     </article>
@@ -70,24 +70,12 @@ function AssistantMessage({ msg, isLast, onRegenerate }: { msg: Message; isLast:
   }
 
   return (
-    <article className="group grid animate-msg-in grid-cols-[32px_1fr] items-start gap-3">
-      <Image unoptimized width={192} height={192}
-        src="/icons/icon-192.png"
-        alt=""
-        className="mt-0.5 h-8 w-8 shrink-0 rounded-[10px] shadow-sm shadow-black/10 ring-1 ring-primary/20"
-      />
-
-      <div className="min-w-0 pt-0.5">
-        <div className="mb-1.5 flex items-center gap-2">
-          <span className="text-xs font-semibold tracking-tight text-foreground">X1 Chat</span>
-          <Badge variant="outline" className="h-[18px] rounded-full border-border/60 px-1.5 text-[9px] font-medium">
-            Local
-          </Badge>
-          {isStreaming && (
-            <span className="text-[10.5px] font-medium text-muted-foreground/80">generating…</span>
-          )}
-        </div>
-
+    <article className="group assistant-message animate-msg-in">
+      <div className="assistant-identity">
+        <X1Mark />X1 Chat
+        {isStreaming && <span role="status" className="sr-only">Generating…</span>}
+      </div>
+      <div className="min-w-0">
         {isPending ? (
           <TypingDots />
         ) : (
@@ -100,31 +88,8 @@ function AssistantMessage({ msg, isLast, onRegenerate }: { msg: Message; isLast:
           </p>
         )}
 
-        {showPerf && msg.perf && (
-          <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px] font-medium tabular-nums text-muted-foreground">
-            {msg.perf.tps ? (
-              <span className="inline-flex items-center gap-1 rounded-md border border-border/50 bg-secondary/40 px-1.5 py-0.5">
-                <Zap className="h-3 w-3 text-primary/80" />
-                {msg.perf.tps.toFixed(1)} t/s
-              </span>
-            ) : null}
-            {msg.perf.evalCount ? (
-              <span className="inline-flex items-center gap-1 rounded-md border border-border/50 bg-secondary/40 px-1.5 py-0.5">
-                <span className="text-[10px] text-muted-foreground/80">#</span>
-                {msg.perf.evalCount} tokens
-              </span>
-            ) : null}
-            {msg.perf.totalMs ? (
-              <span className="inline-flex items-center gap-1 rounded-md border border-border/50 bg-secondary/40 px-1.5 py-0.5">
-                <Clock className="h-3 w-3" />
-                {(msg.perf.totalMs / 1000).toFixed(1)}s
-              </span>
-            ) : null}
-          </div>
-        )}
-
         {!generating && (
-          <div className="mt-1.5 flex items-center gap-0.5 opacity-100 transition-opacity duration-150 focus-within:opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+          <div className="reply-actions">
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
@@ -154,6 +119,15 @@ function AssistantMessage({ msg, isLast, onRegenerate }: { msg: Message; isLast:
                 </TooltipTrigger>
                 <TooltipContent>Regenerate</TooltipContent>
               </Tooltip>
+            )}
+            {showPerf && msg.perf && (
+              <span className="reply-stats">
+                {[
+                  msg.perf.evalCount && msg.perf.evalCount + ' tokens',
+                  msg.perf.tps && msg.perf.tps.toFixed(1) + ' t/s',
+                  msg.perf.totalMs && (msg.perf.totalMs / 1000).toFixed(1) + 's',
+                ].filter(Boolean).join(' · ')}
+              </span>
             )}
           </div>
         )}
@@ -210,7 +184,7 @@ export function MessageList({ onRegenerate }: Props) {
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       <span role="status" className="sr-only">{generating?"Generating reply":"Ready"}</span><div ref={ref} onScroll={handleScroll} className="flex-1 scroll-smooth overflow-y-auto">
-        <div className="mx-auto flex min-h-full w-full max-w-[836px] flex-col gap-6 px-5 py-5 sm:px-8">
+        <div className="mx-auto flex min-h-full w-full max-w-[804px] flex-col gap-6 px-5 py-7 sm:px-8">
           {chat?.messages.map((msg, i) =>
               msg.role === 'user'
                 ? <UserMessage key={i} msg={msg} />

@@ -1,9 +1,9 @@
 'use client'
-import Image from 'next/image'
 import metadata from '../package.json'
+import { X1Mark } from './X1Mark'
 import { useRef, useState } from 'react'
 import {
-  History, MessageSquare, Moon, MoreHorizontal, Pencil, Pin, PinOff, Plus, Search,
+  History, Moon, MoreHorizontal, Pencil, Pin, PinOff, Plus, Search,
   PanelLeftClose, Settings, Sun, Trash2, Upload, X,
 } from 'lucide-react'
 import { UpdateButton } from '@/components/UpdateBanner'
@@ -13,7 +13,6 @@ import type { Chat } from '@/types'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Separator } from '@/components/ui/separator'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
@@ -33,7 +32,7 @@ interface Props {
 
 export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings, onImport }: Props) {
   const {
-    chats, activeId, generating, theme, online,
+    chats, activeId, generating, theme,
     setActiveId, updateChat, deleteChat, toggleTheme,
   } = useStore()
 
@@ -58,8 +57,10 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
 
   function newChat() {
     if (generating) return
+    setSearch('')
     setActiveId(null)
     onClose()
+    requestAnimationFrame(() => document.getElementById('promptInput')?.focus())
   }
 
   function openRename(c: Chat) {
@@ -115,12 +116,6 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
           onClick={() => { setActiveId(c.id); onClose() }}
           className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1.5 py-2 text-left text-[13px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring/60 disabled:pointer-events-none disabled:opacity-50"
         >
-          <MessageSquare
-            className={cn(
-              'h-3.5 w-3.5 shrink-0',
-              isActive ? 'text-primary' : 'text-muted-foreground/70'
-            )}
-          />
           <span className="truncate">{c.title || 'New chat'}</span>
           {c.pinned && <Pin className="h-3 w-3 shrink-0 text-primary/80" />}
         </button>
@@ -183,51 +178,43 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
         id="chat-sidebar"
         aria-label="Chat sidebar"
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex h-full w-[270px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar/95 backdrop-blur-2xl transition-transform duration-300 ease-out md:static md:translate-x-0 motion-reduce:transition-none',
+          'fixed inset-y-0 left-0 z-50 flex h-full w-[248px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-transform duration-300 ease-out md:static md:translate-x-0 motion-reduce:transition-none',
           collapsed ? 'md:hidden' : 'md:visible',
           open ? 'translate-x-0 shadow-2xl shadow-black/50' : 'invisible -translate-x-full'
         )}
       >
         {/* Brand */}
-        <div className="sidebar-brand flex items-center gap-3 px-4 pb-3 pt-4">
-          <Image unoptimized width={192} height={192}
-            src="/icons/icon-192.png"
-            alt=""
-            className="h-8 w-8 shrink-0"
-          />
-          <div className="min-w-0 leading-tight">
-            <div className="flex flex-col items-start gap-0.5">
-              <div className="truncate text-[17px] font-semibold tracking-tight">X1 Chat</div>
-              <button type="button" onClick={()=>window.dispatchEvent(new Event('x1-changelog'))}
-                aria-label="View changelog" title="What’s new" className="whitespace-nowrap rounded-sm text-[10px] font-medium text-primary hover:underline">
-                v{metadata.version}
-              </button>
-            </div>
-          </div>
+        <div className="sidebar-brand">
+          <X1Mark />
+          <span className="truncate"><span className="sr-only">X1 </span>Chat</span>
+          <button type="button" onClick={()=>window.dispatchEvent(new Event('x1-changelog'))}
+            aria-label="View changelog" title={'What’s new in v' + metadata.version}>
+            Beta {metadata.version.split('.').pop()}
+          </button>
           <Button variant="ghost" size="icon" className="ml-auto hidden shrink-0 md:inline-flex"
             onClick={onDesktopToggle} aria-label="Collapse sidebar" title="Collapse sidebar (Ctrl+B)"><PanelLeftClose size={18}/></Button>
           <Button variant="ghost" size="icon" className="ml-auto shrink-0 md:hidden"
             onClick={onClose} aria-label="Close sidebar"><X size={18}/></Button>
         </div>
 
-        <div className="sidebar-actions flex flex-col gap-2.5 px-3 pb-2 pt-3">
+        <div className="sidebar-actions">
           <Button
             onClick={newChat}
             disabled={generating}
-            className="w-full justify-start gap-2.5 shadow-none"
+            variant="ghost" className="new-chat"
           >
-            <Plus />
+            <Plus strokeWidth={2.2} />
             New chat<span className="ml-auto text-[11px] font-medium opacity-80">Ctrl N</span>
           </Button>
 
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Search size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
             <Input
               type="search"
               placeholder="Search chats"
               value={search}
               onChange={e => setSearch(e.target.value)}
-              className="h-9 pl-9"
+              className="h-9 pl-10" aria-label="Search chats"
             />
           </div>
         </div>
@@ -235,14 +222,9 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
         <Projects onNavigate={onClose}/>
         {/* Chat lists */}
         <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 pb-2">
-          {savedChats.length === 0 ? (
-            <div className="px-2 pt-4">
-              <h3 className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">Recent</h3>
-              <p className="mt-3 text-[13px] leading-5 text-muted-foreground">Your chats will appear here.</p>
-            </div>
-          ) : (
+          {savedChats.length > 0 && (
             <>
-              {pinned.length > 0 && (
+              {filter(pinned).length > 0 && (
                 <>
                   <div className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                     Pinned
@@ -250,7 +232,7 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
                   {renderChatList(pinned)}
                 </>
               )}
-              {unpinned.length > 0 && (
+              {filter(unpinned).length > 0 && (
                 <>
                   <div className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
                     Recent
@@ -267,54 +249,30 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
           )}
         </nav>
 
-        {/* Bottom actions */}
-        <div className="px-3 pb-3">
-          <Separator className="mb-2" />
-          <div className="flex flex-col gap-0.5">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onImport} disabled={generating}
-              className="w-full justify-start gap-2.5 px-2.5 font-normal text-muted-foreground hover:text-foreground"
-            >
-              <Upload className="h-3.5 w-3.5" />
-              Import chat
-            </Button>
-            <Button variant="ghost" size="sm" onClick={()=>window.dispatchEvent(new Event('x1-changelog'))}
-              className="w-full justify-start gap-2.5 px-2.5 font-normal text-muted-foreground hover:text-foreground">
-              <History className="h-3.5 w-3.5"/>What’s new
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onSettings}
-              className="w-full justify-start gap-2.5 px-2.5 font-normal text-muted-foreground hover:text-foreground"
-            >
-              <Settings className="h-3.5 w-3.5" />
-              Settings
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={toggleTheme}
-              className="w-full justify-start gap-2.5 px-2.5 font-normal text-muted-foreground hover:text-foreground"
-            >
-              {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
-              {theme === 'dark' ? 'Light appearance' : 'Dark appearance'}
-            </Button>
-            <UpdateButton />
-          </div>
-          <div
-            className={cn(
-              'mt-2 flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium',
-              online
-                ? 'border-border/60 bg-secondary/40 text-muted-foreground'
-                : 'border-destructive/25 bg-destructive/10 text-destructive'
-            )}
-          >
-            <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', online ? 'bg-success' : 'bg-destructive')} />
-            {online ? 'Running locally' : 'Offline · Model unavailable'}
-          </div>
+        <div className="sidebar-footer">
+          <button type="button" onClick={onSettings} aria-label="Settings" className="settings-link">
+            <Settings size={18} />
+            <span>Settings</span>
+          </button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label="More options" title="Import, appearance and updates">
+                <MoreHorizontal />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent side="top" align="end" className="w-56">
+              <DropdownMenuItem onSelect={onImport} disabled={generating}><Upload />Import chat</DropdownMenuItem>
+              <DropdownMenuItem onSelect={()=>window.dispatchEvent(new Event('x1-changelog'))}>
+                <History />What’s new
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={toggleTheme}>
+                {theme === 'dark' ? <Sun /> : <Moon />}
+                {theme === 'dark' ? 'Light appearance' : 'Dark appearance'}
+              </DropdownMenuItem>
+              <UpdateButton />
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </aside>
 

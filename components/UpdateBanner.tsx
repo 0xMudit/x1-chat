@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowDownToLine, CircleCheck, RefreshCw, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { useStore } from '@/store'
 import type { UpdaterState } from '@/types/updater'
 
@@ -50,12 +51,12 @@ export function UpdateButton() {
     : installing ? 'Restarting…' : current ? 'You’re up to date' : status === 'error' ? 'Retry update check' : 'Check for updates'
   const Icon = current ? CircleCheck : ready || downloading ? ArrowDownToLine : RefreshCw
   return (
-    <Button variant="ghost" size="sm" onClick={action} disabled={checking || downloading || installing || (ready && generating)}
+    <DropdownMenuItem aria-label={label} onSelect={event=>{event.preventDefault();action()}} disabled={checking || downloading || installing || (ready && generating)}
       title={ready && generating ? 'Finish the current reply before restarting.' : state.error || (version ? 'Version '+version : 'Check GitHub for a new version')}
-      className={'w-full justify-start gap-2.5 px-2.5 font-normal disabled:opacity-80 '+(ready ? 'text-primary' : 'text-muted-foreground hover:text-foreground')}>
+      className={ready ? 'text-primary' : ''}>
       <Icon aria-hidden="true" className={'h-3.5 w-3.5 '+(checking || installing ? 'motion-safe:animate-spin' : '')} />
       <span role="status">{label}</span>
-    </Button>
+    </DropdownMenuItem>
   )
 }
 

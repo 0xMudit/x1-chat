@@ -1,6 +1,6 @@
 'use client'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Activity, Braces, ChevronDown, Download, FileText, Keyboard, Menu, PanelLeftOpen } from 'lucide-react'
+import { Activity, Braces, ChevronDown, MoreHorizontal, FileText, Keyboard, Menu, PanelLeftOpen } from 'lucide-react'
 import { Yuri } from '@/components/Yuri'
 import { TemporaryChat } from '@/components/TemporaryChat'
 import { useStore } from '@/store'
@@ -8,7 +8,6 @@ import type { LocalModel } from '@/types'
 import { shortModelName } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
@@ -97,7 +96,7 @@ export function Header({
   }, [loadModels])
 
   return (
-    <header className={'app-header flex h-[60px] shrink-0 items-center gap-2 border-b bg-background px-4 sm:px-6'+(home?' home-header':'')}>
+    <header className={'app-header flex h-14 shrink-0 items-center gap-2 bg-background px-4 sm:px-6'+(home?' home-header':'')}>
       {/* Mobile menu toggle */}
       <Button
         variant="ghost"
@@ -129,10 +128,10 @@ export function Header({
         <TooltipContent>Expand sidebar (Ctrl+B)</TooltipContent>
       </Tooltip>}
 
-      {!home && <h2 className="min-w-0 flex-1 truncate px-2 text-sm font-medium">{title}</h2>}
+      {!home && !activeId?.startsWith('temp-') && <h2 className="min-w-0 flex-1 truncate px-2 text-sm font-medium">{title}</h2>}
       {online ? (
-        <button className="engine-link" type="button" onClick={onModelInfo} aria-label="Model info" title="Model details">
-          <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-success" />
+        <button className="engine-link" type="button" onClick={onModelInfo} aria-label="Model info" title="Running locally · Model details">
+          <span className="h-2 w-2 shrink-0 rounded-full bg-success" />
           <span className="truncate">{shortModelName(selectedModel)}</span><ChevronDown size={15}/>
         </button>
       ) : (
@@ -143,7 +142,7 @@ export function Header({
 
       {/* Perf overlay */}
       {settings.showPerf && perf && generating && (
-        <Badge variant="default" className="h-7 shrink-0 gap-1.5 px-2.5 text-[11px] tabular-nums">
+        <Badge variant="default" className="live-perf h-7 shrink-0 gap-1.5 px-2.5 text-[11px] tabular-nums">
           <Activity className="h-3 w-3 animate-pulse" />
           {perf.tps.toFixed(1)} t/s
           <span className="opacity-70">·</span>
@@ -151,34 +150,19 @@ export function Header({
         </Badge>
       )}
 
-      {home && <div className="flex-1"/>}
+      {(home || activeId?.startsWith('temp-')) && <div className="flex-1"/>}
       <TemporaryChat/>
-      {!home && <Separator orientation="vertical" className="mx-1 hidden h-5 sm:block" />}
-
       <Yuri home={home}/>
-      {/* Shortcuts */}
-      {!home && <Tooltip>
-        <TooltipTrigger asChild>
-          <Button variant="ghost" size="icon" onClick={onShortcuts} aria-label="Keyboard shortcuts">
-            <Keyboard className="h-4 w-4" />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>Keyboard shortcuts (Ctrl+/)</TooltipContent>
-      </Tooltip>}
-
-      {/* Export menu */}
       {!home && <DropdownMenu open={exportOpen} onOpenChange={onExportOpenChange}>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="Export chat">
-                <Download className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-          </TooltipTrigger>
-          <TooltipContent>Export chat (Ctrl+E)</TooltipContent>
-        </Tooltip>
-        <DropdownMenuContent align="end" className="w-48">
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon" aria-label="Chat actions" title="Export and keyboard shortcuts">
+            <MoreHorizontal />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-52">
+          <DropdownMenuItem onSelect={onShortcuts}>
+            <Keyboard /> Keyboard shortcuts
+          </DropdownMenuItem>
           <DropdownMenuItem onSelect={onExportMd}>
             <FileText />
             Export Markdown

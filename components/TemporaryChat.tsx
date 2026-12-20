@@ -1,5 +1,4 @@
 'use client'
-import { MessagesSquare } from 'lucide-react'
 import { useStore } from '@/store'
 
 export function TemporaryChat() {
@@ -16,6 +15,6 @@ export function TemporaryChat() {
   }
   return <button type="button" className="temporary-toggle" role="switch" aria-checked={active}
     aria-label="Temporary chat" disabled={generating} onClick={toggle} title="Temporary chats are cleared when you leave the chat">
-    <MessagesSquare size={20}/><span>Temporary chat</span><span className="toggle-track" aria-hidden="true"/>
+    <span>Temporary chat</span><span className="toggle-track" aria-hidden="true"/>
   </button>
 }

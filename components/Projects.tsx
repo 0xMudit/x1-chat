@@ -69,7 +69,7 @@ export function Projects({onNavigate}:{onNavigate:()=>void}){
  <div className="project-nav print:hidden">
   <button onClick={()=>{setFolder(project);setOpen(true);setNotice('')}} className="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 hover:bg-accent"><Folder size={14}/>{project||'Workspace'}</button>
   <ProjectEditor/><Workflows apply={text=>{onNavigate();window.dispatchEvent(new CustomEvent('x1-compose',{detail:text}))}}/>
-  {!!chat?.messages.length&&<button className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 hover:bg-accent" onClick={()=>{onNavigate();setFind(!find)}}><Search size={13}/>Find</button>}
+  {!!chat?.messages.length&&<button className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 hover:bg-accent" onClick={()=>{onNavigate();setFind(!find)}}><Search size={13}/>Find in this chat</button>}
  </div>
  {find&&chat&&createPortal(<div className="mx-auto flex max-w-md items-center gap-2 p-2 text-xs">
   <input autoFocus placeholder="Find in this chat" className="min-w-0 flex-1 rounded-lg bg-secondary p-2" value={q}

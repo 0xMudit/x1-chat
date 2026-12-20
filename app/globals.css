@@ -2,86 +2,59 @@
 @tailwind components;
 @tailwind utilities;
 
-/* X1 Chat · sunset palette */
+/* X1 Chat · warm neutrals */
 
 @layer base {
   :root {
     color-scheme: dark;
-
-    --background: 228 17% 7%;
-    --foreground: 33 24% 94%;
-
-    --card: 224 15% 11%;
-    --card-foreground: 33 24% 94%;
-    --popover: 224 16% 12%;
-    --popover-foreground: 33 24% 94%;
-
-    --primary: 19 100% 70%;
-    --primary-foreground: 16 50% 10%;
-
-    --secondary: 225 13% 16%;
-    --secondary-foreground: 33 24% 94%;
-
-    --muted: 240 4% 13%;
-    --muted-foreground: 224 10% 72%;
-
-    --accent: 225 12% 18%;
-    --accent-foreground: 33 24% 94%;
-
-    --destructive: 3 100% 61%;
-    --destructive-foreground: 0 0% 100%;
-    --success: 135 60% 48%;
-
-    --border: 223 13% 21%;
-    --input: 240 4% 20%;
-    --ring: 14 100% 68%;
-
-    --sidebar: 228 20% 6%;
-    --sidebar-foreground: 33 24% 94%;
-    --sidebar-border: 225 13% 16%;
-    --sidebar-accent: 225 13% 16%;
-    --sidebar-accent-foreground: 33 24% 94%;
-
-    --radius: 0.875rem;
+    --background: 240 5% 12%;
+    --foreground: 40 15% 92%;
+    --card: 240 4% 17%;
+    --card-foreground: var(--foreground);
+    --popover: 240 4% 16%;
+    --popover-foreground: var(--foreground);
+    --primary: 17 74% 66%;
+    --primary-foreground: 20 30% 10%;
+    --secondary: 240 4% 21%;
+    --secondary-foreground: var(--foreground);
+    --muted: 240 4% 17%;
+    --muted-foreground: 42 5% 68%;
+    --accent: 240 4% 21%;
+    --accent-foreground: var(--foreground);
+    --destructive: 3 88% 69%;
+    --destructive-foreground: 0 0% 10%;
+    --success: 147 40% 59%;
+    --border: 240 4% 24%;
+    --input: var(--border);
+    --ring: 18 68% 64%;
+    --sidebar: 240 5% 9%;
+    --sidebar-foreground: var(--foreground);
+    --sidebar-border: 240 4% 18%;
+    --sidebar-accent: 240 4% 16%;
+    --sidebar-accent-foreground: var(--foreground);
+    --radius: .875rem;
   }
 
-  /* Light appearance */
   html[data-theme="light"] {
     color-scheme: light;
-
-    --background: 40 40% 98%;
-    --foreground: 240 6% 10%;
-
+    --background: 48 33% 98%;
+    --foreground: 36 10% 16%;
     --card: 0 0% 100%;
-    --card-foreground: 240 6% 10%;
     --popover: 0 0% 100%;
-    --popover-foreground: 240 6% 10%;
-
-    --primary: 12 79% 42%;
+    --primary: 16 61% 45%;
     --primary-foreground: 0 0% 100%;
-
-    --secondary: 34 14% 90%;
-    --secondary-foreground: 240 6% 10%;
-
-    --muted: 240 5% 92%;
-    --muted-foreground: 28 7% 37%;
-
-    --accent: 34 14% 90%;
-    --accent-foreground: 240 6% 10%;
-
-    --destructive: 3 100% 59%;
+    --secondary: 42 18% 92%;
+    --muted: 44 19% 94%;
+    --muted-foreground: 35 5% 39%;
+    --accent: 40 15% 91%;
+    --destructive: 3 76% 46%;
     --destructive-foreground: 0 0% 100%;
-    --success: 135 60% 38%;
-
-    --border: 240 6% 85%;
-    --input: 240 6% 83%;
-    --ring: 12 79% 42%;
-
-    --sidebar: 40 22% 94%;
-    --sidebar-foreground: 240 6% 10%;
-    --sidebar-border: 240 6% 88%;
-    --sidebar-accent: 240 5% 92%;
-    --sidebar-accent-foreground: 240 6% 10%;
+    --success: 148 49% 35%;
+    --border: 36 12% 85%;
+    --ring: 16 61% 45%;
+    --sidebar: 45 18% 95%;
+    --sidebar-border: 35 12% 88%;
+    --sidebar-accent: 40 14% 89%;
   }
 
   * {
@@ -97,7 +70,7 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
-      "Segoe UI Variable", "Segoe UI", Inter, system-ui, sans-serif;
+      "Segoe UI", Inter, system-ui, sans-serif;
     font-size: 15px;
     line-height: 1.5;
     letter-spacing: -0.011em;
@@ -146,7 +119,7 @@
   white-space: normal;
   line-height: 1.7;
   min-width: 0;
-  font-size: 14.5px;
+  font-size: 1rem;
   overflow-wrap: anywhere;
 }
 .msg-content p {
@@ -325,16 +298,6 @@
   }
 }
 
-.engine-link:focus-visible { outline:2px solid hsl(var(--primary)); outline-offset:3px }
-.engine-link { display:flex; align-items:center; gap:8px; border-radius:10px; padding:8px 11px; font-size:12px; font-weight:500; color:hsl(var(--muted-foreground)); }
-.engine-link:hover { background:hsl(var(--accent)); color:hsl(var(--foreground)); }
-#chatForm .prompt-box { border-color:hsl(var(--foreground)/.19); padding:12px; background:hsl(var(--card)); }
-#chatForm .prompt-box:focus-within { border-color:hsl(var(--primary)/.75); }
-aside nav { scrollbar-width:thin; }
-aside button { font-size:13px; }
-@media(max-width:640px) { #chatForm .prompt-box { padding:8px; } }
-#chatForm .prompt-box{box-shadow:0 12px 38px #0002;border-radius:22px}
-#chatForm .prompt-box:focus-within{box-shadow:0 0 0 3px hsl(var(--primary)/.09)}
 .x1-still *, .x1-still *::after, .x1-still *::before {animation-duration:0.01ms!important;transition:none!important;scroll-behavior:auto!important}
 .x1-contrast {--muted-foreground:0 0% 28%;--border:0 0% 40%}
 [data-theme=dark].x1-contrast {--muted-foreground:0 0% 90%;--border:0 0% 68%}

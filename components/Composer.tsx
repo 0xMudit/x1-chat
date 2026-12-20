@@ -1,13 +1,11 @@
 'use client'
 import Image from 'next/image'
 import { useRef, useState, useEffect } from 'react'
-import { AlertTriangle, ArrowUp, ImageIcon, ImagePlus, Lock, Plus, Square, X } from 'lucide-react'
+import { AlertTriangle, ArrowUp, ImageIcon, Plus, Square, X } from 'lucide-react'
 import { useStore } from '@/store'
-import { cn, estimateTokens, formatTokenCount } from '@/lib/utils'
+import { estimateTokens, formatTokenCount } from '@/lib/utils'
 import { MAX_IMAGES } from '@/lib/validate'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Kbd } from '@/components/ui/kbd'
 import {ImageTools} from './ImageTools'
 import {draft,useDesk} from '@/lib/workspace'
 import {extract,evidence,SourceFile} from '@/lib/documents'
@@ -180,7 +178,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
   }
 
   return (
-    <div className={home?'home-composer':'shrink-0 px-5 pb-4 pt-2 sm:px-8'}>
+    <div className={home?'home-composer':'thread-composer'}>
       {attachError && (
         <div className="mx-auto mb-2 flex max-w-[772px] items-center gap-2 rounded-xl border border-destructive/25 bg-destructive/10 px-3 py-2 text-xs text-destructive">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
@@ -212,9 +210,10 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
         </div>
       )}
 
-      <form id="chatForm" onSubmit={handleSubmit} className="mx-auto max-w-[772px]">
+      <form id="chatForm" onSubmit={handleSubmit} className="mx-auto max-w-[740px]">
         <div
-          className="prompt-box flex items-end gap-1 rounded-[20px] border border-border/70 bg-card/80 p-2 pl-2 shadow-md shadow-black/5 backdrop-blur-2xl transition-all duration-200 focus-within:border-primary/50 focus-within:bg-card focus-within:ring-4 focus-within:ring-primary/10"
+          className="prompt-box"
+          onClick={e=>{if(e.target===e.currentTarget) textareaRef.current?.focus()}}
           onDragOver={e => { e.preventDefault() }}
           onDrop={e => { e.preventDefault(); addImages(e.dataTransfer.files) }}
         >
@@ -224,7 +223,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
                 className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-within:ring-2 focus-within:ring-ring/60"
                 aria-label="Attach a file"
               >
-                {home?<Plus size={22}/>:<ImagePlus className="h-4 w-4" />}
+                <Plus size={20}/>
               </button>
             </TooltipTrigger>
             <TooltipContent>Attach an image, PDF or text file</TooltipContent>
@@ -238,14 +237,12 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
             className="hidden"
             onChange={e => { if (e.target.files) void addImages(Array.from(e.target.files)); e.target.value='' }}
           />
-          {home && <>
-            <button type="button" aria-label="Attach image" title="Attach image"
-              className="photo-picker" onClick={()=>photoInputRef.current?.click()}>
-              <ImageIcon size={21}/>
-            </button>
-            <input type="file" hidden multiple ref={photoInputRef} accept="image/png,image/jpeg,image/webp,image/gif"
-              onChange={e=>{if(e.target.files) void addImages(Array.from(e.target.files)); e.target.value=''}}/>
-          </>}
+          <button type="button" aria-label="Attach image" title="Attach image"
+            className="photo-picker" onClick={()=>photoInputRef.current?.click()}>
+            <ImageIcon size={21}/>
+          </button>
+          <input type="file" hidden multiple ref={photoInputRef} accept="image/png,image/jpeg,image/webp,image/gif"
+            onChange={e=>{if(e.target.files) void addImages(Array.from(e.target.files)); e.target.value=''}}/>
 
           <Textarea
             id="promptInput"
@@ -257,7 +254,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
             className="max-h-[200px] min-h-[40px] flex-1 resize-none rounded-none border-0 bg-transparent px-1.5 py-2 text-[14.5px] leading-relaxed shadow-none focus-visible:border-transparent focus-visible:ring-0"
           />
 
-          {home&&<div id="yuri-home-slot" className="yuri-home-trigger"/>}
+          <div id="yuri-slot" className="yuri-slot"/>
           {generating ? (
             <Tooltip>
               <TooltipTrigger asChild>
@@ -280,7 +277,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
                 <Button
                   type="submit"
                   size="icon"
-                  disabled={!online || !hasText}
+                  disabled={!online || !hasText || loading}
                   className="h-9 w-9 shrink-0 rounded-full shadow-none disabled:bg-secondary disabled:text-muted-foreground disabled:opacity-100 disabled:shadow-none"
                   aria-label="Send message"
                 >
@@ -292,47 +289,17 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
           )}
         </div>
 
-        <div className="composer-meta mx-auto mt-2 flex max-w-[772px] items-center justify-between gap-2 px-1">
-          <span className="hidden items-center gap-1.5 text-[11px] text-muted-foreground sm:flex">
-            <Kbd>Enter</Kbd> send
-            <span className="mx-0.5 opacity-50">·</span>
-            <Kbd>Shift+Enter</Kbd> new line
-            <span className="mx-0.5 opacity-50">·</span>
-            <Kbd>Ctrl+/</Kbd> shortcuts
+        {usagePct >= 75 && (
+          <span className="context-usage" role="status">
+            {formatTokenCount(tokenCount)} of {formatTokenCount(ctx)} context used
           </span>
-          <div className="ml-auto flex items-center gap-2">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Badge
-                  variant="outline"
-                  className={cn(
-                    'h-6 gap-1.5 px-2.5 font-mono text-[10.5px] tabular-nums',
-                    usagePct >= 90 && 'border-destructive/40 text-destructive',
-                    usagePct >= 75 && usagePct < 90 && 'border-amber-500/40 text-amber-500'
-                  )}
-                >
-                  <span
-                    className={cn(
-                      'h-1.5 w-1.5 rounded-full',
-                      usagePct >= 90 ? 'bg-destructive' : usagePct >= 75 ? 'bg-amber-500' : 'bg-success/80'
-                    )}
-                  />
-                  {formatTokenCount(tokenCount)}
-                  <span className="text-muted-foreground/70">/ {formatTokenCount(ctx).replace(' tok', '')}</span>
-                </Badge>
-              </TooltipTrigger>
-              <TooltipContent>
-                Estimated chat and prompt tokens · {usagePct}% of the {ctx.toLocaleString()} token context
-              </TooltipContent>
-            </Tooltip>
-          </div>
-        </div>
+        )}
       </form>
-
-      <p className="composer-privacy mt-2.5 flex items-center justify-center gap-1.5 text-center text-[11px] tracking-[0.01em] text-muted-foreground">
-        <Lock className="h-3 w-3 opacity-70" />
-        Private on this device · Check important answers
-      </p>
+      {!home && (
+        <p className="composer-privacy">
+          {activeId?.startsWith('temp-') ? 'Messages disappear when you leave this chat.' : 'X1 Chat can make mistakes. Check important answers.'}
+        </p>
+      )}
     </div>
   )
 }

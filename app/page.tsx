@@ -59,7 +59,12 @@ export default function Home() {
       if (e.ctrlKey && e.key === '/') {
         e.preventDefault(); setShowShortcuts(true)
       } else if (e.ctrlKey && e.key === 'n') {
-        e.preventDefault(); if (!generating) setActiveId(null)
+        e.preventDefault()
+        if (!generating) {
+          setActiveId(null)
+          setSidebarOpen(false)
+          requestAnimationFrame(() => document.getElementById('promptInput')?.focus())
+        }
       } else if (e.ctrlKey && e.key === 'b' && !document.querySelector('[role="dialog"], [role="alertdialog"]')) {
         e.preventDefault()
         if (e.repeat) return

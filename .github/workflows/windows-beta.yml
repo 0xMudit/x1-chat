@@ -124,15 +124,14 @@ jobs:
           if ($files.Count -ne 5) { throw 'Missing release assets' }
           $assets = @($files.FullName)
           $notes = @'
-          ## Beta 13 · Sunset workspace
+          ## Beta 14 · A quieter workspace
 
-          - Choose from eight editable quick starts. Use Shuffle to switch sets.
-          - Attach files or images and talk to Yuri from the message box without sending your draft.
-          - Open Workspace, Code and Workflows from the collapsible sidebar. Use Ctrl+Shift+F to search the current chat.
-          - Turn on Temporary chat for a conversation that clears when you leave it. Exported files and external actions still persist.
+          - Start beneath the X1 sunset with a centered message box, compact quick starts and Talk to Yuri.
+          - Read conversations in a narrower column. Open the menu at the top of a chat for exports and shortcuts.
+          - Use the three dots beside Settings to switch appearance, check for updates or read the changelog.
 
           Existing Windows beta installations download a signed update in the background and reuse both local Qwen files. Quit normally to apply it, or choose Restart to update.
 
-          For a new Windows x64 installation, download **X1-Chat-Setup-2.0.2-beta.13.exe** and check SHA256SUMS.txt. Windows may show an unknown publisher warning.
+          For a new Windows x64 installation, download **X1-Chat-Setup-2.0.2-beta.14.exe** and check SHA256SUMS.txt. Windows may show an unknown publisher warning.
           '@
           gh release create $env:GITHUB_REF_NAME --verify-tag --prerelease --latest=false --notes $notes --title "X1 Chat $v for Windows x64" @assets

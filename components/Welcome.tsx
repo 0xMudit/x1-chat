@@ -8,7 +8,8 @@ import metadata from '../package.json'
 const {version}=metadata
 
 const releases=[
-  [version,'Sunset workspace','Try eight editable quick starts with Shuffle, attach a document or image, or talk to Yuri from the message box. Find Workspace, Code and Workflows in the sidebar. Temporary chat clears the conversation when you leave it.'],
+  [version,'A quieter workspace','Start with the centered message box, compact quick starts and Talk to Yuri. Use the three dots beside Settings for appearance and updates. Open the menu at the top of a conversation to export it.'],
+  ['2.0.2-beta.13','Your chat workspace','Try eight editable quick starts with Shuffle, attach a document or image, or talk to Yuri from the message box. Find Workspace, Code and Workflows in the sidebar. Temporary chat clears the conversation when you leave it.'],
   ['2.0.2-beta.12','Multi-step browser tasks','Open Workflows → Browser · Multi-step task, or tell Yuri “Browser task in Brave, open example.org then read page”. Review the plan before starting. Say “Continue browser” for more steps.'],
   ['2.0.2-beta.11','Choose your browser','Ask X1 Chat or Yuri to search in Firefox, Brave or Chrome. Try “Search Google for urbanization and download notes in Brave”. Share a browser window with Yuri to scroll, change tabs or go back.'],
   ['2.0.2-beta.10','Yuri voice and local projects','Preview the offline film voice in Yuri. Open Code to work on a project folder. Attach PDFs or text files and use Workspace for backups, search and bookmarks.'],
@@ -35,8 +36,8 @@ export function Welcome(){
   const intro=page==='start'
   return <Dialog open={!!page} onOpenChange={open=>{if(!open)dismiss()}}>
     <DialogContent className="max-w-[490px] gap-5">
-      <div className="rounded-xl bg-cover bg-center px-5 pb-4 pt-12 text-white" style={{backgroundImage:'linear-gradient(0deg,rgba(30,16,12,.95),rgba(30,16,12,.08)),url(/valley.webp)'}}>
-        <p className="mb-1 text-xs font-medium tracking-wide text-orange-100">X1 Chat · v{version}</p>
+      <div className="space-y-2 pr-6">
+        <p className="text-xs font-medium text-muted-foreground">X1 Chat · v{version}</p>
         <DialogTitle className="text-2xl">{intro?'Welcome to X1 Chat':'What’s new'}</DialogTitle>
       </div>
       <DialogDescription>{intro?'Your model is ready on this PC. Start with a question, a picture, or a voice request.':'Recent changes to the Windows beta'}</DialogDescription>
