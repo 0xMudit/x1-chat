@@ -95,7 +95,9 @@ export default async function ChangelogPage() {
   const [releases, beta] = await Promise.all([getReleases(), getLatestRelease()]);
   if (!releases.some(item => item.tag_name === "v" + beta.version)) {
     releases.unshift({ tag_name: "v" + beta.version, name: "Windows public beta", published_at: "",
-      body: beta.version === "2.0.2-beta.11"
+      body: beta.version === "2.0.2-beta.12"
+        ? "Run multi-step tasks in Firefox, Brave and Chrome with Chat or Yuri. Review a plan, use a temporary profile, fill fields, follow links and save visible page text or summaries. Continue by voice within ten minutes."
+        : beta.version === "2.0.2-beta.11"
         ? "Choose Firefox, Brave or Chrome for X1 Chat and Yuri. Approve a window to scroll, move through history or switch tabs. Save your preferred browser in a search workflow. Matching Beta 10 installations reuse the local speech files and Qwen model."
         : "Open the release on GitHub for the full notes. Windows updates reuse the local model.",
       html_url: beta.releaseUrl });

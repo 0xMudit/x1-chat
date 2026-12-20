@@ -9,7 +9,8 @@ const features = [
   { icon: LockKeyhole, title: "Keep your own history", text: "Search and pin conversations on your computer. Export any chat as Markdown or JSON whenever you want." },
 ];
 const questions = [
-  ["Which browsers can I use?", "In Beta 11, X1 Chat and Yuri support Firefox, Brave and Google Chrome. Open a browser, search, switch tabs, scroll or move through a tab’s history. You choose the browser or window before the action runs."],
+  ["Which browsers can I use?", "X1 Chat and Yuri support Firefox, Brave and Google Chrome on Windows. Choose Browser · Multi-step task in Workflows. Review up to 12 steps before X1 opens a separate browser window. Some sites block automation or need manual sign-in."],
+  ["Can I continue a task by voice?", "Yes. After the first task, tell Yuri “Continue browser then summarize then save notes”. Confirm the save to put a text file in Downloads. Your task window closes after ten idle minutes. During a task, press Ctrl+Alt+Y to stop."],
   ["Can I customize a workflow?", "Open Workflows in Chat or Yuri. Pick a starter, edit the steps or wording, and save a named copy. Put braces around details you want to fill in each time, like {topic}."],
   ["How do I make study notes?", "Choose Research · Save notes and enter a topic. Choose Firefox, Brave or Chrome to open Google. X1 uses English Wikipedia introductions to draft a text file with source links in Downloads. This workflow needs internet access."],
   ["When does Yuri listen?", "You choose when to start. Hey Yuri listens locally for the phrase for up to 30 minutes. Wait for Listening before asking a question. Press Ctrl+Alt+Y to stop. Starting X1 at sign-in leaves the microphone off."],
@@ -39,12 +40,12 @@ export default async function Home() {
         <div>
           <div className="kicker">Meet Yuri</div>
           <h2>Just say <em>“Hey Yuri”.</em></h2>
-          <p>Turn on the wake phrase, wait for Listening, then ask away. Use the floating panel to switch between voice and typing while you work.</p>
+          <p>Start a browser task in Chat, then ask Yuri to pick up where you left off. Review each interaction and save your notes with the page address.</p>
           <a className="quiet-link" href={REPO + "/blob/main/docs/browsers.md"}>Explore browser workflows <ArrowUpRight size={16}/></a>
         </div>
         <div className="voice-demo">
           <div className="signal" aria-hidden="true">{Array.from({length:41},(_,i)=><span key={i} style={{height:Math.round(7+Math.abs(Math.sin(i*0.72)*Math.cos((i-20)*0.084))*50), animationDelay:(i%9)*-0.22+'s'}}/>)}</div>
-          <div className="voice-example"><AudioLines size={18}/> “Switch to dark mode.”</div>
+          <div className="voice-example"><AudioLines size={18}/> “Continue browser then summarize.”</div>
           <dl>{[['Ask Yuri','Ctrl + Shift + Y'],['Speak once','Ctrl + Alt + Space'],['Stop Yuri','Ctrl + Alt + Y']].map(([action,keys])=><div key={action}><dt>{action}</dt><dd><kbd>{keys}</kbd></dd></div>)}</dl>
         </div>
       </section>
