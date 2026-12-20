@@ -1,4 +1,5 @@
 'use client'
+import {DeskInit,Projects} from '@/components/Projects'
 import { Welcome } from '@/components/Welcome'
 import { useEffect, useState, useRef } from 'react'
 import { AlertTriangle } from 'lucide-react'
@@ -61,7 +62,7 @@ export default function Home() {
         if (e.repeat) return
         if (window.matchMedia('(min-width: 768px)').matches) setDesktopCollapsed()
         else setSidebarOpen(v => !v)
-      } else if (e.ctrlKey && e.key === 'f') {
+      } else if (e.ctrlKey && !e.shiftKey && e.key === 'f') {
         e.preventDefault()
         if (window.matchMedia('(min-width: 768px)').matches) setDesktopCollapsed(false)
         else setSidebarOpen(true)
@@ -93,7 +94,7 @@ export default function Home() {
     const lines = [`# ${chat.title}\n`]
     chat.messages.forEach(m => {
       lines.push(`## ${m.role === 'user' ? 'You' : 'X1 Chat'}\n`)
-      if (m.images?.length) lines.push(`*[${m.images.length} image(s) attached]*\n`)
+      m.images?.forEach((image,i)=>lines.push('![Image '+(i+1)+']('+image+')\n'))
       lines.push(m.content + '\n')
     })
     downloadText(lines.join('\n'), 'x1chat-' + chat.id.slice(0, 8) + '.md', 'text/markdown;charset=utf-8')
@@ -170,6 +171,7 @@ export default function Home() {
             onExportJson={exportJson}
           />
 
+          <DeskInit/><Projects/>
           <MessageList onRegenerate={regenerate} />
 
           {errorMsg && (
@@ -179,7 +181,7 @@ export default function Home() {
             </div>
           )}
 
-          <Composer onSubmit={send} onStop={stop} />
+          <Composer key={activeId||"new"} onSubmit={send} onStop={stop} />
         </main>
 
         {/* Dialogs */}

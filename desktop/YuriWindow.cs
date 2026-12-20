@@ -35,6 +35,7 @@ static class YuriWindow {
     // This helper is compiled only for x64. KEYBDINPUT starts at offset 8.
     [StructLayout(LayoutKind.Explicit, Size=40)] struct Input {
         [FieldOffset(0)] public int type;
+        [FieldOffset(8)] public ushort vk;
         [FieldOffset(10)] public ushort scan;
         [FieldOffset(12)] public int flags;
         [FieldOffset(20)] public int mouseFlags;
@@ -98,6 +99,7 @@ static class YuriWindow {
     }
     static void Check(IntPtr h,Request q) {
         int pid;
+        if (IsIconic(h)) throw new Exception("The shared window is minimized. Restore it before retrying.");
         if (!Allowed(h,out pid) || pid!=q.pid || Title(h)!=q.title || (!String.IsNullOrEmpty(q.inbox) && InboxWindow(h,pid)!=q.inbox)) throw new Exception("The shared window changed. Choose it again.");
     }
     static string Photo(IntPtr h) {
@@ -171,6 +173,18 @@ static class YuriWindow {
         throw new Exception("This app cannot expose the field text.");
     }
     static object Run(Request q) {
+        if(q.op=="selection"){
+            var window=GetForegroundWindow();int owner;
+            if(!Allowed(window,out owner))throw new Exception("Choose a supported window.");
+            var e=AutomationElement.FocusedElement;object pat;
+            if(e==null||e.Current.ProcessId!=owner||e.Current.IsPassword||Sensitive(e.Current.Name??"")||!e.TryGetCurrentPattern(TextPattern.Pattern,out pat))
+                throw new Exception("Select readable text first.");
+            var ranges=((TextPattern)pat).GetSelection();
+            if(ranges.Length!=1||GetForegroundWindow()!=window)throw new Exception("Select one passage.");
+            var text=ranges[0].GetText(4000);
+            if(String.IsNullOrWhiteSpace(text))throw new Exception("Select text in a supported window.");
+            return new {text=text};
+        }
         if(q.op=="list") {
             var items=new List<object>();
             EnumWindows((window,arg)=>{
@@ -185,6 +199,27 @@ static class YuriWindow {
         bool secret;
         var controls=Controls(h,out secret,q.task);
         if(secret) throw new Exception("A protected field is visible. Choose a different window.");
+        if(q.op=="browser"){
+            using(var proc=Process.GetProcessById(q.pid)){
+                if(!Regex.IsMatch(proc.ProcessName,@"(?i)^(chrome|msedge|firefox|brave|opera|vivaldi|arc|librewolf|waterfox|chromium)$"))
+                    throw new Exception("Select a supported browser window.");
+            }
+            var commands=new Dictionary<string,ushort[]>{
+              {"go back",new ushort[]{18,37}},{"go forward",new ushort[]{18,39}},
+              {"next tab",new ushort[]{17,9}},{"previous tab",new ushort[]{17,16,9}},
+              {"scroll down",new ushort[]{34}},{"scroll up",new ushort[]{33}}
+            };
+            if(!commands.ContainsKey(q.text))throw new Exception("Unsupported browser action.");
+            Check(h,q);
+            if(GetForegroundWindow()!=h){SetForegroundWindow(h);Thread.Sleep(220);}
+            Guard(h,q);
+            foreach(int mod in new[]{16,17,18,91,92}) if((GetAsyncKeyState(mod)&0x8000)!=0)throw new Exception("Release modifier keys first.");
+            var batch=new List<Input>();
+            foreach(ushort key in commands[q.text])batch.Add(new Input{type=1,vk=key});
+            foreach(ushort key in commands[q.text].Reverse())batch.Add(new Input{type=1,vk=key,flags=2});
+            Guard(h,q);Inject(batch.ToArray());
+            return new {ok=true};
+        }
         if(q.op=="scan" || q.op=="inspect") {
             var image=q.op=="scan"?Photo(h):null;
             Check(h,q);

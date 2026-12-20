@@ -1,6 +1,11 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import {downloadText} from '@/lib/utils'
+import {Workflows} from './Workflows'
+import {VoiceTools} from './VoiceTools'
+import {useDesk,saveDesk} from '@/lib/workspace'
+import {quiet,say,chime} from '@/lib/voice'
 import { ArrowUp, AudioLines, Layers, Mic, Monitor, RefreshCw, Square, Volume2, VolumeX } from 'lucide-react'
 import Image from 'next/image'
 import { Button } from '@/components/ui/button'
@@ -15,6 +20,9 @@ const phases = {
 }
 
 export function Yuri() {
+  const desk=useDesk()
+  const [remaining,setRemaining]=useState(0)
+  useEffect(()=>{void window.yuri?.device(desk.device)},[desk.device])
   const [enabled,setEnabled]=useState(false)
   const [open,setOpen]=useState(false)
   const [phase,setPhase]=useState<keyof typeof phases>('idle')
@@ -42,9 +50,11 @@ export function Yuri() {
   const controller=useRef<AbortController|null>(null)
   const soundEnabled=useRef(true)
   const [drafting,setDrafting]=useState(false)
+  useEffect(()=>{if(!live&&!view&&!apps.length){setRemaining(0);return}const update=()=>void window.yuri?.remaining().then(setRemaining);update();const timer=setInterval(update,1000);return ()=>clearInterval(timer)},[live,view,apps])
   const busy=phase !== 'idle'
 
   const stop=useCallback((message='')=>{
+    quiet()
     active.current++
     controller.current?.abort()
     void window.yuri?.stop().catch(()=>{})
@@ -135,7 +145,7 @@ export function Yuri() {
       setReply(message)
       if(soundEnabled.current && message) {
         setPhase('talking')
-        const spoken=await api.speak(message)
+        const spoken=await say(message,live)
         if(current() && !spoken) setHint('Voice playback is unavailable. Check Windows speech settings.')
       }
     }
@@ -193,6 +203,7 @@ export function Yuri() {
           if(!current())return
           if(event.error||event.stop){stop(event.error||'Stopped.');return}
           if(!event.awake)return
+          chime()
         }
         setPhase('starting')
         const heard=await api.listen()
@@ -223,6 +234,7 @@ export function Yuri() {
         if(!current())return
         setTaskStatus('')
         setTaskLog(result.log||[])
+        if('error' in result)setTaskStatus('Blocked · review completed steps before retrying')
         if('error' in result){
           await respond(result.error)
           return
@@ -246,6 +258,15 @@ export function Yuri() {
         if(!current()) return
         setSteps(plan)
         await respond('Review the proposed steps in X1 Chat.')
+        return
+      }
+      const nav=command.toLowerCase().replace(/[.!?]+$/,'')
+      if(['go back','go forward','next tab','previous tab','scroll down','scroll up'].includes(nav)){
+        const result=await api.browse(nav)
+        if(!current())return
+        if('error' in result)throw Error(result.error)
+        if(result.ok&&!nav.startsWith('scroll'))setView(undefined)
+        await respond(!result.ok?'Cancelled.':nav.startsWith('scroll')?'Scroll requested.':'Navigation requested. Share the new page to continue.')
         return
       }
       const action=await api.run(text)
@@ -339,7 +360,7 @@ export function Yuri() {
             Run in background
           </Button>
           <Button variant="ghost" size="icon-sm" aria-label={sound?'Mute replies':'Speak replies'}
-            onClick={()=>{soundEnabled.current=!sound;setSound(!sound);if(phase==='talking')stop()}}>
+            onClick={()=>{soundEnabled.current=!sound;setSound(!sound);if(phase==='talking')quiet()}}>
             {sound?<Volume2/>:<VolumeX/>}
           </Button>
         </div>
@@ -373,6 +394,7 @@ export function Yuri() {
             <span className="ml-auto text-muted-foreground">{apps.length} shared</span></div>
           <div className="grid grid-cols-2 gap-1.5">
             {apps.map(({name,access},i)=><div key={i} className="rounded-md bg-muted px-2 py-1.5">
+              {name!=='Access removed'&&<button className="float-right text-xs" disabled={!interactive} onClick={async()=>{if(await window.yuri?.remove(i+1))setApps(old=>old.map((v,n)=>n===i?{name:'Access removed',access:null}:v));else setHint('Stop the running task before removing an app.')}}>Remove</button>}
               <div title={name} className="truncate"><b className="text-primary">App {i+1}</b> · {name}</div>
               {access && <div className="text-muted-foreground">{access.controls
                 ? access.controls+' controls · '+access.fields+' editable fields at start'
@@ -441,6 +463,15 @@ export function Yuri() {
           {review && <Button type="button" size="sm" variant="ghost" onClick={()=>{setReview(false);setInput('');setHint('')}}>{live?'Resume':'Clear'}</Button>}
           <Button size="icon-sm" aria-label="Send request" disabled={busy || !input.trim()} type="submit"><ArrowUp/></Button>
         </form>}
+        {phase==='talking'&&<Button size="sm" variant="outline" onClick={()=>quiet()}>Stop speaking</Button>}
+        {remaining>0&&<p className="text-xs text-muted-foreground">Session ends in {Math.floor(remaining/60)}m {remaining%60}s</p>}
+        {!windows&&<VoiceTools busy={busy} live={live} review={s=>{setInput(s);setReview(true)}}/>}
+        {!!taskLog.length&&<button className="text-left text-xs text-muted-foreground" onClick={()=>downloadText(JSON.stringify({completed:taskLog.length,steps:taskLog.map(line=>line.match(/^App [1-6] · (?:focus|describe|read|write|paste|move|click)/)?.[0]||'Completed step'),status:taskStatus.startsWith('Blocked')?'blocked':'completed'},null,2),'yuri-task.json','application/json')}>Export redacted task report</button>}
+        {!windows&&!busy&&<Workflows yuri apply={v=>{setInput(v);setReview(true)}}/>}
+        {!windows&&!busy&&<details className="rounded-xl border p-3 text-xs"><summary className="cursor-pointer">Reusable requests</summary>
+        <p className="my-2">Save a pattern with a blank field such as “Type {'{value}'} into Message”. Only save non-sensitive text.</p>
+        {desk.templates.map((s,i)=><div className="flex gap-2" key={i}><button className="flex-1 truncate py-1 text-left" onClick={()=>{const text=s.includes('{value}')?prompt('Value for this request'):'';if(text!==null){setInput(s.replaceAll('{value}',()=>text));setReview(true)}}}>{s}</button><button onClick={()=>saveDesk({templates:desk.templates.filter((_,n)=>n!==i)})}>Remove</button></div>)}
+        <button className="mt-2 text-primary" onClick={()=>{const s=prompt('Type a reusable request. Use {value} for private text.');if(s?.trim())saveDesk({templates:[...desk.templates,s.slice(0,500)].slice(-20)})}}>Add template</button></details>}
         {prefs && !apps.length && !view && !windows && <details className="rounded-xl border bg-muted/40 px-3 py-2 text-xs">
           <summary className="cursor-pointer font-medium">Windows &amp; shortcuts</summary>
           <div className="mt-3 grid gap-2">
@@ -448,13 +479,14 @@ export function Yuri() {
               onChange={e=>void window.yuri?.desktop({startup:e.target.checked}).then(setPrefs)}/> Start in tray at sign-in {prefs.installed?'':'(installed app only)'}</label>
             <label className="flex items-center gap-2"><input type="checkbox" disabled={prefs.unavailable.includes('System tray')} checked={prefs.tray}
               onChange={e=>void window.yuri?.desktop({tray:e.target.checked}).then(setPrefs)}/> Keep X1 in the tray on close</label>
-            <span>Ctrl+Shift+Y · Prompt &nbsp; Ctrl+Alt+Space · Speak once</span>
+            {prefs.keys?.map((v,i)=><label key={i}>{i?'Speak once':'Prompt'} <select className="rounded border bg-background p-1" value={v} onChange={e=>void window.yuri?.desktop({change:{index:i,keys:e.target.value.replace('Ctrl','Control')}}).then(setPrefs)}>{['Ctrl+Shift+Y','Ctrl+Alt+Space','Ctrl+Shift+K','Ctrl+Alt+J','Ctrl+Shift+H'].map(k=><option key={k}>{k}</option>)}</select></label>)}
+            <span>Ctrl+Shift+U · Preview selected text</span>
             {!!prefs.unavailable.length && <span role="alert">Unavailable · {prefs.unavailable.join(', ')}</span>}
             {prefs.error && <span role="alert">{prefs.error}</span>}
           </div>
         </details>}
         <p className="text-xs leading-relaxed text-muted-foreground">
-          {apps.length?'Try “Copy Message from app one to Message in app two” or “Summarize app one”. Start a more complex goal with “Task”. Yuri can fill empty fields automatically.':view?'Ask “What’s on my screen?” or try “Click Message then type hello then click Apply”. Use “Task” for a suggested plan. Check every step before you approve.':
+          {apps.length?'Try “Copy Message from app one to Message in app two” or “Summarize app one”. Start a more complex goal with “Task”. Yuri can fill empty fields automatically.':view?'Browser commands include scroll down, go back, and next tab. Ask “What’s on my screen?” or try “Click Message then type hello then click Apply”. Use “Task” for a suggested plan. Check every step before you approve.':
             'Hey Yuri uses the microphone locally. Say “Hey Yuri”, wait for Listening, then ask a question. Choose Run in background to keep the controls nearby.'}
           {' '}Continuous voice listens between replies. Sessions last up to 30 minutes. Ctrl+Alt+Y stops voice and sharing.
         </p>

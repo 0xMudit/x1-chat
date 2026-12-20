@@ -133,6 +133,16 @@ function session(invoke=native) {
     const numbers='one two three four five six seven eight nine ten'.split(' ').slice(0,snapshot?.controls.length || 0)
     return [...new Set([...names,...numbers.map(n=>'number '+n)])].flatMap(name=>['click '+name,'move to '+name])
   }
-  return {list,scan,execute,reset,labels,resolve:token=>windows.get(token)}
+  async function browse(text,confirm){
+    const t=target,signal=abort.signal
+    if(!t||!['go back','go forward','next tab','previous tab','scroll down','scroll up'].includes(text))throw Error('Share a browser window first.')
+    if(!await confirm(t.title,text))return false
+    signal.throwIfAborted()
+    if(t!==target)throw Error('Share the browser again.')
+    snapshot=null
+    await invoke({...t,op:'browser',text},signal)
+    return true
+  }
+  return {list,scan,execute,browse,reset,labels,resolve:token=>windows.get(token)}
 }
 module.exports={session,validate,instructions,native}

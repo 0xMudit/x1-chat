@@ -10,8 +10,9 @@ const key = fs.readFileSync(path.join(__dirname, 'update-public.pem'))
 const api = 'https://api.github.com/repos/' + repo + '/releases?per_page=50'
 const interval = 30 * 60 * 1000
 
-async function get(url, limit, consume) {
+async function get(url, limit, consume, offset=0, transfer) {
   const controller = new AbortController()
+  if(transfer)transfer.controller=controller
   const timeout = setTimeout(() => controller.abort(), 20 * 60 * 1000)
   let stall
   function reset() {
@@ -21,10 +22,11 @@ async function get(url, limit, consume) {
   try {
     reset()
     const response = await fetch(url, { signal: controller.signal, headers: {
-      'User-Agent': 'X1-Chat/' + app.getVersion(), 'Accept-Encoding': 'identity'
+      'User-Agent': 'X1-Chat/' + app.getVersion(), 'Accept-Encoding': 'identity', ...(offset?{Range:'bytes='+offset+'-'}:{})
     } })
     if (!response.ok || !response.url.startsWith('https://')) throw Error('Update service unavailable')
-    let count = 0
+    if(offset && (response.status!==206||!response.headers.get('content-range')?.startsWith('bytes '+offset+'-')))throw Error('Range unavailable')
+    let count = offset
     for await (const chunk of response.body) {
       reset()
       count += chunk.length
@@ -45,16 +47,35 @@ async function json(url, limit) {
   return JSON.parse(Buffer.concat(data).toString('utf8'))
 }
 
-async function download(base, asset, dest, progress) {
-  const file = await fs.promises.open(dest, 'wx')
-  try {
-    const size = await get(base + asset.name, asset.bytes, async (chunk, count) => {
+async function download(base, asset, dest, progress, transfer) {
+  let offset=0
+  const old=await fs.promises.lstat(dest).catch(()=>null)
+  if(old){
+    if(!old.isFile()||old.nlink!==1)throw Error('Unsafe update destination')
+    if(old.size===asset.bytes && await validFile(dest,asset))return
+    if(old.size>=asset.bytes||!old.size)await fs.promises.unlink(dest)
+    else offset=old.size
+  }
+  const file=await fs.promises.open(dest,offset?'a':'wx')
+  let retry=false
+  try{
+    const size=await get(base+asset.name,asset.bytes,async(chunk,count)=>{
       await file.writeFile(chunk)
-      progress(count, asset.bytes)
-    })
-    if (size !== asset.bytes) throw Error('Short download')
-  } finally { await file.close() }
-  if (!await validFile(dest, asset)) throw Error('Update file verification failed')
+      progress(count,asset.bytes)
+    },offset,transfer)
+    if(size!==asset.bytes)throw Error('Short download')
+  }catch(e){
+    if(!offset||e.message!=='Range unavailable')throw e
+    retry=true
+  }finally{await file.close();transfer.controller=null}
+  if(retry){
+    await fs.promises.unlink(dest)
+    return download(base,asset,dest,progress,transfer)
+  }
+  if(!await validFile(dest,asset)){
+    await fs.promises.unlink(dest)
+    throw Error('Update file verification failed')
+  }
 }
 
 // Recheck the cached executable immediately before handing it to Windows.
@@ -73,6 +94,7 @@ function intact(file, asset) {
 function initUpdater(win) {
   let state = { status: 'idle' }, busy = false, pending, restart = false
   const enabled = process.platform === 'win32' && app.isPackaged && !process.env.X1_DESKTOP_SMOKE
+  const transfer={paused:false,controller:null}
   const root = path.dirname(process.execPath)
   const cache = path.join(app.getPath('userData'), 'updates')
   function show(next) {
@@ -81,7 +103,8 @@ function initUpdater(win) {
   }
   let requested = false
   async function check(manual = false) {
-    if (pending) return
+    if (pending || transfer.paused && !manual) return
+    if(manual&&!busy)transfer.paused=false
     if (!enabled) {
       if (manual) show({status:'error',error:'Updates require the installed Windows app.'})
       return
@@ -90,7 +113,7 @@ function initUpdater(win) {
     if (busy) return
     busy = true
     show({status:'checking'})
-    let version, temp, patch
+    let version, temp, patch, fallback
     try {
       const list = await json(api, 8 * 1024 * 1024)
       if (!Array.isArray(list)) throw Error('Invalid release feed')
@@ -105,7 +128,7 @@ function initUpdater(win) {
       const file = path.join(cache, release.update.name)
       // Remove only files created by this updater, after a successful upgrade.
       for (const name of await fs.promises.readdir(cache)) {
-        if (/^X1-Chat-Update-[\d.]+(?:-beta\.\d+)?\.exe(?:\.part|\.patch)?$/.test(name) && name !== release.update.name)
+        if (/^X1-Chat-Update-[\d.]+(?:-beta\.\d+)?\.exe(?:\.part|\.patch)?$/.test(name) && ![release.update.name,release.update.name+'.patch',release.update.name+'.fallback'].includes(name))
           await fs.promises.unlink(path.join(cache,name)).catch(() => {})
       }
       if (!await validFile(file, release.update)) {
@@ -114,18 +137,21 @@ function initUpdater(win) {
         await fs.promises.rm(file, { force:true })
         patch = file + '.patch'
         temp = file + '.part'
+        fallback=file+'.fallback'
+        await fs.promises.rm(temp,{force:true})
         let last = 0
         const progress = (received,total) => {
           if (Date.now() - last < 300 && received !== total) return
           last = Date.now()
-          show({status:'downloading',version,received,total,progress:Math.floor(100 * received / total)})
+          show({status:'downloading',version,received,total,kind:total===release.patch.bytes?'Patch':'App only',progress:Math.floor(100 * received / total)})
         }
-        await download(base, release.patch, patch, progress)
+        await download(base, release.patch, patch, progress, transfer)
         const ok = await rebuild(root, release, await fs.promises.readFile(patch), temp)
         if (!ok) {
           // An older runtime may have different bytes. This fallback still excludes both GGUFs.
           await fs.promises.unlink(temp)
-          await download(base, release.update, temp, progress)
+          await download(base, release.update, fallback, progress, transfer)
+          await fs.promises.rename(fallback,temp)
         }
         await fs.promises.rename(temp, file)
       }
@@ -133,6 +159,7 @@ function initUpdater(win) {
       show({status:'downloaded', version})
     } catch (err) {
       console.warn('[x1] Update check:', err.message)
+      if(transfer.paused){show({...state,status:'paused'});return}
       if (version || requested) {
         show({status:'error',version,error:!version
           ? 'Could not check GitHub. Check your connection and try again.'
@@ -140,7 +167,7 @@ function initUpdater(win) {
           : 'Could not verify or download this update. X1 Chat will retry automatically.'})
       } else show({status:'idle'})
     } finally {
-      for (const item of [temp,patch]) if (item) await fs.promises.unlink(item).catch(() => {})
+      for (const item of [temp,...(pending?[patch,fallback]:[])]) if (item) await fs.promises.unlink(item).catch(() => {})
       requested = false
       busy = false
     }
@@ -148,6 +175,12 @@ function initUpdater(win) {
   ipcMain.handle('updater:get-state', () => state)
   const trusted = event => event.sender === win.webContents && event.senderFrame === win.webContents.mainFrame
   // Keep discovery separate from restart so a check can never quit a running app.
+  ipcMain.handle('updater:pause',event=>{
+    if(trusted(event)&&state.status==='downloading'&&transfer.controller&&state.progress<100){
+      transfer.paused=true;transfer.controller.abort()
+    }
+    return state
+  })
   ipcMain.handle('updater:check', event => {
     if (trusted(event)) void check(true)
     return state

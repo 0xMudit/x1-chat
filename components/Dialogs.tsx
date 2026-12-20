@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
+import {useDesk,saveDesk} from '@/lib/workspace'
 import { useStore, DEFAULTS } from '@/store'
 import type { Settings, ModelInfo } from '@/types'
 import { Button } from '@/components/ui/button'
@@ -16,6 +17,8 @@ import {
 /* ── Settings dialog ── */
 export function SettingsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { settings, setSettings } = useStore()
+  const desk=useDesk()
+  const [health,status]=useState('')
   const [form, setForm] = useState<Settings>(settings)
 
   useEffect(() => { if (open) setForm(settings) }, [open, settings])
@@ -35,7 +38,7 @@ export function SettingsDialog({ open, onClose }: { open: boolean; onClose: () =
 
   return (
     <Dialog open={open} onOpenChange={o => { if (!o) onClose() }}>
-      <DialogContent className="max-w-[500px]">
+      <DialogContent className="max-h-[90vh] overflow-y-auto max-w-[530px]">
         <DialogHeader>
           <DialogTitle>Settings</DialogTitle>
           <DialogDescription>
@@ -45,6 +48,11 @@ export function SettingsDialog({ open, onClose }: { open: boolean; onClose: () =
 
         <div className="grid gap-3">
           <div className="grid gap-1.5">
+            <div className="flex flex-wrap items-center gap-3">
+            <select aria-label="Personality" className="max-w-44 rounded-lg border bg-background p-2 text-sm" value="" onChange={e=>setForm({...form,system:e.target.value})}>
+            <option value="" disabled>Personality</option>
+            {Object.entries({Tutor:'Teach in small steps. Ask a question to check understanding.',Editor:'Edit concisely and preserve my meaning.',Developer:'Give working code, tests and concise explanations.',...desk.prompts}).map(([k,v])=><option key={k} value={v}>{k}</option>)}</select>
+            <Button variant="outline" size="sm" disabled={!form.system.trim()} onClick={()=>{const name=prompt('Preset name')?.trim();if(name)saveDesk({prompts:{...desk.prompts,[name.slice(0,32)]:form.system.slice(0,8000)}})}}>Save preset</Button></div>
             <Label htmlFor="set-system">System prompt</Label>
             <Textarea
               id="set-system"
@@ -86,6 +94,16 @@ export function SettingsDialog({ open, onClose }: { open: boolean; onClose: () =
               />
             </div>
             <Separator />
+            <div className="space-y-2 text-sm"><strong>Local engine</strong>
+            <div className="flex flex-wrap gap-2"><select aria-label="CPU mode" className="rounded border bg-background p-1" value={desk.mode} onChange={e=>saveDesk({mode:e.target.value})}>{['Quiet','Balanced','Fast'].map(v=><option key={v}>{v}</option>)}</select>
+            <select aria-label="Idle memory release" className="rounded border bg-background p-1" value={desk.idle} onChange={e=>saveDesk({idle:+e.target.value})}>{[0,5,15,30].map(n=><option key={n} value={n}>{n?'Sleep after '+n+' min':'Keep in memory'}</option>)}</select>
+            <Button variant="outline" size="sm" onClick={async()=>status(await window.yuri?.performance({mode:desk.mode,idle:desk.idle})?'Engine settings saved. Restart X1 to apply.':'Use the Windows desktop app.')}>Apply</Button>
+            <Button size="sm" variant="outline" onClick={async()=>{status('Checking both models…');status(await window.yuri?.verify().catch(()=>false)?'Both model files match the release.':'Restart to repair from a model folder, or reinstall using Setup.')}}>Verify models</Button></div>
+            <p role="status" className="text-xs text-muted-foreground">{health}</p></div>
+            <fieldset className="space-y-3 text-sm"><legend className="font-medium">Display · applied immediately</legend>
+            <label className="flex items-center gap-2">Text size <input type="range" min="13" max="21" value={desk.font} onChange={e=>saveDesk({font:+e.target.value})}/>{desk.font}px</label>
+            <label className="mr-4"><input type="checkbox" checked={desk.calm} onChange={e=>saveDesk({calm:e.target.checked})}/> Reduce motion</label>
+            <label><input type="checkbox" checked={desk.contrast} onChange={e=>saveDesk({contrast:e.target.checked})}/> High contrast</label></fieldset>
             <div className="flex items-center justify-between gap-4 px-3.5 py-2.5">
               <div className="space-y-0.5">
                 <Label htmlFor="set-title" className="text-[13px] font-medium text-foreground">

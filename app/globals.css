@@ -409,3 +409,12 @@ aside button { font-size:13px; }
 #chatForm .prompt-box:focus-within{box-shadow:0 0 0 3px hsl(var(--primary)/.09)}
 @media(max-height:680px){.welcome .workspace-view{height:140px;gap:9px}.workspace-label{display:none}.starter-caption{margin-top:14px}.starter svg:first-child{padding:5px}}
 @media(max-width:530px){.starter svg:last-child{display:none}.starter svg:first-child{padding:4px}.welcome .workspace-view h1{font-size:28px}.yuri-quick kbd{display:none}}
+.x1-still *, .x1-still *::after, .x1-still *::before {animation-duration:0.01ms!important;transition:none!important;scroll-behavior:auto!important}
+.x1-contrast {--muted-foreground:0 0% 28%;--border:0 0% 40%}
+[data-theme=dark].x1-contrast {--muted-foreground:0 0% 90%;--border:0 0% 68%}
+@media (forced-colors:active){button,input,textarea,select{border:1px solid ButtonText!important} :focus-visible{outline:2px solid Highlight}}
+@media print {
+ body,html,main,main div,.h-screen {overflow:visible!important;max-height:none!important;height:auto!important;background:white!important;color:black!important}
+ header,aside,form,button,nav,.print-hidden {display:none!important}
+ article {break-inside:avoid; color:black!important}
+}

@@ -4,7 +4,7 @@ const { spawn } = require('node:child_process')
 const { randomBytes } = require('node:crypto')
 const { setTimeout: delay } = require('node:timers/promises')
 
-function launchEngine(root, runtime, port) {
+function launchEngine(root, runtime, port, config={}) {
   const prefix = path.join(root, 'model', 'Qwen3.5-0.8B-Heretic-Uncensored.')
   for (const suffix of ['Q4_K_M.gguf', 'mmproj-Q8_0.gguf']) {
     if (!fs.existsSync(prefix + suffix)) {
@@ -14,6 +14,7 @@ function launchEngine(root, runtime, port) {
   const url = 'http://127.0.0.1:' + port
   const key = randomBytes(32).toString('hex')
   const child = spawn(path.join(runtime, 'llama-server.exe'), [
+    ...require('./care.cjs').flags(config),
     '--model', prefix + 'Q4_K_M.gguf', '--mmproj', prefix + 'mmproj-Q8_0.gguf',
     '--alias', 'Qwen3.5-0.8B', '--host', '127.0.0.1', '--port', String(port),
     '--ctx-size', '8192', '--parallel', '1', '--reasoning', 'off',

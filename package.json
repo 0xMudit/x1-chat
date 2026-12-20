@@ -1,6 +1,6 @@
 {
   "name": "x1-chat",
-  "version": "2.0.2-beta.9",
+  "version": "2.0.2-beta.10",
   "private": true,
   "description": "Private offline chat with built-in Qwen3.5",
   "author": "X1 Chat contributors",
@@ -16,7 +16,10 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "lint": "next lint",
-    "prepare:engine": "node scripts/prepare-engine.mjs"
+    "prepare:engine": "node scripts/prepare-engine.mjs",
+    "prepare:voice": "node scripts/prepare-voice.mjs",
+    "prebuild": "npm run prepare:voice",
+    "predev": "npm run prepare:voice"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
@@ -114,11 +117,15 @@
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "autoprefixer": "^10.4.19",
+    "cmu-pronouncing-dictionary": "3.0.0",
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
     "eslint": "^8.57.0",
     "eslint-config-next": "^14.2.35",
     "jsdom": "^26.1.0",
+    "onnxruntime-node": "1.22.0",
+    "onnxruntime-web": "1.22.0",
+    "pdfjs-dist": "5.4.624",
     "postcss": "^8.4.39",
     "tailwindcss": "^3.4.6",
     "typescript": "^5.5.3",

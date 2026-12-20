@@ -1,4 +1,4 @@
-export type DesktopPrefs={startup:boolean;tray:boolean;installed:boolean;unavailable:string[];error?:string}
+export type DesktopPrefs={keys?:string[];startup:boolean;tray:boolean;installed:boolean;unavailable:string[];error?:string}
 export type SharedApp = {name:string; access:{controls:number;fields:number}|null}
 export type Target = {token:string; title:string}
 export type Control = {id:number; name:string; kind:string; editable:boolean}
@@ -10,12 +10,25 @@ type Result<T> = Promise<T | {error:string}>
 declare global {
   interface Window {
     yuri?: {
+      synthesize(data:{text:string;speed:number;mix:number}):Promise<Float32Array>
+      silence():Promise<void>
+      devices():Promise<{devices:string[];voices:string[];languages:string[]}>
+      device(name:string):Promise<void>
+      meter():Promise<{peak:number}>
+      hold():Promise<{text?:string;error?:string}>
+      release():Promise<void>
+      barge(enabled:boolean):Promise<boolean>
+      performance(v:{mode:string;idle:number}):Promise<boolean>
+      research(text:string):Promise<{reply:string;content?:string}|undefined>
+      cancelResearch():Promise<void>
+      verify():Promise<boolean>
+      remaining():Promise<number>
       wake():Promise<{awake?:boolean;stop?:boolean;error?:string}>
-      desktop(value?:{startup?:boolean;tray?:boolean}):Promise<DesktopPrefs>
+      desktop(value?:{change?:{index:number;keys:string};startup?:boolean;tray?:boolean}):Promise<DesktopPrefs>
       onActivate(fn:(mode:'prompt'|'voice')=>void):()=>void
       listen(): Promise<{ text?: string; error?: string; review?: boolean; silence?: boolean }>
       run(text: string): Promise<{ reply?: string; question?: boolean; screen?:boolean; theme?: 'light' | 'dark' }>
-      speak(text: string): Promise<boolean>
+      speak(text: string|{text:string;name:string;rate:number}): Promise<boolean>
       stop(): Promise<void>
       welcome():Promise<boolean>
       welcomed():Promise<void>
@@ -24,6 +37,8 @@ declare global {
       dockStatus(state:{message:string;locked:boolean;review:boolean;voice?:string}):Promise<void>
       onDock(prompt:(text:string)=>boolean,voice:(enabled:boolean)=>void,draft:(active:boolean)=>void):()=>void
       startTasks(tokens:string[]):Result<{apps:SharedApp[]}>
+      browse(text:string):Result<{ok:boolean}>
+      remove(index:number):Promise<boolean>
       task(text:string):Promise<{reply:string;log:string[]}|{error:string;log?:string[]}>
       onTask(handler:(status:{message:string;index?:number;total?:number;log?:string[]})=>void):()=>void
       pause(): Promise<void>

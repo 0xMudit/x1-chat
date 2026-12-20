@@ -1,3 +1,4 @@
+import {forget} from '@/lib/workspace'
 import { create } from 'zustand'
 import type { Chat, Message, Settings } from '@/types'
 import { uid } from '@/lib/utils'
@@ -208,7 +209,7 @@ export const useStore = create<Store>((set, get) => ({
   generating: false,
   online: false,
 
-  setActiveId: (id) => { set({ activeId: id }) },
+  setActiveId: (id) => { set(s=>({activeId:id,chats:s.chats.filter(c=>!c.id.startsWith('temp-')||c.id===id)})) },
 
   addChat: async (chat) => {
     const chats = [chat, ...get().chats]
@@ -245,7 +246,7 @@ export const useStore = create<Store>((set, get) => ({
   updateChat: (id, patch) => {
     const chats = get().chats.map(c => c.id === id ? { ...c, ...patch } : c)
     set({ chats })
-    // Fire and forget - API call
+    if(id.startsWith('temp-'))return
     apiCall(`/api/chats/${id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -259,6 +260,8 @@ export const useStore = create<Store>((set, get) => ({
     const chats = get().chats.filter(c => c.id !== id)
     const activeId = get().activeId === id ? (chats[0]?.id ?? null) : get().activeId
     set({ chats, activeId })
+    if(id.startsWith('temp-'))return
+    forget(id)
     // Fire and forget - API call
     apiCall(`/api/chats/${id}`, { method: 'DELETE' }).catch((err) => {
       console.error('Failed to delete chat:', err)
@@ -266,6 +269,7 @@ export const useStore = create<Store>((set, get) => ({
   },
 
   pushMessage: (chatId, msg) => {
+    if(chatId.startsWith('temp-'))return get().appendLocalMessage(chatId,msg)
     const localId = msg.id ?? uid()
     const message: Message = { ...msg, id: localId }
     pendingLocalIds.add(localId)

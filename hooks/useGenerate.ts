@@ -1,4 +1,5 @@
 'use client'
+import {useDesk} from '@/lib/workspace'
 import { useRef } from 'react'
 import { useStore } from '@/store'
 import { uid, autoTitle } from '@/lib/utils'
@@ -6,6 +7,7 @@ import { buildContextWindow, replyReserve } from '@/lib/context'
 import type { Message } from '@/types'
 
 export function useGenerate() {
+  const webTurn=useRef(0)
   const ctrlRef = useRef<AbortController | null>(null)
 
   async function generate(chatId: string, opts: { cache?: boolean; replace?: boolean } = {}) {
@@ -27,10 +29,12 @@ export function useGenerate() {
 
     // Build local model message history: stable system prompt first, newest messages
     // that fit in the context window, oldest messages dropped.
+    const desk=useDesk.getState()
+    const notes=desk.folders[chatId]?desk.notes['p:'+desk.folders[chatId]]:''
     const windowed = buildContextWindow(opts.replace ? chat.messages.slice(0, -1) : chat.messages, {
       ctx: settings.ctx,
       reserve: replyReserve(settings.ctx, settings.predict),
-      system: settings.system,
+      system: [settings.system,notes].filter(Boolean).join('\n'),
     })
     const history: Message[] = windowed.map(m => {
       const msg: Message = { role: m.role, content: m.content }
@@ -61,7 +65,7 @@ export function useGenerate() {
           model: selectedModel,
           messages: history,
           stream: true,
-          ...(opts.cache === false ? { cache: false } : {}),
+          ...(opts.cache === false || chatId.startsWith('temp-') ? { cache: false } : {}),
           options: {
             num_ctx: settings.ctx,
             num_predict: settings.predict,
@@ -198,10 +202,21 @@ export function useGenerate() {
     if (images.length) userMsg.images = images
     store.pushMessage(chatId, userMsg)
 
+    if(!images.length&&window.yuri&&/^(?:(?:hey )?yuri[ ,]+)?(?:(?:please |can you |could you ))?(?:go to google|open google|use google|search |google |look up |download |save |research and save )/i.test(text)){
+      const turn=++webTurn.current
+      store.setGenerating(true)
+      try{
+        const answer=await window.yuri.research(text)
+        if(turn!==webTurn.current)return
+        if(answer){store.pushMessage(chatId,{role:'assistant',content:answer.content||answer.reply});return}
+      }catch{store.pushMessage(chatId,{role:'assistant',content:'The browser request failed.'});return}
+      finally{store.setGenerating(false)}
+    }
     await generate(chatId)
   }
 
   function stop() {
+    webTurn.current++;void window.yuri?.cancelResearch()
     ctrlRef.current?.abort()
     fetch('/api/stop', { method: 'POST' }).catch(() => {})
   }

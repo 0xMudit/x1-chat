@@ -12,6 +12,7 @@ const applications = new Map([
 ])
 const folders = new Map([['downloads','downloads'],['documents','documents'],['pictures','pictures'],['desktop','desktop'],['music','music']])
 const simple = new Map([
+  ['open practice pads','practice'],...['go back','go forward','next tab','previous tab','scroll down','scroll up'].map(key=>[key,'browser']),
   ['what time is it','time'], ['tell me the time','time'], ['what is the time','time'],
   ['what is the date','date'], ['what day is it','date'], ['today’s date','date'],
   ['open settings','settings'],['open windows settings','settings'],
@@ -38,7 +39,7 @@ function plan(text) {
 }
 
 function speech(request, onReady=()=>{}) {
-  const script = fs.readFileSync(path.join(__dirname,'yuri-speech.ps1'),'utf8')
+  const script = fs.readFileSync(path.join(__dirname,'yuri-speech.ps1'),'utf8').replace('__INPUT__',()=>fs.readFileSync(path.join(__dirname,'YuriInput.cs'),'utf8'))
   const child = spawn(path.join(system,'WindowsPowerShell','v1.0','powershell.exe'),
     ['-NoProfile','-NonInteractive','-Command',script],
     {windowsHide:true,stdio:['pipe','pipe','ignore']})
@@ -61,9 +62,10 @@ function speech(request, onReady=()=>{}) {
       catch { reject(Error('No speech response')) }
     })
     child.stdin.on('error',()=>{})
-    child.stdin.end(JSON.stringify(request))
+    child.stdin.write(JSON.stringify(request)+'\n')
+    if(!['test','hold'].includes(request.mode))child.stdin.end()
   })
-  return {done, cancel:()=>child.kill()}
+  return {done,release:()=>child.stdin.end(), cancel:()=>child.kill()}
 }
 
 function openProgram(file, args=[]) {
@@ -84,8 +86,10 @@ function wakeResult(result) {
 function attachYuri(win, url, engine) {
   if (process.platform !== 'win32') return
   const { app, shell, ipcMain, dialog } = require('electron')
-  let running
-  const stop = () => { running?.cancel(); running = undefined }
+  let running, device='', watching
+  const stop = () => { watching?.cancel(); watching=undefined; running?.cancel(); running = undefined }
+  const channels=[]
+  win.once('closed',()=>channels.forEach(ch=>ipcMain.removeHandler(ch)))
   function register(operation,fn) {
     const channel = 'yuri:' + operation
     ipcMain.handle(channel,async (event,arg)=>{
@@ -93,12 +97,14 @@ function attachYuri(win, url, engine) {
           new URL(event.senderFrame.url).origin !== url) throw Error('Invalid window')
       return fn(arg)
     })
-    win.once('closed',()=>ipcMain.removeHandler(channel))
+    channels.push(channel)
   }
+  require('./synth.cjs').renderer(win,register,app)
+  require('./project.cjs').attach(register,win)
   win.once('closed',stop)
   app.once('before-quit',stop)
   const session=require('./yuri-session.cjs').connect(win,register,stop,{
-    engine,speech,launch:async name=>{
+    engine,speech:req=>speech({...req,device}),launch:async name=>{
       if(!['Calculator','Notepad'].includes(name))throw Error('Choose a supported app.')
       await openProgram(applications.get(name.toLowerCase())[0])
     }
@@ -106,13 +112,44 @@ function attachYuri(win, url, engine) {
   register('stop',()=>session.stop(false,true))
   async function voice(request) {
     stop()
-    const task = speech(request,()=>{
+    const task = speech({...request,device:request.mode==='speak'?'':device},()=>{
       if (running === task && !win.isDestroyed()) win.webContents.send('yuri:ready')
     })
     running=task
     try { return await task.done }
     finally { if (running===task) running=undefined }
   }
+  register('devices',async()=>speech({mode:'devices'}).done)
+  register('device',name=>{if(typeof name==='string'&&name.length<120)device=name})
+  register('meter',async()=>{if(!win.isFocused()||session.live())throw Error('Pause voice first');return voice({mode:'test'})})
+  register('release',()=>running?.release())
+  register('hold',async()=>{
+    if(!win.isFocused()||session.live())return {error:'Pause voice first.'}
+    try{return await voice({mode:'hold',commands})}catch{return {error:'Check microphone permissions.'}}
+  })
+  register('barge',async value=>{
+    watching?.cancel();watching=undefined
+    if(value!==true||!session.live())return false
+    const guard=speech({mode:'guard',commands:['wait','stop speaking','pause Yuri'],device})
+    watching=guard
+    try{const res=await guard.done;return watching===guard&&res.grammar==='commands'&&res.confidence>=0.72}
+    catch{return false}finally{if(watching===guard)watching=undefined}
+  })
+  register('performance',async ({mode,idle})=>{
+    if(!win.isFocused()||!['Quiet','Balanced','Fast'].includes(mode)||![0,5,15,30].includes(idle))return false
+    await fs.promises.writeFile(path.join(app.getPath('userData'),'performance.json'),JSON.stringify({mode,idle}))
+    return true
+  })
+  register('verify',async()=>{
+    if(!win.isFocused())throw Error('Focus X1 Chat')
+    const root=app.isPackaged?process.resourcesPath:path.join(__dirname,'..')
+    const hashes=['b1eef814337586e85f496eb53e86ddc2b151ee6a83249e95a66efb9585c70f42','ba56bf5580a809a43df5b1c01d641ed393fd3060754deb4083cac13d825cee20']
+    for(const [i,suffix] of ['Q4_K_M.gguf','mmproj-Q8_0.gguf'].entries()){
+      const hash=await require('./release.cjs').fileHash(path.join(root,'model','Qwen3.5-0.8B-Heretic-Uncensored.'+suffix))
+      if(hash!==hashes[i])return false
+    }
+    return true
+  })
   register('wake',async()=>{
     if(!session.live()||session.handsFree())return {error:'Start Hey Yuri first.'}
     try {
@@ -130,13 +167,42 @@ function attachYuri(win, url, engine) {
         (result.grammar !== 'commands' && !session.handsFree() && plan(result.text).kind !== 'question')}
     } catch { return {error:'Check your microphone and Windows speech permissions, or type your request.'} }
   })
-  register('speak',async text=>{
+  register('speak',async arg=>{
+    const {text,name,rate}=typeof arg==='string'?{text:arg}:arg
     if (typeof text !== 'string' || !text.trim()) return false
-    try { await voice({mode:'speak',text:text.slice(0,650)}); return true } catch { return false }
+    try { await voice({mode:'speak',text:text.slice(0,650),name:typeof name==='string'?name.slice(0,100):'',rate:Math.max(-5,Math.min(6,Number(rate)||0))}); return true } catch { return false }
   })
+  let searching=false,searchId=0
+  register('cancel-research',()=>{searchId++})
+  async function online(text,fromChat){
+    const {parse,research}=require('./research.cjs')
+    if(!parse(text))return
+    if(searching||(!win.isFocused()&&(fromChat||!session.background()&&!session.live())))return {reply:'Focus X1 Chat and wait for any active search.'}
+    if(session.background())session.restore()
+    const epoch=session.generation(),tag=++searchId
+    searching=true
+    try{
+      return await research(text,{
+        current:()=>!win.isDestroyed()&&tag===searchId&&(fromChat||epoch===session.generation()),
+        dir:app.getPath('downloads'),open:url=>shell.openExternal(url),
+        ask:(messages,signal)=>require('./yuri-tasks.cjs').infer(engine,messages,signal),
+        authorize:async p=>(await dialog.showMessageBox(win,{type:'question',title:'X1 Chat · Online request',buttons:['Cancel',p.notes?'Search and save':'Search'],cancelId:0,defaultId:0,
+        message:p.notes?'Open Google, query Wikipedia and save notes to Downloads?':'Open a Google search in your default browser?',
+        detail:p.topic+(p.notes?'\n\nOnly the topic goes to Google and English Wikipedia. The local model drafts a new text file with Wikipedia links.':'')})).response===1
+      })
+    }catch{return {reply:'Could not open the browser.'}}finally{searching=false}
+  }
+  register('research',text=>online(text,true))
   register('run',async text=>{
     if (!win.isFocused() && !session.live() && !session.background()) return {reply:'Return to X1 Chat and try again.'}
     const epoch=session.generation()
+    if(plan(text).kind==='practice'){
+      const root=app.isPackaged?path.join(process.resourcesPath,'engine'):path.resolve(__dirname,'../runtime/win-x64')
+      try{await openProgram(path.join(root,'YuriPractice.exe'));return {reply:'Choose Hands-free tasks and select Practice A, then Practice B. Say copy Message from app one to Message in app two.'}}
+      catch{return {reply:'Practice pads are unavailable. Update the Windows app.'}}
+    }
+    const web=await online(text,false)
+    if(web)return web
     const action=plan(text)
     const {kind,name,value}=action
     try {

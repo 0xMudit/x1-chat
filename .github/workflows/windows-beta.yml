@@ -38,6 +38,7 @@ jobs:
       contents: write
     env:
       NEXT_TELEMETRY_DISABLED: '1'
+      ONNXRUNTIME_NODE_INSTALL: 'skip'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -117,5 +118,5 @@ jobs:
           $files = Get-ChildItem "dist-electron/$v/publish" -File
           if ($files.Count -ne 5) { throw 'Missing release assets' }
           $assets = @($files.FullName)
-          $notes = 'Beta 9 opens maximized on Windows. Tray startup stays hidden until you open the window. Check for updates below the appearance button in the sidebar, follow download progress and choose Restart to update when ready. WebP attachments now work with the built-in vision model through local image conversion. Beta 4 and newer also check automatically at startup and every 30 minutes. Verified updates install on normal exit or restart and reuse both model files. Beta 3 users can run the Update executable once. New users should download Setup. Windows may show an unknown publisher warning. Check the file against SHA256SUMS.txt before opening it.'
+          $notes = 'Beta 10 brings the offline Yuri film voice, voice previews, microphone testing, editable workflows and local project editing with review and backups. Try Search Google for urbanization and download notes. Confirm the search to open your browser and create a local study draft with Wikipedia sources. Verify generated work before relying on it. Chat adds PDF and text attachments, projects, bookmarks, search, draft recovery and temporary chats. This update includes the new speech engine and reuses your existing Qwen files. Quit normally or choose Restart to update. New users should download Setup and verify SHA256SUMS.txt. Windows may display an unknown publisher warning.'
           gh release create $env:GITHUB_REF_NAME --verify-tag --prerelease --latest=false --notes $notes --title "X1 Chat $v for Windows x64" @assets

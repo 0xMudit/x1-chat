@@ -145,6 +145,12 @@ function workspace({apps,invoke=native,launch,confirm,progress,model}) {
   let active=1, running=false
   const controller=new AbortController()
   const labels=new Map()
+  const revoked=new Set()
+  function remove(index){
+    if(running||!Number.isInteger(index)||!apps[index-1])return false
+    revoked.add(index);labels.delete(index);apps[index-1]={title:'Removed '+index}
+    return true
+  }
   function stop(){controller.abort();labels.clear()}
   function commands(){
     const phrases=[]
@@ -174,6 +180,7 @@ function workspace({apps,invoke=native,launch,confirm,progress,model}) {
     let memory='', generated=false, proposed=false
     const call=async q=>{check();const r=await invoke(q,signal);check();return r}
     async function inspect(index,photo=false){
+      if(revoked.has(index))throw Error('That window was removed. Share it again to continue.')
       const app=apps[index-1]
       if(!app.handle){
         if(!['Notepad','Calculator'].includes(app.inbox))throw Error('Unknown app.')
@@ -278,6 +285,6 @@ function workspace({apps,invoke=native,launch,confirm,progress,model}) {
     }
     return access
   }
-  return {run,stop,commands,prepare}
+  return {run,stop,commands,prepare,remove}
 }
 module.exports={parseTask,resolveControl,validatePlan,modelPlan,prompt,infer,workspace}

@@ -35,3 +35,19 @@ copyDir(
 )
 
 console.log('Prepared desktop server in', path.relative(root, appDir))
+// Ship the CPU binding only. The voice runs in a separate local process.
+if(process.platform==='win32'){
+  for(const name of ['onnxruntime-node','onnxruntime-common']){
+    const src=path.join(root,'node_modules',name),to=path.join(appDir,'node_modules',name)
+    mkdirSync(to,{recursive:true})
+    cpSync(path.join(src,'package.json'),path.join(to,'package.json'))
+    const dist=name==='onnxruntime-node'?'dist':'dist/cjs'
+    copyDir(path.join(src,dist),path.join(to,dist))
+    if(name==='onnxruntime-node'){
+      for(const file of ['onnxruntime_binding.node','onnxruntime.dll']){
+        const rel='bin/napi-v6/win32/x64/'+file
+        cpSync(path.join(src,rel),path.join(to,rel))
+      }
+    }
+  }
+}

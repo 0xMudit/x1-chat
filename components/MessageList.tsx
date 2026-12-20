@@ -102,10 +102,12 @@ function AssistantMessage({ msg, isLast, onRegenerate }: { msg: Message; isLast:
 
   async function copyText() {
     try {
-      await navigator.clipboard.writeText(msg.content)
+      const chat=useStore.getState().chats.find(c=>c.id===useStore.getState().activeId)
+      const node=document.querySelectorAll('main article').item(chat?.messages.indexOf(msg)??-1)
+      await navigator.clipboard.writeText(node?.querySelector<HTMLElement>('.prose')?.innerText||msg.content.replace(/\*\*|__|^```.*$/gm,''))
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1500)
-    } catch {}
+    } catch {window.alert('Clipboard unavailable. Select the answer and press Ctrl+C.')}
   }
 
   return (
@@ -202,7 +204,7 @@ function AssistantMessage({ msg, isLast, onRegenerate }: { msg: Message; isLast:
 }
 
 export function MessageList({ onRegenerate }: Props) {
-  const { chats, activeId } = useStore()
+  const { chats, activeId,generating } = useStore()
   const chat = chats.find(c => c.id === activeId) ?? null
   const ref = useRef<HTMLDivElement>(null)
   const atBottomRef = useRef(true)
@@ -248,7 +250,7 @@ export function MessageList({ onRegenerate }: Props) {
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      <div ref={ref} onScroll={handleScroll} className="flex-1 scroll-smooth overflow-y-auto">
+      <span role="status" className="sr-only">{generating?"Generating reply":"Ready"}</span><div ref={ref} onScroll={handleScroll} className="flex-1 scroll-smooth overflow-y-auto">
         <div className="mx-auto flex min-h-full w-full max-w-[836px] flex-col gap-6 px-5 py-5 sm:px-8">
           {!chat || !chat.messages.length ? (
             <WelcomeScreen />

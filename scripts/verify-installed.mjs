@@ -30,3 +30,11 @@ for (const name of models) {
   console.log('Verified', name, actual)
 }
 console.log('Verified installed X1 Chat', app.version)
+
+// Run from the installed folder so missing native modules fail the release.
+const speech = join(resources,'app','public','yuri','speech.js')
+const probeVoice = "require(process.argv[1])({data:{text:'Hey, Yuri.',speed:1,mix:.77}}).then(r=>{if(!r.audio||r.audio.length<8000)throw Error(r.error||'No audio');console.log(r.audio.length)})"
+const samples = execFileSync(process.execPath,['-e',probeVoice,speech],{encoding:'utf8',windowsHide:true,timeout:90000})
+console.log('Verified local speech samples', samples.trim())
+await access(join(resources,'engine','YuriPractice.exe'))
+await access(join(resources,'app','public','offline','pdf.worker.min.mjs'))

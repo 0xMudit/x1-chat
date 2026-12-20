@@ -14,3 +14,7 @@ if (process.platform === 'win32') {
     join('desktop','YuriWindow.cs'),
   ],{stdio:'inherit',windowsHide:true})
 }
+if (process.platform==='win32') {
+  const root=join(process.env.SystemRoot,'Microsoft.NET/Framework64/v4.0.30319')
+  execFileSync(join(root,'csc.exe'),['/nologo','/target:winexe','/platform:x64','/optimize+','/out:'+join('runtime','win-x64','YuriPractice.exe'),'/r:System.Windows.Forms.dll','/r:System.Drawing.dll',join('desktop','YuriPractice.cs')],{stdio:'inherit',windowsHide:true})
+}

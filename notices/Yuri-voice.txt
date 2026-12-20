@@ -1,0 +1,6 @@
+Kokoro-82M by hexgrad, ONNX distribution by onnx-community
+https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX
+Apache 2.0. Quantized model and voice data are gzip-compressed for distribution.
+The Yuri preset blends af_heart (77 percent) and af_bella (23 percent) at runtime.
+PDF.js by Mozilla, Apache 2.0. See the accompanying licenses for the English
+CMU pronunciation dictionary, dictionary module and ONNX Runtime Web.

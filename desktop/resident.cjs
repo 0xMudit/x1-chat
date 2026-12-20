@@ -6,6 +6,13 @@ const loginOptions={path:process.execPath,args:['--tray']}
 
 function resident(win,origin,session,icon,electron=require('electron')){
   const {app,Tray,Menu,ipcMain,globalShortcut,powerMonitor}=electron
+  const shortcuts=path.join(app.getPath('userData'),'shortcut-settings.json')
+  const valid=key=>/^Control\+(Shift|Alt)\+([A-Z]|Space)$/.test(key)&&key!=='Control+Alt+Y'
+  let keysNow=bindings.map(v=>v[0])
+  try{
+    const custom=JSON.parse(fs.readFileSync(shortcuts,'utf8'))
+    if(Array.isArray(custom)&&custom.length===2&&custom.every(valid)&&new Set(custom).size===2)keysNow=custom
+  }catch{}
   const marker=path.join(app.getPath('userData'),'keep-in-tray')
   const unavailable=[],registered=[]
   let tray,exiting=false,ready=false,locked=false
@@ -13,15 +20,28 @@ function resident(win,origin,session,icon,electron=require('electron')){
   const startup=()=>installed && app.getLoginItemSettings(loginOptions).openAtLogin
   const keep=()=>!!tray && fs.existsSync(marker)
   function activate(mode){
-    if(exiting||win.isDestroyed()||locked)return
+    if(locked||exiting||win.isDestroyed())return
     if(ready && mode)session.activate(mode)
     else session.restore()
   }
   function settings(error){
-    return {startup:startup(),tray:keep(),installed,unavailable,error}
+    return {keys:keysNow.map(v=>v.replace('Control','Ctrl')),startup:startup(),tray:keep(),installed,unavailable,error}
   }
   function update(value){
     try{
+      if(value?.change){
+        const {index,keys}=value.change
+        if(![0,1].includes(index)||!valid(keys)||keysNow[1-index]===keys)throw Error('Select another shortcut.')
+        if(keysNow[index]!==keys){
+          if(!globalShortcut.register(keys,()=>activate(bindings[index][1])))throw Error('Shortcut is in use. Choose another.')
+          const next=[...keysNow];next[index]=keys
+          try{fs.writeFileSync(shortcuts,JSON.stringify(next))}catch(e){globalShortcut.unregister(keys);throw e}
+          const old=keysNow[index],i=registered.indexOf(old)
+          if(i!==-1){globalShortcut.unregister(old);registered.splice(i,1)}
+          const j=unavailable.indexOf(old.replace('Control','Ctrl'));if(j!==-1)unavailable.splice(j,1)
+          registered.push(keys);keysNow=next
+        }
+      }
       if(typeof value?.startup==='boolean' && installed && tray){
         app.setLoginItemSettings({...loginOptions,openAtLogin:value.startup})
         if(startup()!==value.startup)throw Error('Windows did not apply the startup preference.')
@@ -31,7 +51,7 @@ function resident(win,origin,session,icon,electron=require('electron')){
         else fs.rmSync(marker,{force:true})
       }
       return settings()
-    }catch{return settings('Could not change that preference. Check Windows Startup Apps.')}
+    }catch(e){return settings(value?.change?e.message:'Could not change that preference. Check Windows Startup Apps.')}
   }
   function menu(){
     tray.popUpContextMenu(Menu.buildFromTemplate([
@@ -69,10 +89,27 @@ function resident(win,origin,session,icon,electron=require('electron')){
     if(value!==undefined&&!win.isFocused())return settings('Focus X1 Chat to change preferences.')
     return update(value)
   })
-  for(const [keys,mode] of bindings){
+  for(const [i,keys] of keysNow.entries()){
+    const mode=bindings[i][1]
     try{if(globalShortcut.register(keys,()=>activate(mode))){registered.push(keys);continue}}catch{}
     unavailable.push(keys.replace('Control','Ctrl'))
   }
+  const selectionKey='Control+Shift+U'
+  try{
+   if(!keysNow.includes(selectionKey)&&globalShortcut.register(selectionKey,async()=>{
+     if(!ready||locked||exiting||win.isDestroyed())return
+     try{
+       const r=await require('./yuri-actions.cjs').native({op:'selection'})
+       if(locked||exiting||win.isDestroyed()||!r.text)return
+       session.restore()
+       const {dialog}=require('electron')
+       const result=await dialog.showMessageBox(win,{type:'question',title:'X1 Chat',message:'Insert the selected text as a draft?',detail:r.text.slice(0,700)+(r.text.length>700?'…':''),buttons:['Cancel','Insert'],defaultId:0,cancelId:0})
+       if(result.response===1&&!locked&&!exiting)win.webContents.send('x1:selection',r.text)
+     }catch{
+       if(!locked&&!exiting)void require('electron').dialog.showMessageBox(win,{message:'Select text in a supported window first.'})
+     }
+   }))registered.push(selectionKey)
+  }catch{}
   function lock(){locked=true;session.stop(false);if(!win.isDestroyed())win.webContents.send('yuri:ended')}
   function unlock(){locked=false}
   powerMonitor.on('lock-screen',lock)

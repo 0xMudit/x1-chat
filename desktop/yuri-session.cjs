@@ -3,6 +3,10 @@ const { session, instructions } = require('./yuri-actions.cjs')
 const {workspace,infer}=require('./yuri-tasks.cjs')
 
 function connect(win, register, stopVoice, {engine,speech,launch}) {
+  const positionFile=require('node:path').join(appPath(),'yuri-position.json')
+  function appPath(){return require('electron').app.getPath('userData')}
+  let deadline=0
+  register('remaining',()=>Math.max(0,Math.ceil((deadline-Date.now())/1000)))
   let starting=false,taskSpace,guard,taskBusy=false
   const { app, dialog, BrowserWindow, globalShortcut, screen, ipcMain }=require('electron')
   const desktop=session(), available=new Map()
@@ -10,6 +14,7 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
   let live=false, sharing=false, badge, registered=false, timer, generation=0
   const emit=(topic,value)=>{if(!win.isDestroyed()) win.webContents.send('yuri:'+topic,value)}
   function releaseBadge() {
+    deadline=0
     clearTimeout(timer)
     if(registered)globalShortcut.unregister(accelerator)
     registered=false
@@ -53,6 +58,12 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
       badge.webContents.setWindowOpenHandler(()=>({action:'deny'}))
       badge.webContents.on('did-finish-load',()=>{if(badge===current){refresh();current.showInactive()}})
       badge.loadFile(require('node:path').join(__dirname,'yuri-dock.html')).catch(()=>{if(badge===current)stop()})
+      try{
+        const point=JSON.parse(require('node:fs').readFileSync(positionFile,'utf8'))
+        if(Number.isInteger(point.x)&&Number.isInteger(point.y)&&screen.getAllDisplays().some(({workArea:a})=>point.x>=a.x&&point.x+380<=a.x+a.width&&point.y>=a.y&&point.y+48<=a.y+a.height))badge.setPosition(point.x,point.y)
+      }catch{}
+      current.on('moved',()=>{if(badge!==current)return;const [x,y]=current.getPosition();try{require('node:fs').writeFileSync(positionFile,JSON.stringify({x,y}))}catch{}})
+      deadline=Date.now()+1800000
       timer=setTimeout(()=>stop(),30*60*1000)
       timer.unref()
     }
@@ -231,6 +242,7 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
       return {apps:apps.map((a,i)=>({name:a.title,access:access[i]}))}
     }finally{starting=false}
   }))
+  register('remove',index=>!taskBusy&&!!taskSpace?.remove(index))
   register('task',safe(async text=>{
     if(!taskSpace || (!live&&!expanded&&!win.isFocused()))throw Error('Start hands-free tasks first.')
     if(taskBusy)throw Error('Wait for this task to finish.')
@@ -251,6 +263,13 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
       watcher?.cancel()
       taskBusy=false
     }
+  }))
+  register('browse',safe(async text=>{
+    if(!sharing||taskSpace)throw Error('Choose Share window and select a browser.')
+    if(expanded)restore()
+    const ok=await desktop.browse(text,async(title,action)=>(await dialog.showMessageBox(win,{title:'Yuri · Browser',message:'Allow “'+action+'” in this window?',detail:title,buttons:['Cancel','Allow'],defaultId:0,cancelId:0})).response===1)
+    if(ok&&!text.startsWith('scroll')){sharing=false;desktop.reset();badgeState()}
+    return {ok}
   }))
   register('parse',safe(({text,controls})=>{
     if(typeof text!=='string'||text.length>1000||!Array.isArray(controls)||controls.length>100)throw Error('Invalid task.')

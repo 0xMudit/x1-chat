@@ -1,0 +1,35 @@
+export type SourceFile={name:string;pages:string[]}
+export async function extract(file:File):Promise<SourceFile>{
+ if(file.size>12*1024*1024)throw Error('Choose a document smaller than 12 MB.')
+ let pages:string[]
+ if(/\.pdf$/i.test(file.name)){
+  const data=await file.arrayBuffer()
+  pages=await new Promise<string[]>((resolve,reject)=>{
+    const worker=new Worker('/yuri/pdf.mjs',{type:'module'})
+    const timer=setTimeout(()=>finish('PDF processing timed out.'),40000)
+    function finish(error?:string,values?:string[]){worker.terminate();clearTimeout(timer);if(error||!values)reject(Error(error||'Unreadable PDF.'));else resolve(values)}
+    worker.onmessage=({data})=>finish(data.error,data.pages)
+    worker.onerror=()=>finish('Could not open this PDF locally.')
+    worker.postMessage(data,[data])
+  })
+ }else{
+   const text=await file.text()
+   if(text.length>800000||text.includes('\0'))throw Error('Use a UTF-8 text document under 800,000 characters.')
+   pages=[text]
+ }
+ if(!pages.some(p=>p.trim()))throw Error('No readable text. Scanned PDFs need OCR first.')
+ return {name:file.name,pages}
+}
+export function evidence(source:SourceFile,question:string,budget=4800){
+ const terms=Array.from(new Set(question.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)||[]))
+ const snippets:{page:number;text:string;score:number}[]=[]
+ source.pages.forEach((text,index)=>{
+   for(let i=0;i<text.length;i+=850){
+    const part=text.slice(i,i+920),lower=part.toLowerCase()
+    const score=terms.reduce((n,w)=>n+Number(lower.includes(w)),0)+(/\bpage\s+(\d+)/i.exec(question)?.[1]===String(index+1)?50:0)
+    if(part.trim())snippets.push({page:index+1,text:part,score})
+   }
+ })
+ const chosen=snippets.sort((a,b)=>b.score-a.score).slice(0,Math.ceil(budget/900))
+ return chosen.map(v=>'[p. '+v.page+'] '+v.text).join('\n').slice(0,budget)
+}

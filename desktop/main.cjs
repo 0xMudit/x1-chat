@@ -185,8 +185,28 @@ if (!app.requestSingleInstanceLock()) {
       const runtime = isDev ? path.join(root, 'runtime', 'win-x64') : path.join(root, 'engine')
       const port = await getFreePort()
       if (quitting) return
-      engine = launchEngine(root, runtime, port)
-      await engine.ready()
+      let config={}
+      try{config=JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'performance.json'),'utf8'))}catch{}
+      async function boot(){
+        engine=launchEngine(root,runtime,port,config)
+        await engine.ready()
+      }
+      try{await boot()}catch(e){
+        engine?.child.kill()
+        if(quitting)return
+        const dir=path.join(root,'model')
+        const {models,repair}=require('./care.cjs')
+        const {fileHash}=require('./release.cjs')
+        const valid=await Promise.all(models.map(async ([name,hash])=>await fileHash(path.join(dir,name)).catch(()=>null)===hash))
+        if(valid.every(Boolean)){
+          if(/memory|allocat|paging file/i.test(e.message))throw Error('Windows could not allocate memory for the model. Close memory-heavy apps and restart X1 Chat.')
+          throw e
+        }
+        const choice=await dialog.showOpenDialog({title:'Repair X1 Chat · Choose a folder containing both original GGUF files',properties:['openDirectory']})
+        if(choice.canceled)throw Error('Repair cancelled. Reinstall with the Windows Setup file to restore the local model. Chats are stored separately.')
+        await repair(dir,choice.filePaths[0])
+        await boot()
+      }
       if (quitting) return
       engine.child.once('exit', () => {
         if (!quitting) {

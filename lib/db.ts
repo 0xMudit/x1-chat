@@ -303,3 +303,13 @@ export function readPreferences() {
 export function savePreferences(value: object) {
   getDb().prepare('INSERT OR REPLACE INTO preferences (id,value) VALUES (1,?)').run(JSON.stringify(value))
 }
+
+export function workspaceData(json?:string) {
+  const conn=getDb()
+  if(json!==undefined)conn.prepare('INSERT OR REPLACE INTO preferences (id,value) VALUES (2,?)').run(json)
+  return (conn.prepare('SELECT value FROM preferences WHERE id=2').get() as {value:string}|undefined)?.value ?? '{}'
+}
+
+export function restoreChats(chats: Pick<Chat,'title'|'messages'|'pinned'>[]) {
+  return getDb().transaction(()=>chats.map(c=>importChat(c.title,c.pinned,c.messages)))()
+}

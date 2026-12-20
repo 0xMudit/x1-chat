@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer } = require('electron')
 
 contextBridge.exposeInMainWorld('x1Updater', {
   getState: () => ipcRenderer.invoke('updater:get-state'),
+  pause:()=>ipcRenderer.invoke('updater:pause'),
   check: () => ipcRenderer.invoke('updater:check'),
   update: () => ipcRenderer.invoke('updater:update'),
   onStatus: callback => {
@@ -14,6 +15,8 @@ contextBridge.exposeInMainWorld('x1Updater', {
   },
 })
 if (process.platform === 'win32') {
+  ipcRenderer.on('x1:selection',(_,text)=>window.dispatchEvent(new CustomEvent('x1-compose',{detail:text})))
+  contextBridge.exposeInMainWorld('yuriFiles',arg=>ipcRenderer.invoke('yuri:project',arg))
   contextBridge.exposeInMainWorld('yuri', {
     welcome: () => ipcRenderer.invoke('yuri:welcome'),
     welcomed: () => ipcRenderer.invoke('yuri:welcomed'),
@@ -33,6 +36,8 @@ if (process.platform === 'win32') {
       return ()=>{ipcRenderer.removeListener('yuri:draft',editing);ipcRenderer.removeListener('yuri:prompt',submit);ipcRenderer.removeListener('yuri:dock-voice',toggle)}
     },
     startTasks: tokens => ipcRenderer.invoke('yuri:start-tasks',tokens),
+    browse:text=>ipcRenderer.invoke('yuri:browse',text),
+    remove:index=>ipcRenderer.invoke('yuri:remove',index),
     task: text => ipcRenderer.invoke('yuri:task',text),
     onTask: callback => {
       const fn = (_,state) => callback(state)
@@ -55,6 +60,19 @@ if (process.platform === 'win32') {
       ipcRenderer.on('yuri:progress',fn)
       return () => ipcRenderer.removeListener('yuri:progress',fn)
     },
+    synthesize:data=>ipcRenderer.invoke('yuri:synthesize',data),
+    silence:()=>ipcRenderer.invoke('yuri:silence'),
+    devices:()=>ipcRenderer.invoke('yuri:devices'),
+    device:name=>ipcRenderer.invoke('yuri:device',name),
+    meter:()=>ipcRenderer.invoke('yuri:meter'),
+    hold:()=>ipcRenderer.invoke('yuri:hold'),
+    release:()=>ipcRenderer.invoke('yuri:release'),
+    barge:v=>ipcRenderer.invoke('yuri:barge',v),
+    performance:v=>ipcRenderer.invoke('yuri:performance',v),
+    research:text=>ipcRenderer.invoke('yuri:research',text),
+    cancelResearch:()=>ipcRenderer.invoke('yuri:cancel-research'),
+    verify:()=>ipcRenderer.invoke('yuri:verify'),
+    remaining:()=>ipcRenderer.invoke('yuri:remaining'),
     wake: () => ipcRenderer.invoke('yuri:wake'),
     desktop: value => ipcRenderer.invoke('x1:desktop',value),
     onActivate: callback => {

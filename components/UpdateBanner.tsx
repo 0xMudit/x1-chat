@@ -45,7 +45,7 @@ export function UpdateButton() {
   const downloading = status === 'downloading'
   const installing = status === 'installing'
   const current = status === 'current' && showCurrent
-  const label = ready ? 'Restart to update' : checking ? 'Checking for updates…'
+  const label = status==='paused'?'Resume update':ready ? 'Restart to update' : checking ? 'Checking for updates…'
     : downloading ? (progress === 100 ? 'Preparing update…' : 'Downloading '+(progress ?? 0)+'%')
     : installing ? 'Restarting…' : current ? 'You’re up to date' : status === 'error' ? 'Retry update check' : 'Check for updates'
   const Icon = current ? CircleCheck : ready || downloading ? ArrowDownToLine : RefreshCw
@@ -72,14 +72,15 @@ export function UpdateBanner() {
       <div className="flex items-center gap-2">
         <Icon className="h-4 w-4 text-primary" />
         <strong className="flex-1 text-sm" role="status">
-          {ready ? 'Update ready' : status === 'error' ? 'Update paused' : status === 'installing' ? 'Restarting X1 Chat…' : 'Updating in the background'}
+          {ready ? 'Update ready' : status==='paused'?'Download paused':status === 'error' ? 'Update paused' : status === 'installing' ? 'Restarting X1 Chat…' : 'Updating in the background'}
         </strong>
         {status !== 'installing' && <Button variant="ghost" size="icon-sm" onClick={() => setHidden(id)} aria-label="Dismiss update"><X /></Button>}
       </div>
       {status === 'downloading' && <>
         <div className="mt-2 flex justify-between text-xs text-muted-foreground">
-          <span>v{version} · {((total || 0) / 1048576).toFixed(1)} MiB</span><span>{progress}%</span>
+          <span>{state.kind} · v{version} · {((total || 0) / 1048576).toFixed(1)} MiB</span><span>{progress}%</span>
         </div>
+        {Number(progress)<100&&<Button size="sm" variant="outline" onClick={()=>void window.x1Updater?.pause()}>Pause</Button>}
         <progress aria-label="Download progress" className="mt-2 h-1 w-full" value={progress} max={100} />
       </>}
       {ready && <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
@@ -87,6 +88,7 @@ export function UpdateBanner() {
         {generating && ' Finish the current reply before restarting.'}
       </p>}
       {status === 'error' && <p className="mt-2 text-xs text-muted-foreground">{state.error}</p>}
+      {status==='paused'&&<Button size="sm" onClick={action}>Resume download</Button>}
       {(ready || status === 'error') && <div className="mt-3 flex gap-2">
         <Button size="sm" disabled={ready && generating} onClick={action}>{ready ? 'Restart to update' : 'Retry'}</Button>
         <Button variant="ghost" size="sm" onClick={() => setHidden(id)}>Later</Button>

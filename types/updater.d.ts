@@ -1,5 +1,6 @@
 export interface UpdaterState {
-  status: 'idle' | 'checking' | 'current' | 'available' | 'downloading' | 'downloaded' | 'installing' | 'error'
+  kind?:string
+  status: 'paused' | 'idle' | 'checking' | 'current' | 'available' | 'downloading' | 'downloaded' | 'installing' | 'error'
   version?: string
   currentVersion?: string
   progress?: number
@@ -14,6 +15,7 @@ export interface UpdaterState {
 
 export interface X1UpdaterApi {
   getState: () => Promise<UpdaterState>
+  pause: () => Promise<UpdaterState>
   check: () => Promise<UpdaterState>
   update: () => Promise<UpdaterState>
   onStatus: (callback: (state: UpdaterState) => void) => () => void

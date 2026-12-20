@@ -32,7 +32,8 @@ while ((offset = installer.indexOf(header,offset)) !== -1) {
       !existsSync(join(dir,'win-unpacked',file))) continue
   offset = data + length
   if (file.startsWith('resources/app/') && !file.startsWith('resources/app/node_modules/')) continue
-  if (file === 'resources/app.asar') continue
+  if (file.startsWith('resources/app/node_modules/onnxruntime-')) continue
+  if (file === 'resources/engine/YuriWindow.exe' || file === 'resources/app.asar') continue
   const exe = file === 'X1 Chat.exe'
   // PE checksums and version/signature resources vary even for UI-only releases.
   const from = exe ? 65536 : 0
