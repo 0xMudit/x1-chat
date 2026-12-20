@@ -4,23 +4,24 @@ import { ArrowDownToLine, ArrowUpRight, AudioLines, Plus, LockKeyhole, Images, W
 import { getLatestRelease, REPO } from "@/lib/release";
 
 const features = [
-  { icon: WifiOff, title: "Works without Wi-Fi", text: "Take a draft on the train or study on a flight. The model and its engine come inside the Windows installer." },
+  { icon: WifiOff, title: "Works without Wi-Fi", text: "Download the starter once. Write on the train or study on a flight, even without a signal." },
   { icon: Images, title: "Ask about a file", text: "Ask about a photo, a PDF or a text file. Open a project folder to review code and approve changes one file at a time." },
   { icon: LockKeyhole, title: "Keep your own history", text: "Search and pin conversations on your computer. Export any chat as Markdown or JSON whenever you want." },
 ];
 const questions = [
-  ["What’s new in Beta 14?", "The message box takes center stage beneath a small sunset. Pick a quick start, attach a file or talk to Yuri without losing your draft. The three dots beside Settings open appearance, updates and the changelog."],
-  ["Do I need to download the model again?", "If you’re on Beta 13, leave X1 Chat running and connected to the internet. It checks GitHub every 30 minutes. Choose Restart to update when the download finishes. Both Qwen files stay on your PC."],
+  ["What’s new in Beta 15?", "Choose a model from the message box. See what fits your PC, test its speed and remove optional downloads. Use categories for your chats and open Settings to connect tools or try experimental Hindi and Hinglish voice input. Review the transcript carefully before continuing."],
+  ["Can I use my GPU?", "Automatic mode tries a compatible Vulkan GPU and checks that it can generate text. If the driver fails the test, X1 switches to CPU. Check the active processor in the model picker."],
+  ["Do I need to download the model again?", "If you’re on Beta 14, leave X1 Chat running and connected to the internet. It checks GitHub every 30 minutes. Choose Restart to update when the download finishes. Both Qwen files stay on your PC."],
   ["How does Temporary chat work?", "Turn on Temporary chat to start a conversation outside your saved history. Leaving the chat clears its messages. Any files you export or changes you make in other apps stay in place."],
   ["Which browsers can I use?", "X1 Chat and Yuri support Firefox, Brave and Google Chrome on Windows. Choose Browser · Multi-step task in Workflows. Review up to 12 steps before X1 opens a separate browser window. Some sites block automation or need manual sign-in."],
   ["Can I continue a task by voice?", "Yes. After the first task, tell Yuri “Continue browser then summarize then save notes”. Confirm the save to put a text file in Downloads. Your task window closes after ten idle minutes. During a task, press Ctrl+Alt+Y to stop."],
   ["Can I customize a workflow?", "Open Workflows in Chat or Yuri. Pick a starter, edit the steps or wording, and save a named copy. Put braces around details you want to fill in each time, like {topic}."],
   ["How do I make study notes?", "Choose Research · Save notes and enter a topic. Choose Firefox, Brave or Chrome to open Google. X1 uses English Wikipedia introductions to draft a text file with source links in Downloads. This workflow needs internet access."],
   ["When does Yuri listen?", "You choose when to start. Hey Yuri listens locally for the phrase for up to 30 minutes. Wait for Listening before asking a question. Press Ctrl+Alt+Y to stop. Starting X1 at sign-in leaves the microphone off."],
-  ["What do I need to install?", "One .exe on Windows 10 or 11 x64. Allow 3 GB of free disk space during setup. The model runs on your CPU, so you can use it without a dedicated graphics card."],
-  ["Is it free?", "Yes. The public beta is free and requires no account, subscription or API key."],
-  ["Does anything leave my computer?", "Prompts, images and replies are processed on your PC. Chat history is saved in a local SQLite file. X1 checks GitHub for updates. A web search or a task in a connected app can send information outside your PC."],
-  ["Which model is included?", "The installer includes Qwen3.5 0.8B Heretic Uncensored with a vision projector. It runs through llama.cpp. This small model can give inaccurate or explicit replies. Check important answers."],
+  ["What do I need to install?", "One .exe on Windows 10 or 11 x64. Allow 3 GB of free disk space during setup. X1 can use a compatible GPU or run on your CPU. First launch needs internet for a 615 MiB download."],
+  ["Is it free?", "Local chat is free and works without an account. Optional connected services can require credentials and charge for usage."],
+  ["Does anything leave my computer?", "Prompts, images and replies are processed on your PC. Chat history is saved in a local SQLite file. X1 checks GitHub for updates and downloads models from Hugging Face. A web search or a task in a connected app can send information outside your PC."],
+  ["Which model do I start with?", "On first launch X1 downloads Qwen3.5 0.8B Heretic Uncensored and its vision file. Larger text models are optional. It runs through llama.cpp. This small model can give inaccurate or explicit replies. Check important answers."],
   ["How do I send feedback?", "Open a GitHub issue with your Windows version and the steps to reproduce the problem. Remove private details from logs and screenshots first."],
 ];
 export default async function Home() {
@@ -36,7 +37,7 @@ export default async function Home() {
           <a className="pill" href={release.downloadUrl}><ArrowDownToLine size={20}/> Download for Windows</a>
           <a href="/download" className="quiet-link">Installation guide <ArrowUpRight size={16}/></a>
         </div>
-        <small>Windows 10 / 11 x64 &nbsp; · &nbsp; {release.sizeLabel} &nbsp; · &nbsp; Free beta</small>
+        <small>Windows 10 / 11 x64 &nbsp; · &nbsp; {release.sizeLabel} &nbsp; · &nbsp; 615 MiB on first launch</small>
       </section>
       <DemoVideo />
       <section id="yuri" className="voice-tour">

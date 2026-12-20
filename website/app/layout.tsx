@@ -22,7 +22,7 @@ const siteUrl =
 
 const title = "X1 Chat — Offline AI chat and Yuri for Windows";
 const description =
-  "Chat with text and images offline on your Windows PC. One installer includes X1 Chat and the Qwen3.5 model.";
+  "Chat with text and images offline on your Windows PC. Run Qwen locally after a one-time starter download.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

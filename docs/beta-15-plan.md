@@ -27,7 +27,7 @@ Select **Download** to start a transfer. **Pause** keeps the partial file. Selec
 
 ## Voice and tasks
 
-In Settings → Yuri choose English, Hindi or Hinglish. The last two options use a shared 57 MiB multilingual Whisper pack downloaded on demand. The microphone stays local. Mixed-language detection can make mistakes. Review the proposed request and press Enter. Try “कैलकुलेटर खोलो” or “Chrome kholo”. Wake and emergency voice commands use Windows English recognition. Reply voices depend on installed support.
+In Settings → Yuri choose English, Hindi or Hinglish. The last two options use a shared 57 MiB multilingual Whisper pack downloaded on demand. The microphone stays local. Hindi and Hinglish input is experimental. In testing, the small speech model misheard short synthesized commands in both modes. Keep English selected for more predictable voice control. Review the proposed request and press Enter. Try “कैलकुलेटर खोलो” or “Chrome kholo”. Wake and emergency voice commands use Windows English recognition. Reply voices depend on installed support.
 
 During a multi-app task, pause after the current step. Resume continues with fresh control checks and the existing timeout. Ctrl+Alt+Y cancels. The session history shows up to 20 redacted task summaries. It clears when the session UI is unloaded.
 

@@ -11,7 +11,7 @@ X1 Chat runs locally on Windows. First launch downloads about 615 MiB for Qwen3.
 - Open the model picker in the message box for hardware recommendations, optional downloads, storage controls and a speed test. X1 tries compatible Vulkan graphics and checks inference before using the GPU. CPU recovery is automatic.
 - Group conversations into collapsible categories. Press Ctrl+Comma for full-page Settings.
 - Review external requests from chat or Yuri. Configure Google Drive, Notion, Brave Search, Discord and compatible MCP tools under Connections. External services need internet and their own credentials.
-- Pause Yuri between app steps and review recent tasks. Try optional Hindi or Hinglish voice input with the 57 MiB speech pack.
+- Pause Yuri between app steps and review recent tasks. Try experimental Hindi or Hinglish voice input with the 57 MiB speech pack.
 
 [Beta 15 guide and limitations](docs/beta-15-plan.md) · [Release notes](https://github.com/0xMudit/x1-chat/releases/tag/v2.0.2-beta.15)
 

@@ -46,8 +46,8 @@ export default function DemoVideo() {
         </button>
       </div>
       <div className="demo-stage">
-        {!playing && <Image src={`/workspace-14-${theme}.png`} unoptimized priority width={2304} height={1296}
-          alt={`X1 Chat Beta 14 in ${theme} mode with quick starts and Talk to Yuri beside the message box`} />}
+        {!playing && <Image src={`/workspace-15-${theme}.png`} unoptimized priority width={2304} height={1296}
+          alt={`X1 Chat Beta 15 in ${theme} mode with quick starts and Talk to Yuri beside the message box`} />}
         <video ref={video} controls playsInline preload="none" hidden={!playing} tabIndex={playing ? 0 : -1}
           aria-label="Off the Grid, a 60-second X1 Chat film featuring Yuri" width="1440" height="810"
           poster="/x1-demo-poster.jpg?film=off-grid" onError={() => { setPlaying(false); setFailed(true); }}
