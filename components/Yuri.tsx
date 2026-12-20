@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {isBrowserRequest} from '@/lib/web-task'
 import {downloadText} from '@/lib/utils'
 import {Workflows} from './Workflows'
@@ -20,7 +21,12 @@ const phases = {
   planning:'Preparing steps…', approval:'Waiting for approval…', running:'Running step',
 }
 
-export function Yuri() {
+export function Yuri({home=false}:{home?:boolean}) {
+  const [homeSlot,setHomeSlot]=useState<HTMLElement|null>(null)
+  const activeId=useStore(s=>s.activeId)
+  useEffect(()=>{
+    setHomeSlot(home?document.getElementById('yuri-home-slot'):null)
+  },[home,activeId])
   const desk=useDesk()
   const [remaining,setRemaining]=useState(0)
   useEffect(()=>{void window.yuri?.device(desk.device)},[desk.device])
@@ -362,10 +368,14 @@ export function Yuri() {
   }
   const session=busy || live || !!view || !!apps.length
   const locked=busy || !!steps || !!windows
+  const trigger=<Button type="button" variant="ghost" size="sm"
+    className="gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-4 text-primary"
+    title="Talk to Yuri (Ctrl+Shift+Y)" aria-label="Talk to Yuri" onClick={()=>setOpen(true)}>
+    <AudioLines size={16}/>{home?'Talk to Yuri':'Yuri'}
+  </Button>
   return (
     <Dialog open={open} onOpenChange={value=>{if(!value)stop();setOpen(value)}}>
-      <Button variant="ghost" size="sm" className="gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-4 text-primary" title="Talk to Yuri (Ctrl+Shift+Y)"
-        aria-label="Talk to Yuri" onClick={()=>setOpen(true)}><AudioLines size={16}/>Yuri</Button>
+      {home ? homeSlot && createPortal(trigger,homeSlot) : trigger}
       <DialogContent data-yuri-panel="" className="max-h-[90vh] overflow-y-auto max-w-[560px] grid-cols-[minmax(0,1fr)] gap-3">
         <div className="flex items-center justify-between pr-8">
           <DialogTitle className="flex items-center gap-2"><AudioLines className="text-primary" size={21}/>Yuri</DialogTitle>

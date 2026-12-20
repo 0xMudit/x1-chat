@@ -1,7 +1,7 @@
 'use client'
 import Image from 'next/image'
 import { useRef, useState, useEffect } from 'react'
-import { AlertTriangle, ArrowUp, ImagePlus, Lock, Square, X } from 'lucide-react'
+import { AlertTriangle, ArrowUp, ImageIcon, ImagePlus, Lock, Plus, Square, X } from 'lucide-react'
 import { useStore } from '@/store'
 import { cn, estimateTokens, formatTokenCount } from '@/lib/utils'
 import { MAX_IMAGES } from '@/lib/validate'
@@ -44,14 +44,16 @@ async function readImage(file: File): Promise<string> {
 }
 
 interface Props {
+  home?: boolean
   onSubmit: (text: string, images: string[]) => void
   onStop: () => void
 }
 
-export function Composer({ onSubmit, onStop }: Props) {
+export function Composer({ onSubmit, onStop, home=false }: Props) {
   const { generating, online, chats, activeId, settings } = useStore()
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const photoInputRef = useRef<HTMLInputElement>(null)
 
   const [attachments, setAttachments] = useState<{ dataUrl: string; name: string }[]>([])
   const [attachError, setAttachError] = useState('')
@@ -178,7 +180,7 @@ export function Composer({ onSubmit, onStop }: Props) {
   }
 
   return (
-    <div className="shrink-0 px-5 pb-4 pt-2 sm:px-8">
+    <div className={home?'home-composer':'shrink-0 px-5 pb-4 pt-2 sm:px-8'}>
       {attachError && (
         <div className="mx-auto mb-2 flex max-w-[772px] items-center gap-2 rounded-xl border border-destructive/25 bg-destructive/10 px-3 py-2 text-xs text-destructive">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
@@ -218,36 +220,44 @@ export function Composer({ onSubmit, onStop }: Props) {
         >
           <Tooltip>
             <TooltipTrigger asChild>
-              <label
-                htmlFor="image-upload"
+              <button type="button" onClick={()=>fileInputRef.current?.click()}
                 className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-within:ring-2 focus-within:ring-ring/60"
-                aria-label="Attach image"
+                aria-label="Attach a file"
               >
-                <ImagePlus className="h-4 w-4" />
-                <input
-                  id="image-upload"
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*,.txt,.pdf,.md,.log,.csv"
-                  multiple
-                  className="hidden"
-                  onChange={e => { if (e.target.files) addImages(e.target.files) }}
-                />
-              </label>
+                {home?<Plus size={22}/>:<ImagePlus className="h-4 w-4" />}
+              </button>
             </TooltipTrigger>
             <TooltipContent>Attach an image, PDF or text file</TooltipContent>
           </Tooltip>
+          <input
+            id="image-upload"
+            ref={fileInputRef}
+            type="file"
+            accept="image/*,.txt,.pdf,.md,.log,.csv"
+            multiple
+            className="hidden"
+            onChange={e => { if (e.target.files) void addImages(Array.from(e.target.files)); e.target.value='' }}
+          />
+          {home && <>
+            <button type="button" aria-label="Attach image" title="Attach image"
+              className="photo-picker" onClick={()=>photoInputRef.current?.click()}>
+              <ImageIcon size={21}/>
+            </button>
+            <input type="file" hidden multiple ref={photoInputRef} accept="image/png,image/jpeg,image/webp,image/gif"
+              onChange={e=>{if(e.target.files) void addImages(Array.from(e.target.files)); e.target.value=''}}/>
+          </>}
 
           <Textarea
             id="promptInput"
             ref={textareaRef}
-            rows={1}
+            rows={home?2:1}
             aria-label="Message X1 Chat" placeholder="Message X1 Chat…"
             onInput={handleInput}
             onKeyDown={handleKeyDown}
             className="max-h-[200px] min-h-[40px] flex-1 resize-none rounded-none border-0 bg-transparent px-1.5 py-2 text-[14.5px] leading-relaxed shadow-none focus-visible:border-transparent focus-visible:ring-0"
           />
 
+          {home&&<div id="yuri-home-slot" className="yuri-home-trigger"/>}
           {generating ? (
             <Tooltip>
               <TooltipTrigger asChild>
@@ -282,7 +292,7 @@ export function Composer({ onSubmit, onStop }: Props) {
           )}
         </div>
 
-        <div className="mx-auto mt-2 flex max-w-[772px] items-center justify-between gap-2 px-1">
+        <div className="composer-meta mx-auto mt-2 flex max-w-[772px] items-center justify-between gap-2 px-1">
           <span className="hidden items-center gap-1.5 text-[11px] text-muted-foreground sm:flex">
             <Kbd>Enter</Kbd> send
             <span className="mx-0.5 opacity-50">·</span>
@@ -319,7 +329,7 @@ export function Composer({ onSubmit, onStop }: Props) {
         </div>
       </form>
 
-      <p className="mt-2.5 flex items-center justify-center gap-1.5 text-center text-[11px] tracking-[0.01em] text-muted-foreground">
+      <p className="composer-privacy mt-2.5 flex items-center justify-center gap-1.5 text-center text-[11px] tracking-[0.01em] text-muted-foreground">
         <Lock className="h-3 w-3 opacity-70" />
         Private on this device · Check important answers
       </p>

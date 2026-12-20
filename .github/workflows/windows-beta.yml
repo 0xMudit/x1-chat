@@ -123,5 +123,16 @@ jobs:
           $files = Get-ChildItem "dist-electron/$v/publish" -File
           if ($files.Count -ne 5) { throw 'Missing release assets' }
           $assets = @($files.FullName)
-          $notes = 'Beta 12 brings multi-step web tasks to Chat and Yuri for Windows. Start with Workflows, select Firefox, Brave or Chrome and describe up to 12 steps. Review the plan before X1 opens a temporary browser profile. Approve interactions, continue the task, summarize visible text and save notes with a source address. Ctrl+Alt+Y stops an active task. Use trusted websites only. Passwords, payment steps, CAPTCHA and some complex pages require manual handling. Install a supported browser separately. Existing installations reuse both Qwen files. Quit normally to update. New users should download Setup and verify SHA256SUMS.txt. Windows may show an unknown publisher warning.'
+          $notes = @'
+          ## Beta 13 · Sunset workspace
+
+          - Choose from eight editable quick starts. Use Shuffle to switch sets.
+          - Attach files or images and talk to Yuri from the message box without sending your draft.
+          - Open Workspace, Code and Workflows from the collapsible sidebar. Use Ctrl+Shift+F to search the current chat.
+          - Turn on Temporary chat for a conversation that clears when you leave it. Exported files and external actions still persist.
+
+          Existing Windows beta installations download a signed update in the background and reuse both local Qwen files. Quit normally to apply it, or choose Restart to update.
+
+          For a new Windows x64 installation, download **X1-Chat-Setup-2.0.2-beta.13.exe** and check SHA256SUMS.txt. Windows may show an unknown publisher warning.
+          '@
           gh release create $env:GITHUB_REF_NAME --verify-tag --prerelease --latest=false --notes $notes --title "X1 Chat $v for Windows x64" @assets

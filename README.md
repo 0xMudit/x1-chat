@@ -1,10 +1,19 @@
-# X1 Chat · Beta 12
+# X1 Chat · Beta 13
 
 **Offline chat and a voice assistant for Windows.** Write a draft, ask about an image or say “Hey Yuri” to begin a voice request. No Ollama install, account or API key is required.
 
 [Windows download](https://x1-chat-0x-mudit.vercel.app/download) · [Meet Yuri](docs/yuri.md) · [Releases](https://github.com/0xMudit/x1-chat/releases) · [Contributor tasks](https://github.com/0xMudit/x1-chat/issues?q=is%3Aopen+label%3A%22help+wanted%22)
 
 X1 Chat runs Qwen3.5 on your Windows PC. The installer includes the model, vision projector and llama.cpp. Chats are stored locally in SQLite.
+
+## What’s new in Beta 13
+
+- Start a conversation from the sunset home screen. **Shuffle** switches between two sets of four editable prompts.
+- Attach a document with **+**, choose a picture with the image button, or open **Talk to Yuri** without sending your draft.
+- Find **Workspace**, **Code** and **Workflows** in the collapsible sidebar. Press **Ctrl+B** to toggle it or **Ctrl+Shift+F** to search the current conversation.
+- Turn on **Temporary chat** to keep a conversation out of saved history. Leaving it clears the temporary messages. Files you export and actions taken outside X1 Chat still persist.
+
+[Beta 13 release](https://github.com/0xMudit/x1-chat/releases/tag/v2.0.2-beta.13)
 
 ## What’s new in Beta 12
 

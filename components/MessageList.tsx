@@ -2,8 +2,7 @@
 import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
 import {
-  AudioLines, ArrowDown, ArrowUpRight, Check, Clock, Code2, Copy, GraduationCap,
-  Lightbulb, PenLine, RotateCcw, Zap,
+  ArrowDown, Check, Clock, Copy, RotateCcw, Zap,
 } from 'lucide-react'
 import { useStore } from '@/store'
 import { MarkdownContent } from './MarkdownContent'
@@ -15,46 +14,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 
 interface Props {
   onRegenerate: () => void
-}
-
-const PROMPTS = [
-  { icon: Lightbulb, title: 'Explore an idea', sub: 'Why does the sky turn red at sunset?', prompt: 'Why does the sky turn red at sunset? Explain it with a simple example.' },
-  { icon: PenLine, title: 'Draft a message', sub: 'Write a friendly follow-up email', prompt: 'Draft a short, friendly follow-up email after a job interview. Leave placeholders for names and details.' },
-  { icon: Code2, title: 'Write code', sub: 'Build a Python countdown timer', prompt: 'Write a countdown timer in Python and show me how to run it.' },
-  { icon: GraduationCap, title: 'Test my knowledge', sub: 'Quiz me on world geography', prompt: 'Give me a five-question world geography quiz. Ask one question at a time and wait for my answer.' },
-]
-
-function fillPrompt(prompt: string) {
-  const ta = document.getElementById('promptInput') as HTMLTextAreaElement | null
-  if (ta) {
-    ta.value = prompt
-    ta.focus()
-    ta.dispatchEvent(new Event('input', { bubbles: true }))
-  }
-}
-
-function WelcomeScreen() {
-  return (
-    <section className="welcome animate-fade-in" aria-labelledby="welcome-title">
-      <div className="valley workspace-view">
-        <span className="workspace-label">X1 Chat &nbsp; / &nbsp; On this device</span>
-        <h1 id="welcome-title">What’s on <em>your mind?</em></h1>
-        <button type="button" className="yuri-quick" onClick={()=>document.querySelector<HTMLButtonElement>('[aria-label="Talk to Yuri"]')?.click()}>
-          <AudioLines size={17}/> Talk to Yuri <kbd>Ctrl ⇧ Y</kbd>
-        </button>
-      </div>
-      <div className="starter-caption">Conversation starters</div>
-      <div className="starter-grid">
-        {PROMPTS.map(({ icon: Icon, title, sub, prompt }) => (
-          <button key={title} className="starter" onClick={() => fillPrompt(prompt)}>
-            <Icon size={19} strokeWidth={1.7} />
-            <span><strong>{title}</strong><small>{sub}</small></span>
-            <ArrowUpRight size={15} />
-          </button>
-        ))}
-      </div>
-    </section>
-  )
 }
 
 function UserMessage({ msg }: { msg: Message }) {
@@ -252,10 +211,7 @@ export function MessageList({ onRegenerate }: Props) {
     <div className="relative flex min-h-0 flex-1 flex-col">
       <span role="status" className="sr-only">{generating?"Generating reply":"Ready"}</span><div ref={ref} onScroll={handleScroll} className="flex-1 scroll-smooth overflow-y-auto">
         <div className="mx-auto flex min-h-full w-full max-w-[836px] flex-col gap-6 px-5 py-5 sm:px-8">
-          {!chat || !chat.messages.length ? (
-            <WelcomeScreen />
-          ) : (
-            chat.messages.map((msg, i) =>
+          {chat?.messages.map((msg, i) =>
               msg.role === 'user'
                 ? <UserMessage key={i} msg={msg} />
                 : (
@@ -266,7 +222,6 @@ export function MessageList({ onRegenerate }: Props) {
                     onRegenerate={onRegenerate}
                   />
                 )
-            )
           )}
         </div>
       </div>

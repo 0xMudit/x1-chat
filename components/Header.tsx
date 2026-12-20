@@ -1,7 +1,8 @@
 'use client'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Activity, Braces, Cpu, Download, FileText, Keyboard, Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { Activity, Braces, ChevronDown, Download, FileText, Keyboard, Menu, PanelLeftOpen } from 'lucide-react'
 import { Yuri } from '@/components/Yuri'
+import { TemporaryChat } from '@/components/TemporaryChat'
 import { useStore } from '@/store'
 import type { LocalModel } from '@/types'
 import { shortModelName } from '@/lib/utils'
@@ -14,6 +15,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
 interface Props {
+  home?: boolean
   sidebarOpen: boolean
   collapsed: boolean
   onDesktopToggle: () => void
@@ -27,6 +29,7 @@ interface Props {
 }
 
 export function Header({
+  home=false,
   sidebarOpen, collapsed, onDesktopToggle, onMenuToggle, onShortcuts, onModelInfo,
   exportOpen, onExportOpenChange, onExportMd, onExportJson,
 }: Props) {
@@ -94,7 +97,7 @@ export function Header({
   }, [loadModels])
 
   return (
-    <header className="flex h-16 shrink-0 items-center gap-1 border-b border-border/60 bg-background/75 px-2 backdrop-blur-xl sm:px-6">
+    <header className={'app-header flex h-[60px] shrink-0 items-center gap-2 border-b bg-background px-4 sm:px-6'+(home?' home-header':'')}>
       {/* Mobile menu toggle */}
       <Button
         variant="ghost"
@@ -108,7 +111,7 @@ export function Header({
         <Menu className="h-4 w-4" />
       </Button>
 
-      <Tooltip>
+      {collapsed && <Tooltip>
         <TooltipTrigger asChild>
           <Button
             variant="ghost"
@@ -117,20 +120,20 @@ export function Header({
             aria-controls="chat-sidebar"
             aria-expanded={!collapsed}
             aria-keyshortcuts="Control+B"
-            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label="Expand sidebar"
             onClick={onDesktopToggle}
           >
-            {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+            <PanelLeftOpen size={18} />
           </Button>
         </TooltipTrigger>
-        <TooltipContent>{collapsed ? 'Expand' : 'Collapse'} sidebar (Ctrl+B)</TooltipContent>
-      </Tooltip>
+        <TooltipContent>Expand sidebar (Ctrl+B)</TooltipContent>
+      </Tooltip>}
 
-      <h2 className="min-w-0 flex-1 truncate px-2 text-sm font-medium">{title}</h2>
+      {!home && <h2 className="min-w-0 flex-1 truncate px-2 text-sm font-medium">{title}</h2>}
       {online ? (
         <button className="engine-link" type="button" onClick={onModelInfo} aria-label="Model info" title="Model details">
-          <Cpu size={15} />{shortModelName(selectedModel)}
-          <span className="h-1.5 w-1.5 rounded-full bg-success" />
+          <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-success" />
+          <span className="truncate">{shortModelName(selectedModel)}</span><ChevronDown size={15}/>
         </button>
       ) : (
         <button className="engine-link" type="button" onClick={() => loadModels(true)}>
@@ -148,21 +151,23 @@ export function Header({
         </Badge>
       )}
 
-      <Separator orientation="vertical" className="mx-1 hidden h-5 sm:block" />
+      {home && <div className="flex-1"/>}
+      <TemporaryChat/>
+      {!home && <Separator orientation="vertical" className="mx-1 hidden h-5 sm:block" />}
 
-      <Yuri />
+      <Yuri home={home}/>
       {/* Shortcuts */}
-      <Tooltip>
+      {!home && <Tooltip>
         <TooltipTrigger asChild>
           <Button variant="ghost" size="icon" onClick={onShortcuts} aria-label="Keyboard shortcuts">
             <Keyboard className="h-4 w-4" />
           </Button>
         </TooltipTrigger>
         <TooltipContent>Keyboard shortcuts (Ctrl+/)</TooltipContent>
-      </Tooltip>
+      </Tooltip>}
 
       {/* Export menu */}
-      <DropdownMenu open={exportOpen} onOpenChange={onExportOpenChange}>
+      {!home && <DropdownMenu open={exportOpen} onOpenChange={onExportOpenChange}>
         <Tooltip>
           <TooltipTrigger asChild>
             <DropdownMenuTrigger asChild>
@@ -183,7 +188,7 @@ export function Header({
             Export JSON
           </DropdownMenuItem>
         </DropdownMenuContent>
-      </DropdownMenu>
+      </DropdownMenu>}
     </header>
   )
 }

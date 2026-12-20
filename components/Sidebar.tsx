@@ -4,9 +4,10 @@ import metadata from '../package.json'
 import { useRef, useState } from 'react'
 import {
   History, MessageSquare, Moon, MoreHorizontal, Pencil, Pin, PinOff, Plus, Search,
-  Settings, Sun, Trash2, Upload,
+  PanelLeftClose, Settings, Sun, Trash2, Upload, X,
 } from 'lucide-react'
 import { UpdateButton } from '@/components/UpdateBanner'
+import { Projects } from '@/components/Projects'
 import { useStore } from '@/store'
 import type { Chat } from '@/types'
 import { cn } from '@/lib/utils'
@@ -25,11 +26,12 @@ interface Props {
   collapsed: boolean
   open: boolean
   onClose: () => void
+  onDesktopToggle: () => void
   onSettings: () => void
   onImport: () => void
 }
 
-export function Sidebar({ collapsed, open, onClose, onSettings, onImport }: Props) {
+export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings, onImport }: Props) {
   const {
     chats, activeId, generating, theme, online,
     setActiveId, updateChat, deleteChat, toggleTheme,
@@ -41,8 +43,9 @@ export function Sidebar({ collapsed, open, onClose, onSettings, onImport }: Prop
   const [deleteTarget, setDeleteTarget] = useState<Chat | null>(null)
   const renameInputRef = useRef<HTMLInputElement>(null)
 
-  const pinned = chats.filter(c => c.pinned)
-  const unpinned = chats.filter(c => !c.pinned)
+  const savedChats = chats.filter(c => !c.id.startsWith('temp-'))
+  const pinned = savedChats.filter(c => c.pinned)
+  const unpinned = savedChats.filter(c => !c.pinned)
   const q = search.trim().toLowerCase()
 
   function filter(list: Chat[]) {
@@ -180,34 +183,34 @@ export function Sidebar({ collapsed, open, onClose, onSettings, onImport }: Prop
         id="chat-sidebar"
         aria-label="Chat sidebar"
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex h-full w-[250px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar/95 backdrop-blur-2xl transition-transform duration-300 ease-out md:static md:translate-x-0 motion-reduce:transition-none',
+          'fixed inset-y-0 left-0 z-50 flex h-full w-[270px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar/95 backdrop-blur-2xl transition-transform duration-300 ease-out md:static md:translate-x-0 motion-reduce:transition-none',
           collapsed ? 'md:hidden' : 'md:visible',
           open ? 'translate-x-0 shadow-2xl shadow-black/50' : 'invisible -translate-x-full'
         )}
       >
         {/* Brand */}
-        <div className="flex items-center gap-3 px-4 pb-3 pt-4">
+        <div className="sidebar-brand flex items-center gap-3 px-4 pb-3 pt-4">
           <Image unoptimized width={192} height={192}
             src="/icons/icon-192.png"
             alt=""
             className="h-8 w-8 shrink-0"
           />
           <div className="min-w-0 leading-tight">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-col items-start gap-0.5">
               <div className="truncate text-[17px] font-semibold tracking-tight">X1 Chat</div>
               <button type="button" onClick={()=>window.dispatchEvent(new Event('x1-changelog'))}
-                aria-label="View changelog" title="What’s new" className="whitespace-nowrap rounded-full border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary hover:bg-primary/20">
+                aria-label="View changelog" title="What’s new" className="whitespace-nowrap rounded-sm text-[10px] font-medium text-primary hover:underline">
                 v{metadata.version}
               </button>
             </div>
           </div>
+          <Button variant="ghost" size="icon" className="ml-auto hidden shrink-0 md:inline-flex"
+            onClick={onDesktopToggle} aria-label="Collapse sidebar" title="Collapse sidebar (Ctrl+B)"><PanelLeftClose size={18}/></Button>
+          <Button variant="ghost" size="icon" className="ml-auto shrink-0 md:hidden"
+            onClick={onClose} aria-label="Close sidebar"><X size={18}/></Button>
         </div>
 
-        <div className="px-3">
-          <Separator />
-        </div>
-
-        <div className="flex flex-col gap-2.5 px-3 pb-2 pt-3">
+        <div className="sidebar-actions flex flex-col gap-2.5 px-3 pb-2 pt-3">
           <Button
             onClick={newChat}
             disabled={generating}
@@ -229,9 +232,10 @@ export function Sidebar({ collapsed, open, onClose, onSettings, onImport }: Prop
           </div>
         </div>
 
+        <Projects onNavigate={onClose}/>
         {/* Chat lists */}
         <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 pb-2">
-          {chats.length === 0 ? (
+          {savedChats.length === 0 ? (
             <div className="px-2 pt-4">
               <h3 className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">Recent</h3>
               <p className="mt-3 text-[13px] leading-5 text-muted-foreground">Your chats will appear here.</p>
@@ -254,7 +258,7 @@ export function Sidebar({ collapsed, open, onClose, onSettings, onImport }: Prop
                   {renderChatList(unpinned)}
                 </>
               )}
-              {q && filter(chats).length === 0 && (
+              {q && filter(savedChats).length === 0 && (
                 <p className="px-2.5 py-2 text-xs text-muted-foreground">
                   No chats match “{search.trim()}”
                 </p>
@@ -309,7 +313,7 @@ export function Sidebar({ collapsed, open, onClose, onSettings, onImport }: Prop
             )}
           >
             <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', online ? 'bg-success' : 'bg-destructive')} />
-            {online ? 'Running on this device' : 'Offline · Model unavailable'}
+            {online ? 'Running locally' : 'Offline · Model unavailable'}
           </div>
         </div>
       </aside>

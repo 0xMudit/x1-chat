@@ -1,6 +1,7 @@
 'use client'
 import { WebProgress } from '@/components/WebProgress'
-import {DeskInit,Projects} from '@/components/Projects'
+import {DeskInit} from '@/components/Projects'
+import {HomeWorkspace} from '@/components/HomeWorkspace'
 import { Welcome } from '@/components/Welcome'
 import { useEffect, useState, useRef } from 'react'
 import { AlertTriangle } from 'lucide-react'
@@ -24,6 +25,7 @@ function setDesktopCollapsed(collapsed?: boolean) {
 export default function Home() {
   const collapsed = useStore(s => !!s.settings.sidebarCollapsed)
   const { hydrate, chats, activeId, selectedModel, generating, setActiveId } = useStore()
+  const home = !chats.find(c=>c.id===activeId)?.messages.length
   const { send, stop, regenerate } = useGenerate()
 
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -50,7 +52,7 @@ export default function Home() {
   // Global keyboard shortcuts
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (document.querySelector('[data-yuri-panel]')) return
+      if (e.defaultPrevented || document.querySelector('[role="dialog"],[role="alertdialog"]')) return
       const inInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(
         (document.activeElement as HTMLElement)?.tagName ?? ''
       )
@@ -68,7 +70,7 @@ export default function Home() {
         if (window.matchMedia('(min-width: 768px)').matches) setDesktopCollapsed(false)
         else setSidebarOpen(true)
         setTimeout(() => document.querySelector<HTMLInputElement>('input[type=search]')?.focus(), 100)
-      } else if (e.ctrlKey && e.key === 'e') {
+      } else if (e.ctrlKey && e.key === 'e' && !home) {
         e.preventDefault(); setShowExport(v => !v)
       } else if (e.ctrlKey && e.key === ',') {
         e.preventDefault(); setShowSettings(true)
@@ -86,7 +88,7 @@ export default function Home() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [sidebarOpen, chats, activeId, generating, setActiveId, stop])
+  }, [sidebarOpen, chats, activeId, generating, setActiveId, stop, home])
 
   // ── Export helpers ──
   function exportMd() {
@@ -153,6 +155,7 @@ export default function Home() {
           collapsed={collapsed}
           open={sidebarOpen}
           onClose={() => setSidebarOpen(false)}
+          onDesktopToggle={() => setDesktopCollapsed()}
           onSettings={() => setShowSettings(true)}
           onImport={() => importRef.current?.click()}
         />
@@ -160,6 +163,7 @@ export default function Home() {
         {/* Main panel */}
         <main className="relative isolate flex min-w-0 flex-1 flex-col overflow-hidden">
           <Header
+            home={home}
             sidebarOpen={sidebarOpen}
             collapsed={collapsed}
             onDesktopToggle={() => setDesktopCollapsed()}
@@ -172,8 +176,9 @@ export default function Home() {
             onExportJson={exportJson}
           />
 
-          <DeskInit/><Projects/><WebProgress/>
-          <MessageList onRegenerate={regenerate} />
+          <DeskInit/><WebProgress/>
+          <div id="chat-search-slot" />
+          {!home && <MessageList onRegenerate={regenerate} />}
 
           {errorMsg && (
             <div className="mx-4 mb-2 flex items-center gap-2 rounded-xl border border-destructive/25 bg-destructive/10 px-3.5 py-2 text-xs text-destructive sm:mx-6">
@@ -182,7 +187,9 @@ export default function Home() {
             </div>
           )}
 
-          <Composer key={activeId||"new"} onSubmit={send} onStop={stop} />
+          {home
+            ? <HomeWorkspace><Composer key={activeId||"new"} home onSubmit={send} onStop={stop}/></HomeWorkspace>
+            : <Composer key={activeId||"new"} onSubmit={send} onStop={stop}/>}
         </main>
 
         {/* Dialogs */}

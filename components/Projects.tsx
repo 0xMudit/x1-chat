@@ -4,6 +4,7 @@ import {useDesk,saveDesk,fetchDesk} from '@/lib/workspace'
 import {useStore} from '@/store'
 import type {Chat} from '@/types'
 import {useState,useEffect,useRef} from 'react'
+import {createPortal} from 'react-dom'
 import {Button} from './ui/button'
 import {Dialog,DialogContent,DialogTitle,DialogDescription} from './ui/dialog'
 import {downloadText} from '@/lib/utils'
@@ -27,10 +28,11 @@ export function DeskInit(){
  },[font,calm,contrast])
  return err?<button role="alert" className="fixed bottom-3 right-3 z-50 rounded-xl bg-card p-3" onClick={()=>setErr(false)}>Couldn’t save your local workspace. Check disk space.</button>:null
 }
-export function Projects(){
+export function Projects({onNavigate}:{onNavigate:()=>void}){
  const {chats,activeId,generating,setActiveId}=useStore()
  const d=useDesk()
  const chat=chats.find(c=>c.id===activeId)
+ const isTemp=!!activeId?.startsWith('temp-')
  const [open,setOpen]=useState(false),[folder,setFolder]=useState(''),[notice,setNotice]=useState('')
  const [q,search]=useState(''),[at,jump]=useState(0),[find,setFind]=useState(false)
  const [marks,setMarks]=useState(false)
@@ -63,21 +65,17 @@ export function Projects(){
   setOpen(false)
  }
  const saved=chats.filter(c=>!c.id.startsWith('temp-'))
- function temporary(){
-   if(generating)return
-   const id='temp-'+crypto.randomUUID()
-   useStore.setState(s=>({chats:[{id,title:'Temporary chat',messages:[],pinned:false,createdAt:Date.now()},...s.chats.filter(c=>!c.id.startsWith('temp-'))],activeId:id}))
-   setOpen(false)
- }
- const isTemp=!!activeId?.startsWith('temp-')
  return <>
- <div className="flex items-center justify-center gap-2 px-3 pt-1 text-xs text-muted-foreground print:hidden">
+ <div className="project-nav print:hidden">
   <button onClick={()=>{setFolder(project);setOpen(true);setNotice('')}} className="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 hover:bg-accent"><Folder size={14}/>{project||'Workspace'}</button>
-  <ProjectEditor/><Workflows apply={text=>window.dispatchEvent(new CustomEvent('x1-compose',{detail:text}))}/>
-  {chat&&<button className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 hover:bg-accent" onClick={()=>setFind(!find)}><Search size={13}/>Find</button>}
-  {isTemp?<button onClick={()=>setActiveId(null)}>End temporary chat · clears on exit</button>:<button disabled={generating} onClick={temporary} className="rounded-full px-2 py-1 hover:text-foreground">Temporary chat</button>}
+  <ProjectEditor/><Workflows apply={text=>{onNavigate();window.dispatchEvent(new CustomEvent('x1-compose',{detail:text}))}}/>
+  {!!chat?.messages.length&&<button className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 hover:bg-accent" onClick={()=>{onNavigate();setFind(!find)}}><Search size={13}/>Find</button>}
  </div>
- {find&&<div className="mx-auto flex items-center gap-2 p-2 text-xs"><input autoFocus placeholder="Find in this chat" className="rounded-lg bg-secondary p-2" value={q} onChange={e=>{search(e.target.value);jump(0)}} onKeyDown={e=>{if(e.key==='Enter')jump(at+1);if(e.key==='Escape')setFind(false)}}/>{q?matches.length:0} matches<button onClick={()=>jump(at+1)}>Next</button><button onClick={()=>setFind(false)}>Close</button></div>}
+ {find&&chat&&createPortal(<div className="mx-auto flex max-w-md items-center gap-2 p-2 text-xs">
+  <input autoFocus placeholder="Find in this chat" className="min-w-0 flex-1 rounded-lg bg-secondary p-2" value={q}
+    onChange={e=>{search(e.target.value);jump(0)}} onKeyDown={e=>{if(e.key==='Enter')jump(at+1);if(e.key==='Escape')setFind(false)}}/>
+  {q?matches.length:0} matches<button onClick={()=>jump(at+1)}>Next</button><button onClick={()=>setFind(false)}>Close</button>
+ </div>,document.getElementById('chat-search-slot')!)}
  <Dialog open={open} onOpenChange={setOpen}><DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[640px]">
  <DialogTitle>Workspace</DialogTitle><DialogDescription>Organize saved conversations and control what the local model can use.</DialogDescription>
  {chat&&!isTemp&&<div className="space-y-2">
@@ -97,7 +95,7 @@ export function Projects(){
  }}/>
  <p className="text-xs text-muted-foreground">Backups are unencrypted and include chats, images, project labels and bookmarks. Drafts, notes and temporary chats stay out.</p>
  {notice&&<p role="status">{notice}</p>}
- <div className="max-h-48 overflow-y-auto text-sm">{saved.slice().sort((a,b)=>(d.folders[a.id]||'').localeCompare(d.folders[b.id]||'')).map(c=>marks?c.messages.map((m,i)=>d.pins[c.id+'/'+i]&&<button key={c.id+i} className="block w-full truncate p-2 text-left hover:bg-accent" disabled={generating} onClick={()=>{setActiveId(c.id);setOpen(false);setTimeout(()=>go(i),260)}}>★ {m.content}</button>):<button key={c.id} disabled={generating} className="flex w-full gap-3 rounded-lg p-2 text-left hover:bg-accent" onClick={()=>{setActiveId(c.id);setOpen(false)}}><span className="w-24 shrink-0 truncate text-primary">{d.folders[c.id]||'General'}</span><span className="truncate">{c.title}</span></button>)}</div>
+ <div className="max-h-48 overflow-y-auto text-sm">{saved.slice().sort((a,b)=>(d.folders[a.id]||'').localeCompare(d.folders[b.id]||'')).map(c=>marks?c.messages.map((m,i)=>d.pins[c.id+'/'+i]&&<button key={c.id+i} className="block w-full truncate p-2 text-left hover:bg-accent" disabled={generating} onClick={()=>{setActiveId(c.id);onNavigate();setOpen(false);setTimeout(()=>go(i),260)}}>★ {m.content}</button>):<button key={c.id} disabled={generating} className="flex w-full gap-3 rounded-lg p-2 text-left hover:bg-accent" onClick={()=>{setActiveId(c.id);onNavigate();setOpen(false)}}><span className="w-24 shrink-0 truncate text-primary">{d.folders[c.id]||'General'}</span><span className="truncate">{c.title}</span></button>)}</div>
  {chat&&!isTemp&&<details><summary className="cursor-pointer text-sm">Branch, bookmark or compare answers</summary>
  <div className="mt-3 max-h-56 space-y-3 overflow-y-auto">{chat.messages.map((m,i)=>m.role==='assistant'&&<div key={i} className="flex items-center gap-2 text-xs"><span className="flex-1 truncate">{m.content}</span>
  <button aria-label="Bookmark reply" onClick={()=>saveDesk({pins:{...d.pins,[chat.id+'/'+i]:!d.pins[chat.id+'/'+i]}})}>{d.pins[chat.id+'/'+i]?<BookmarkCheck size={18}/>:<Bookmark size={18}/>}</button>
