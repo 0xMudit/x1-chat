@@ -9,9 +9,10 @@ const features = [
   { icon: LockKeyhole, title: "Keep your own history", text: "Search and pin conversations on your computer. Export any chat as Markdown or JSON whenever you want." },
 ];
 const questions = [
-  ["What’s new in Beta 15?", "Choose a model from the message box. See what fits your PC, test its speed and remove optional downloads. Use categories for your chats and open Settings to connect tools or try experimental Hindi and Hinglish voice input. Review the transcript carefully before continuing."],
+  ["What’s new in Beta 16?", "Drag chats into categories and give each category its own instructions. Switch chats while a reply finishes, or scroll up and use the down arrow to catch up. Other local replies wait their turn."],
+  ["How do I try a plugin?", "Open Plugins, enable Microsoft Learn and type @Learn What is DNS? in chat. Review the destination and message before sending. Microsoft Learn, Cloudflare Docs and DeepWiki work without an API key. Other services may require an access token. Plugins use the internet."],
   ["Can I use my GPU?", "Automatic mode tries a compatible Vulkan GPU and checks that it can generate text. If the driver fails the test, X1 switches to CPU. Check the active processor in the model picker."],
-  ["Do I need to download the model again?", "If you’re on Beta 14, leave X1 Chat running and connected to the internet. It checks GitHub every 30 minutes. Choose Restart to update when the download finishes. Both Qwen files stay on your PC."],
+  ["Do I need to download the model again?", "Beta 4 and later reuse your existing Qwen files. Leave X1 Chat online to receive the app update in the background. It checks GitHub at startup and every 30 minutes. Choose Restart to update when the download finishes."],
   ["How does Temporary chat work?", "Turn on Temporary chat to start a conversation outside your saved history. Leaving the chat clears its messages. Any files you export or changes you make in other apps stay in place."],
   ["Which browsers can I use?", "X1 Chat and Yuri support Firefox, Brave and Google Chrome on Windows. Choose Browser · Multi-step task in Workflows. Review up to 12 steps before X1 opens a separate browser window. Some sites block automation or need manual sign-in."],
   ["Can I continue a task by voice?", "Yes. After the first task, tell Yuri “Continue browser then summarize then save notes”. Confirm the save to put a text file in Downloads. Your task window closes after ten idle minutes. During a task, press Ctrl+Alt+Y to stop."],
