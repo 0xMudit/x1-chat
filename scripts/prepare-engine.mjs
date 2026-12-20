@@ -31,13 +31,23 @@ try {
 const vk='https://github.com/ggml-org/llama.cpp/releases/download/'+version+'/llama-'+version+'-bin-win-vulkan-x64.zip'
 const bytes = process.argv[3] ? readFileSync(process.argv[3]) : Buffer.from(await (await fetch(vk)).arrayBuffer())
 if(sha(bytes)!=='1cdabd064494ce60e818d11f43eef7898f0ac84f5bbfb867a8ef41d34624acd1')throw Error('Unexpected Vulkan runtime')
-const folder=join(dir,'vulkan')
-mkdirSync(folder,{recursive:true})
-execFileSync('tar.exe',['-xf','-','-C',folder,'ggml*.dll','llama-server.exe','llama-server-impl.dll','llama-common.dll','llama.dll','mtmd.dll','libomp.dll','LICENSE*'],{input:bytes,windowsHide:true})
-if(!existsSync(join(folder,'ggml-vulkan.dll')))throw Error('Missing Vulkan runtime')
+function installRuntime(name,archive,pattern,required) {
+  const temp=mkdtempSync(join(tmpdir(),'x1-'+name+'-'))
+  const dest=join(dir,name)
+  try {
+    const zip=join(temp,'runtime.zip')
+    writeFileSync(zip,archive)
+    execFileSync('tar.exe',['-xf',zip,'-C',temp],{windowsHide:true})
+    mkdirSync(dest,{recursive:true})
+    const folder=name==='speech'?join(temp,'Release'):temp
+    const selected=readdirSync(folder).filter(file=>pattern.test(file))
+    for(const file of required)if(!selected.includes(file))throw Error('Runtime missing '+file)
+    for(const file of selected)copyFileSync(join(folder,file),join(dest,file))
+    console.log('Prepared',name,selected.length,'files')
+  }finally{rmSync(temp,{recursive:true,force:true})}
+}
+installRuntime('vulkan',bytes,/^(ggml.*\.dll|llama(-server-impl|-common)?\.dll|llama-server\.exe|mtmd\.dll|libomp\.dll|LICENSE.*)$/i,['ggml-vulkan.dll','llama-server.exe','llama-server-impl.dll'])
 const speechUrl='https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-x64.zip'
 const speech=process.argv[4]?readFileSync(process.argv[4]):Buffer.from(await (await fetch(speechUrl)).arrayBuffer())
 if(sha(speech)!=='ecca07b277d943e9b9f4712856a144b857271a6b333104e511e1988e80db582b')throw Error('Unexpected whisper.cpp runtime')
-const speechDir=join(dir,'speech')
-mkdirSync(speechDir,{recursive:true})
-execFileSync('tar.exe',['-xf','-','--strip-components','1','-C',speechDir,'Release/whisper-cli.exe','Release/ggml*.dll','Release/whisper.dll'],{input:speech,windowsHide:true})
+installRuntime('speech',speech,/^(ggml.*\.dll|whisper-cli\.exe|whisper\.dll)$/i,['whisper-cli.exe','whisper.dll'])
