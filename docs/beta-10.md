@@ -1,5 +1,7 @@
 # Beta 10 · Work on this PC
 
+For the newer browser picker and navigation controls, see [Beta 11 browser workflows](browsers.md).
+
 ## Ask X1 or Yuri to research a topic
 
 Open **Workflows** in chat or in Yuri. Pick **Research · Save notes**, fill in “urbanization”, check the preview, then use it in chat and press Send. You can also say “Search Google for urbanization and download notes”. Confirm the Windows prompt to go online.
@@ -9,6 +11,15 @@ The request opens Google in your default browser. Independently, X1 sends the sa
 - Edit a pattern and give it a name to save a personal version. Braces such as {topic} mark inputs. Do not put private values directly in saved patterns.
 - Regular chat, local speech and document extraction work offline. Browser searches and updates require a connection.
 - For a shared browser, try “scroll down”, “scroll up”, “go back”, “go forward”, “next tab” or “previous tab”. Each requires review and a matching foreground window. Navigation ends sharing. Support depends on the browser, Windows accessibility, and the page. Private windows and protected controls are excluded. Browser requests are limited to supported commands.
+
+## Make a workflow your own
+
+1. Choose **Workflows → Study · Quiz**. Replace the pattern with “Give three questions on {topic} for {audience}.”
+2. Enter a name like “My quiz” and select **Save pattern**. The original starter stays available. The copy appears under **My · My quiz** in both Chat and Yuri.
+3. Enter “urbanization” and “grade 6”. Check the preview, then select **Use in chat** or **Use in Yuri**. Review the draft before sending. Next time, change the topic or audience.
+4. To edit your copy, save it under the same name and confirm. To keep both versions, change the name. **Delete** removes a saved copy after confirmation.
+
+Chat has eight starters for research, search, study, writing, code review and planning. Yuri adds six for navigation, transferring a field, summarizing across windows, switching focus, making a note and opening an app. A workflow fills in a request. It cannot add an unsupported browser action or grant access to a window.
 
 ## Work on a project
 

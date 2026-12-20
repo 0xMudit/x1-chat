@@ -77,6 +77,20 @@ function validate(steps,controls) {
     return out
   })
 }
+const navigation=['go back','go forward','next tab','previous tab','scroll down','scroll up']
+async function browseOnce(text,choose,signal,invoke=native){
+  if(!navigation.includes(text))throw Error('Unsupported browser action.')
+  signal.throwIfAborted()
+  const {windows}=await invoke({op:'browsers'},signal)
+  signal.throwIfAborted()
+  if(!windows.length)throw Error('Open a regular Firefox, Brave or Chrome window and try again.')
+  if(windows.length>6)throw Error('Share a specific browser window in Yuri or minimize other browser windows.')
+  const index=await choose(windows.map(w=>w.browser+' · '+w.title))
+  if(!Number.isInteger(index)||index<0||index>=windows.length)return false
+  signal.throwIfAborted()
+  await invoke({...windows[index],op:'browser',text},signal)
+  return true
+}
 function session(invoke=native) {
   let windows=new Map(), target, snapshot, abort=new AbortController(), running=false
   function reset() {
@@ -135,7 +149,7 @@ function session(invoke=native) {
   }
   async function browse(text,confirm){
     const t=target,signal=abort.signal
-    if(!t||!['go back','go forward','next tab','previous tab','scroll down','scroll up'].includes(text))throw Error('Share a browser window first.')
+    if(!t||!navigation.includes(text))throw Error('Share a browser window first.')
     if(!await confirm(t.title,text))return false
     signal.throwIfAborted()
     if(t!==target)throw Error('Share the browser again.')
@@ -145,4 +159,4 @@ function session(invoke=native) {
   }
   return {list,scan,execute,browse,reset,labels,resolve:token=>windows.get(token)}
 }
-module.exports={session,validate,instructions,native}
+module.exports={browseOnce,session,validate,instructions,native}

@@ -1,5 +1,5 @@
 // X1 Chat starts its own offline GGUF engine and local chat server.
-const { app, BrowserWindow, dialog, shell } = require('electron')
+const { app, BrowserWindow, dialog } = require('electron')
 const { spawn } = require('node:child_process')
 const http = require('node:http')
 const net = require('node:net')
@@ -127,13 +127,13 @@ function createWindow(url) {
   }
   mainWindow.loadURL(url)
   mainWindow.webContents.setWindowOpenHandler(({ url: target }) => {
-    if (/^https?:\/\//i.test(target)) shell.openExternal(target)
+    if (/^https?:\/\//i.test(target)) void require('./browsers.cjs').link(mainWindow,dialog,target)
     return { action: 'deny' }
   })
   mainWindow.webContents.on('will-navigate', (event, target) => {
     if (new URL(target).origin !== url) {
       event.preventDefault()
-      if (/^https?:\/\//i.test(target)) shell.openExternal(target)
+      if (/^https?:\/\//i.test(target)) void require('./browsers.cjs').link(mainWindow,dialog,target)
     }
   })
   mainWindow.on('closed', () => {

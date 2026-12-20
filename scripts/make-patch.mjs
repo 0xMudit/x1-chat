@@ -31,8 +31,10 @@ while ((offset = installer.indexOf(header,offset)) !== -1) {
   if (length < 65536 || !/^[\w .@/+()-]+$/.test(file) || file.includes('..') ||
       !existsSync(join(dir,'win-unpacked',file))) continue
   offset = data + length
-  if (file.startsWith('resources/app/') && !file.startsWith('resources/app/node_modules/')) continue
-  if (file.startsWith('resources/app/node_modules/onnxruntime-')) continue
+  // Beta 10 already installed the offline voice, PDF and CPU runtime.
+  // Earlier installations fall back to the GGUF-free application upgrade.
+  if (file.startsWith('resources/app/') && !file.startsWith('resources/app/node_modules/') &&
+      !file.startsWith('resources/app/public/offline/')) continue
   if (file === 'resources/engine/YuriWindow.exe' || file === 'resources/app.asar') continue
   const exe = file === 'X1 Chat.exe'
   // PE checksums and version/signature resources vary even for UI-only releases.

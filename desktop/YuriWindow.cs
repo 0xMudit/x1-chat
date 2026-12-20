@@ -56,6 +56,18 @@ static class YuriWindow {
         GetWindowText(h,s,s.Capacity);
         return s.ToString();
     }
+    static string BrowserName(int pid) {
+        try {
+            using(var proc=Process.GetProcessById(pid)){
+                switch(proc.ProcessName.ToLowerInvariant()) {
+                    case "firefox": return "Firefox";
+                    case "chrome": return "Chrome";
+                    case "brave": return "Brave";
+                }
+            }
+        } catch {}
+        return "";
+    }
     static bool Allowed(IntPtr h,out int pid) {
         GetWindowThreadProcessId(h,out pid);
         if (pid<=0 || !IsWindowVisible(h) || IsIconic(h)) return false;
@@ -63,7 +75,7 @@ static class YuriWindow {
         if (title.Length>=511 || Regex.IsMatch(title,@"[\u0000-\u001f\u202a-\u202e\u2066-\u2069]") || String.IsNullOrWhiteSpace(title) || Regex.IsMatch(title,@"(?i)password|passcode|one.time code|authenticator|credential|windows security|private browsing|incognito|inprivate|^X1 Chat|^Program Manager$")) return false;
         try {
             using (var p=Process.GetProcessById(pid))
-                return !Regex.IsMatch(p.ProcessName,@"(?i)^(cmd|powershell.*|pwsh|conhost|windowsterminal|mintty|wt|wezterm.*|bash|wsl|regedit|taskmgr|mmc|consent|credentialui.*|1password|protonpass|proton pass|protonvpn.*|bitwarden|keepass.*|code|cursor|devenv|electron|x1 chat)$");
+                return !Regex.IsMatch(p.ProcessName,@"(?i)^(msedge|msedgewebview2|opera|opera_gx|vivaldi|arc|librewolf|waterfox|chromium|iexplore|tor|zen|browser|floorp|sidekick|cmd|powershell.*|pwsh|conhost|windowsterminal|mintty|wt|wezterm.*|bash|wsl|regedit|taskmgr|mmc|consent|credentialui.*|1password|protonpass|proton pass|protonvpn.*|bitwarden|keepass.*|code|cursor|devenv|electron|x1 chat)$");
         } catch { return false; }
     }
     // Only auto-attach newly created windows from the inbox Windows apps.
@@ -153,6 +165,21 @@ static class YuriWindow {
         }
         return list;
     }
+    static void FocusTarget(IntPtr h,Request q) {
+            Check(h,q);
+            if(GetForegroundWindow()!=h) {
+                SetForegroundWindow(h);
+                Thread.Sleep(220);
+                if(GetForegroundWindow()!=h) {
+                    Check(h,q);
+                    try { AutomationElement.FromHandle(h).SetFocus(); }
+                    catch(InvalidOperationException) { Guard(h,q); }
+                    catch(System.Runtime.InteropServices.COMException) { Guard(h,q); }
+                    Thread.Sleep(180);
+                }
+            }
+            Guard(h,q);
+    }
     static void Guard(IntPtr h,Request q) {
         Check(h,q);
         if((GetAsyncKeyState(27)&0x8000)!=0) throw new Exception("Escape pressed. Stopped.");
@@ -185,11 +212,16 @@ static class YuriWindow {
             if(String.IsNullOrWhiteSpace(text))throw new Exception("Select text in a supported window.");
             return new {text=text};
         }
-        if(q.op=="list") {
+        if(q.op=="list" || q.op=="browsers") {
             var items=new List<object>();
             EnumWindows((window,arg)=>{
                 int pid;
-                if (Allowed(window,out pid)) items.Add(new {handle=window.ToInt64(),pid=pid,title=Title(window),inbox=InboxWindow(window,pid)});
+                if (Allowed(window,out pid)) {
+                    if(q.op=="browsers") {
+                        string browser=BrowserName(pid);
+                        if(browser!="")items.Add(new {handle=window.ToInt64(),pid=pid,title=Title(window),browser=browser});
+                    } else items.Add(new {handle=window.ToInt64(),pid=pid,title=Title(window),inbox=InboxWindow(window,pid)});
+                }
                 return items.Count<60;
             },IntPtr.Zero);
             return new {windows=items};
@@ -200,19 +232,14 @@ static class YuriWindow {
         var controls=Controls(h,out secret,q.task);
         if(secret) throw new Exception("A protected field is visible. Choose a different window.");
         if(q.op=="browser"){
-            using(var proc=Process.GetProcessById(q.pid)){
-                if(!Regex.IsMatch(proc.ProcessName,@"(?i)^(chrome|msedge|firefox|brave|opera|vivaldi|arc|librewolf|waterfox|chromium)$"))
-                    throw new Exception("Select a supported browser window.");
-            }
+            if(BrowserName(q.pid)=="")throw new Exception("Share a Firefox, Brave or Chrome window.");
             var commands=new Dictionary<string,ushort[]>{
               {"go back",new ushort[]{18,37}},{"go forward",new ushort[]{18,39}},
               {"next tab",new ushort[]{17,9}},{"previous tab",new ushort[]{17,16,9}},
               {"scroll down",new ushort[]{34}},{"scroll up",new ushort[]{33}}
             };
             if(!commands.ContainsKey(q.text))throw new Exception("Unsupported browser action.");
-            Check(h,q);
-            if(GetForegroundWindow()!=h){SetForegroundWindow(h);Thread.Sleep(220);}
-            Guard(h,q);
+            FocusTarget(h,q);
             foreach(int mod in new[]{16,17,18,91,92}) if((GetAsyncKeyState(mod)&0x8000)!=0)throw new Exception("Release modifier keys first.");
             var batch=new List<Input>();
             foreach(ushort key in commands[q.text])batch.Add(new Input{type=1,vk=key});
@@ -226,19 +253,7 @@ static class YuriWindow {
             return new {controls=controls,image=image};
         }
         if(q.task && q.op=="focus") {
-            Check(h,q);
-            if(GetForegroundWindow()!=h) {
-                SetForegroundWindow(h);
-                Thread.Sleep(220);
-                if(GetForegroundWindow()!=h) {
-                    Check(h,q);
-                    try { AutomationElement.FromHandle(h).SetFocus(); }
-                    catch(InvalidOperationException) { Guard(h,q); }
-                    catch(System.Runtime.InteropServices.COMException) { Guard(h,q); }
-                    Thread.Sleep(180);
-                }
-            }
-            Guard(h,q);
+            FocusTarget(h,q);
             return new {ok=true};
         }
         if(q.op!="click" && q.op!="move" && q.op!="type" && !(q.task && (q.op=="read" || q.op=="write" || q.op=="invoke"))) throw new Exception("Unknown action.");

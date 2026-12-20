@@ -486,7 +486,7 @@ export function Yuri() {
           </div>
         </details>}
         <p className="text-xs leading-relaxed text-muted-foreground">
-          {apps.length?'Try “Copy Message from app one to Message in app two” or “Summarize app one”. Start a more complex goal with “Task”. Yuri can fill empty fields automatically.':view?'Browser commands include scroll down, go back, and next tab. Ask “What’s on my screen?” or try “Click Message then type hello then click Apply”. Use “Task” for a suggested plan. Check every step before you approve.':
+          {apps.length?'Try “Copy Message from app one to Message in app two” or “Summarize app one”. Start a more complex goal with “Task”. Yuri can fill empty fields automatically.':view?'Share Firefox, Brave or Chrome. Browser commands include scroll down, go back, and next tab. Ask “What’s on my screen?” or try “Click Message then type hello then click Apply”. Use “Task” for a suggested plan. Check every step before you approve.':
             'Hey Yuri uses the microphone locally. Say “Hey Yuri”, wait for Listening, then ask a question. Choose Run in background to keep the controls nearby.'}
           {' '}Continuous voice listens between replies. Sessions last up to 30 minutes. Ctrl+Alt+Y stops voice and sharing.
         </p>

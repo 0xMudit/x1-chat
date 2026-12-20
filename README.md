@@ -1,4 +1,4 @@
-# X1 Chat · Beta 10
+# X1 Chat · Beta 11
 
 **Offline chat and a voice assistant for Windows.** Write a draft, ask about an image or say “Hey Yuri” to begin a voice request. No Ollama install, account or API key is required.
 
@@ -6,14 +6,22 @@
 
 X1 Chat runs Qwen3.5 on your Windows PC. The installer includes the model, vision projector and llama.cpp. Chats are stored locally in SQLite.
 
+## What’s new in Beta 11
+
+- **Firefox, Brave and Chrome** are the three supported browsers. Ask either Chat or Yuri to “Search Google for urbanization and download notes in Brave”. Choose a browser at confirmation or save it in a workflow. The launcher checks standard Windows installation folders.
+- **Browser controls** let you scroll up or down, move back and forward, and switch to the next or previous tab. Approve the selected window each time. Protected pages, unavailable windows and focus changes can stop a request.
+- **Smaller background updates** reuse matching Beta 10 voice and document files. Existing installations keep both Qwen files.
+
+[How to use browser workflows](docs/browsers.md)
+
 ## What’s new in Beta 10
 
 - **Yuri → Voice & microphone** gives you the film voice offline, Windows voice fallback, speed, a microphone test and hold-to-talk. Speech recognition still needs an installed English Windows recognizer.
-- **Workflows** has editable starters. Try “Search Google for urbanization and download notes”. Approval opens the default browser and sends the topic to Google and English Wikipedia. The built-in model uses Wikipedia introductions to draft a new text file with links in Downloads. Check the sources.
+- **Workflows** has editable starters. Try “Search Google for urbanization and download notes”. Approval opens the selected browser and sends the topic to Google and English Wikipedia. The built-in model uses Wikipedia introductions to draft a new text file with links in Downloads. Check the sources.
 - **Code** lets you open a local folder. Select up to six UTF-8 files, ask a question or edit one small file at a time. Review the changed lines and approve the save. No commands run. X1 keeps unencrypted originals in the project-backups folder in its Windows profile. Exclude sensitive files.
 - **Workspace** organizes projects, reusable context, bookmarks, branches and local backups. Attach a PDF with selectable text or a plain text file. Check excerpts before sending. Temporary chats are excluded from chat history and backups.
 
-[Beta 10 walkthrough and limitations](docs/beta-10.md)
+[Beta 10 walkthrough and limitations](docs/beta-10.md) · [Windows setup and contributor checks](docs/beta-10-checks.md)
 
 ## What’s new in Beta 9
 

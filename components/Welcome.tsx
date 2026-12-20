@@ -8,7 +8,8 @@ import metadata from '../package.json'
 const {version}=metadata
 
 const releases=[
-  [version,'Yuri voice and local projects','Preview the offline film voice in Yuri. Open Code to work on a project folder. Attach PDFs or text files and use Workspace for backups, search and bookmarks.'],
+  [version,'Choose your browser','Ask X1 Chat or Yuri to search in Firefox, Brave or Chrome. Try “Search Google for urbanization and download notes in Brave”. Share a browser window with Yuri to scroll, change tabs or go back.'],
+  ['2.0.2-beta.10','Yuri voice and local projects','Preview the offline film voice in Yuri. Open Code to work on a project folder. Attach PDFs or text files and use Workspace for backups, search and bookmarks.'],
   ['2.0.2-beta.9','Maximized windows and update checks','X1 Chat opens maximized. Choose Check for updates below Appearance in the sidebar, then Restart to update when ready. You can also attach WebP images to chat.'],
   ['2.0.2-beta.8','Hey Yuri & Windows tray','Say “Hey Yuri”, wait for Listening, then ask a question. Open Yuri → Windows & shortcuts for optional sign-in and tray settings. Ctrl+Alt+Space starts one voice request.'],
   ['2.0.2-beta.7','Hands-free tasks','Choose up to six windows, then ask Yuri to move text between them. Use Run in background for a floating prompt and voice controls.'],

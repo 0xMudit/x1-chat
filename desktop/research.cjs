@@ -5,7 +5,18 @@ const {randomUUID}=require('node:crypto')
 const prohibited=/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/
 function parse(value){
  if(typeof value!=='string'||value.length>450||prohibited.test(value))return
- const text=value.trim().replace(/^(?:hey[ ,]+)?yuri[, ]+/i,'').replace(/^(?:please |can you |could you )/i,'').replace(/[.!?]+$/,'')
+ let text=value.trim().replace(/^(?:hey[ ,]+)?yuri[, ]+/i,'').replace(/^(?:please |can you |could you )/i,'').replace(/[.!?]+$/,'')
+ if(/^(?:(?:open|launch|use|in|on|start) )?(?:microsoft edge|edge|opera|vivaldi|safari|chromium|arc|librewolf|waterfox)(?: |$)| (?:in|on|using|with) (?:microsoft edge|edge|opera|vivaldi|safari|chromium|arc|librewolf|waterfox)(?: browser)?$/i.test(text))return
+ const names={chrome:'Chrome',brave:'Brave',firefox:'Firefox'}
+ const prefix=text.match(/^(?:(?:open|use|launch|start|in|on) )?(?:google |mozilla )?(chrome|firefox|brave)(?: browser)?(?:$|[, ]+(?:(?:and|then|and then) )?)/i)
+ const suffixBrowser=text.match(/ (?:in|using|on|with) (?:google |mozilla )?(chrome|firefox|brave)(?: browser)?$/i)
+ if(prefix&&suffixBrowser&&prefix[1].toLowerCase()!==suffixBrowser[1].toLowerCase())return
+ const browser=names[(prefix||suffixBrowser)?.[1].toLowerCase()]
+ if(prefix)text=text.slice(prefix[0].length)
+ if(suffixBrowser)text=text.slice(0,-suffixBrowser[0].length)
+ if(prefix&&!text&&/^(?:open|launch|start) /i.test(prefix[0]))return {browser,launch:true,topic:'',notes:false,url:''}
+ if(!text)return
+ if(/^(?:go to |open )google(?:\.com)?$/i.test(text))return {browser,url:'https://www.google.com/',topic:'',notes:false}
  const start=text.match(/^(?:(?:go to|open|use) (?:www\.)?google(?:\.com)?(?:\s+(?:and|then))?[, ]+)?(?:search(?: (?:on )?google| the web)?(?: for)?|google|look up)\s+(.+)$/i)
  const direct=text.match(/^(?:download|save|research and save) (?:the |some )?(?:study )?notes (?:about|for|on) (.+)$/i)
  if(!start&&!direct)return
@@ -13,7 +24,7 @@ function parse(value){
  const notes=!!direct||suffix.test(start[1])
  const topic=(direct?.[1]||start[1]).replace(suffix,'').trim().replace(/^["“]|["”]$/g,'')
  if(!topic||topic.length>180)return
- return {topic,notes,url:'https://www.google.com/search?q='+encodeURIComponent(topic)}
+ return {browser,topic,notes,url:'https://www.google.com/search?q='+encodeURIComponent(topic)}
 }
 async function sources(topic,signal,get=fetch){
  const url=new URL('https://en.wikipedia.org/w/api.php')
@@ -37,6 +48,8 @@ async function research(value,{authorize,open,dir,current,ask,get}){
  if(!p)return
  if(!await authorize(p)||!current())return {reply:'Search cancelled.'}
  await open(p.url)
+ if(p.launch)return {reply:'Opening '+p.browser+'.'}
+ if(!p.topic)return {reply:'Opening Google.'}
  if(!p.notes)return {reply:'Opened Google results for '+p.topic+'.'}
  try{
    const signal=AbortSignal.timeout(90000)

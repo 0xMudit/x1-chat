@@ -12,7 +12,7 @@ const applications = new Map([
 ])
 const folders = new Map([['downloads','downloads'],['documents','documents'],['pictures','pictures'],['desktop','desktop'],['music','music']])
 const simple = new Map([
-  ['open practice pads','practice'],...['go back','go forward','next tab','previous tab','scroll down','scroll up'].map(key=>[key,'browser']),
+  ['open practice pads','practice'],...['open firefox','open brave','open chrome'].map(key=>[key,'browser']),...['go back','go forward','next tab','previous tab','scroll down','scroll up'].map(key=>[key,'browser']),
   ['what time is it','time'], ['tell me the time','time'], ['what is the time','time'],
   ['what is the date','date'], ['what day is it','date'], ['today’s date','date'],
   ['open settings','settings'],['open windows settings','settings'],
@@ -181,16 +181,22 @@ function attachYuri(win, url, engine) {
     if(session.background())session.restore()
     const epoch=session.generation(),tag=++searchId
     searching=true
+    const browsers=require('./browsers.cjs')
+    let selected
     try{
       return await research(text,{
         current:()=>!win.isDestroyed()&&tag===searchId&&(fromChat||epoch===session.generation()),
-        dir:app.getPath('downloads'),open:url=>shell.openExternal(url),
+        dir:app.getPath('downloads'),open:url=>browsers.launch(selected,url),
         ask:(messages,signal)=>require('./yuri-tasks.cjs').infer(engine,messages,signal),
-        authorize:async p=>(await dialog.showMessageBox(win,{type:'question',title:'X1 Chat · Online request',buttons:['Cancel',p.notes?'Search and save':'Search'],cancelId:0,defaultId:0,
-        message:p.notes?'Open Google, query Wikipedia and save notes to Downloads?':'Open a Google search in your default browser?',
-        detail:p.topic+(p.notes?'\n\nOnly the topic goes to Google and English Wikipedia. The local model drafts a new text file with Wikipedia links.':'')})).response===1
+        authorize:async request=>{
+          selected=await browsers.choose(win,dialog,request)
+          return !!selected
+        }
       })
-    }catch{return {reply:'Could not open the browser.'}}finally{searching=false}
+    }catch(error){
+      const message=error?.message||''
+      return {reply:/^(Could not find |Install Firefox)/.test(message)?message:'Could not open the selected browser.'}
+    }finally{searching=false}
   }
   register('research',text=>online(text,true))
   register('run',async text=>{
@@ -223,19 +229,15 @@ function attachYuri(win, url, engine) {
       if (kind==='time') return {reply:'It’s '+new Date().toLocaleTimeString('en',{hour:'numeric',minute:'2-digit'})+'.'}
       if (kind==='date') return {reply:new Date().toLocaleDateString('en',{dateStyle:'full'})}
       if (kind==='dark'||kind==='light') return {theme:kind,reply:'Switching to '+kind+' mode.'}
-      if (kind==='search'||kind==='note') {
+      if (kind==='search') return {reply:'Try a shorter Google search with Firefox, Brave or Chrome.'}
+      if (kind==='note') {
         if(session.background())session.restore()
-        const search = kind==='search'
         const answer = await dialog.showMessageBox(win,{
-          title:'Yuri',type:'question',buttons:['Cancel',search?'Search':'Save note'],cancelId:0,defaultId:0,
-          message:search?'Send this search to Google in your browser?':'Save a new text file in Documents and open it in Notepad?',
+          title:'Yuri',type:'question',buttons:['Cancel','Save note'],cancelId:0,defaultId:0,
+          message:'Save a new text file in Documents and open it in Notepad?',
           detail:value,
         })
         if (epoch!==session.generation() || answer.response!==1) return {reply:'Cancelled.'}
-        if (search) {
-          await shell.openExternal('https://www.google.com/search?q='+encodeURIComponent(value))
-          return {reply:'Opening search results.'}
-        }
         const dest=path.join(app.getPath('documents'),'Yuri note '+randomUUID().slice(0,8)+'.txt')
         await fs.promises.writeFile(dest,value+'\r\n',{flag:'wx'})
         try { await openProgram(applications.get('notepad')[0],[dest]) }

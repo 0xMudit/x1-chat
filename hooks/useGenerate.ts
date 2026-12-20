@@ -202,7 +202,17 @@ export function useGenerate() {
     if (images.length) userMsg.images = images
     store.pushMessage(chatId, userMsg)
 
-    if(!images.length&&window.yuri&&/^(?:(?:hey )?yuri[ ,]+)?(?:(?:please |can you |could you ))?(?:go to google|open google|use google|search |google |look up |download |save |research and save )/i.test(text)){
+    const nav=text.trim().toLowerCase().replace(/^(?:hey )?yuri[ ,]+/,'').replace(/^(?:please |can you |could you )/,'').replace(/[.!?]+$/,'')
+    if(!images.length&&window.yuri&&['go back','go forward','next tab','previous tab','scroll down','scroll up'].includes(nav)){
+      store.setGenerating(true)
+      try{
+        const result=await window.yuri.browse(nav)
+        store.pushMessage(chatId,{role:'assistant',content:'error' in result?result.error:!result.ok?'Cancelled.':nav.startsWith('scroll')?'Scroll requested.':'Navigation requested. Check the selected window.'})
+      }catch{store.pushMessage(chatId,{role:'assistant',content:'Could not navigate the shared window.'})}
+      finally{store.setGenerating(false)}
+      return
+    }
+    if(!images.length&&window.yuri&&/^(?:(?:hey )?yuri[ ,]+)?(?:(?:please |can you |could you ))?(?:(?:(?:open|use|launch|start|in|on) )?(?:google |mozilla )?(?:brave|chrome|firefox)\b|go to google|open google|use google|search |google |look up |download |save |research and save )/i.test(text)){
       const turn=++webTurn.current
       store.setGenerating(true)
       try{

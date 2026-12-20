@@ -1,4 +1,4 @@
-const { session, instructions } = require('./yuri-actions.cjs')
+const { session, instructions, browseOnce } = require('./yuri-actions.cjs')
 
 const {workspace,infer}=require('./yuri-tasks.cjs')
 
@@ -7,6 +7,7 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
   function appPath(){return require('electron').app.getPath('userData')}
   let deadline=0
   register('remaining',()=>Math.max(0,Math.ceil((deadline-Date.now())/1000)))
+  let browserController
   let starting=false,taskSpace,guard,taskBusy=false
   const { app, dialog, BrowserWindow, globalShortcut, screen, ipcMain }=require('electron')
   const desktop=session(), available=new Map()
@@ -28,6 +29,7 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
     if(expanded && show && !win.isDestroyed() && !win.webContents.isDestroyed())restore()
     expanded=false
     generation++
+    browserController?.abort()
     busy=false
     status='Ready'
     indicator=''
@@ -265,9 +267,33 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
     }
   }))
   register('browse',safe(async text=>{
-    if(!sharing||taskSpace)throw Error('Choose Share window and select a browser.')
+    if(taskSpace)throw Error('Stop the multi-app task before navigating a browser.')
     if(expanded)restore()
-    const ok=await desktop.browse(text,async(title,action)=>(await dialog.showMessageBox(win,{title:'Yuri · Browser',message:'Allow “'+action+'” in this window?',detail:title,buttons:['Cancel','Allow'],defaultId:0,cancelId:0})).response===1)
+    if(!sharing){
+      requireFocus()
+      if(browserController)throw Error('Finish the pending browser action first.')
+      const control=new AbortController()
+      browserController=control
+      try{
+        const ok=await browseOnce(text,async titles=>{
+          const choice=await dialog.showMessageBox(win,{
+            title:'X1 Chat · Browser',message:'Allow “'+text+'” once?',
+            detail:titles.map((t,i)=>(i+1)+'. '+t).join('\n'),
+            buttons:['Cancel',...titles.map((_,i)=>'Window '+(i+1))],defaultId:0,cancelId:0,noLink:true
+          })
+          await new Promise(resolve=>setTimeout(resolve,250))
+          return choice.response-1
+        },control.signal)
+        return {ok}
+      }finally{browserController=undefined}
+    }
+    const ok=await desktop.browse(text,async(title,action)=>{
+      const answer=await dialog.showMessageBox(win,{title:'Yuri · Browser',message:'Allow “'+action+'” in this window?',detail:title,buttons:['Cancel','Allow'],defaultId:0,cancelId:0})
+      if(answer.response!==1||!sharing||win.isDestroyed())return false
+      // Allow Windows to return focus from the modal before launching the helper.
+      await new Promise(resolve=>setTimeout(resolve,250))
+      return sharing&&!win.isDestroyed()
+    })
     if(ok&&!text.startsWith('scroll')){sharing=false;desktop.reset();badgeState()}
     return {ok}
   }))
