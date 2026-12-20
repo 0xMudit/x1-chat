@@ -6,6 +6,10 @@
 
 X1 Chat runs locally on Windows. First launch downloads about 615 MiB for Qwen3.5 0.8B and image support. Existing installations reuse both files through the built-in updater. Chat history stays in a local SQLite database.
 
+## What’s new in Beta 17
+
+Windows updates reuse matching GPU, speech and browser files from Beta 16. The updater verifies every reused block and checks the complete installer against the signed release before installing. If a required file is missing or different, X1 downloads the app-only update and keeps the existing model.
+
 ## What’s new in Beta 16
 
 - Open **Plugins**, enable a service and type `@` in chat. Try `@Learn What is DNS?` or [set up another MCP server](docs/plugins.md).

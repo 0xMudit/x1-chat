@@ -86,7 +86,15 @@ jobs:
           if ($LASTEXITCODE) { throw 'Clean install verification failed' }
           node scripts/check-models.cjs "$env:LOCALAPPDATA/Programs/x1-chat"
           if ($LASTEXITCODE) { throw 'Packaged startup or model inference failed' }
-          node scripts/make-patch.mjs "$dir/update" "$env:LOCALAPPDATA/Programs/x1-chat"
+          # Read the previous signed update as data only. Never run it or fetch the model for patch creation.
+          $base = "https://github.com/0xMudit/x1-chat/releases/download/v2.0.2-beta.16"
+          $prior = Join-Path $env:RUNNER_TEMP 'previous-update'
+          New-Item -ItemType Directory -Force -Path $prior | Out-Null
+          foreach ($asset in 'X1-Chat-Update-2.0.2-beta.16.exe','x1-win-x64-v1.json') {
+            curl.exe --proto '=https' --proto-redir '=https' -fsSL --retry 3 -o "$prior/$asset" "$base/$asset"
+            if ($LASTEXITCODE) { throw 'Baseline download failed' }
+          }
+          node scripts/make-patch.mjs "$dir/update" "$env:LOCALAPPDATA/Programs/x1-chat" "$prior"
           if ($LASTEXITCODE) { throw 'Patch mismatch' }
           $p = Start-Process "$dir/update/X1-Chat-Update-$v.exe" -ArgumentList '/S' -WindowStyle Hidden -Wait -PassThru
           if ($p.ExitCode) { throw 'Upgrade failed' }
@@ -115,7 +123,13 @@ jobs:
           if ($files.Count -ne 5) { throw 'Missing release assets' }
           $assets = @($files.FullName)
           $notes = @'
-          ## Beta 16 · Plugins, category instructions and background replies
+          ## Beta 17 · Smaller Windows updates
+
+          - The patch reuses unchanged GPU, speech and browser files from Beta 16. Every reused block and the final updater are verified before installation.
+          - Future updates show transfer speed and estimated time remaining. Interrupted downloads resume from saved bytes.
+          - Older or modified installations may need the larger app-only download. Both update paths reuse your local model.
+
+          ### Also included from Beta 16
 
           - Open Plugins and enable Microsoft Learn, Cloudflare Docs or DeepWiki without an API key. Type @ in chat and review the destination and text before approving each request.
           - Connect GitHub, Linear or Google Workspace with a compatible token, or add a trusted Streamable HTTP MCP server. Each plugin uses one tool with text inputs. See [Plugin setup](https://github.com/0xMudit/x1-chat/blob/v2.0.2-beta.16/docs/plugins.md).

@@ -5,6 +5,7 @@ export interface UpdaterState {
   currentVersion?: string
   progress?: number
   received?: number
+  bytesPerSecond?: number
   total?: number
   size?: number
   notes?: string

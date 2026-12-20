@@ -5,6 +5,7 @@ const { spawn } = require('node:child_process')
 const fs = require('node:fs')
 const path = require('node:path')
 const crypto = require('node:crypto')
+const {receive} = require('./update-transfer.cjs')
 const { repo, manifestName, rootURL, latest, authenticate, validFile, rebuild } = require('./release.cjs')
 const key = fs.readFileSync(path.join(__dirname, 'update-public.pem'))
 const api = 'https://api.github.com/repos/' + repo + '/releases?per_page=50'
@@ -21,11 +22,11 @@ async function get(url, limit, consume, offset=0, transfer) {
   }
   try {
     reset()
-    const response = await fetch(url, { signal: controller.signal, headers: {
-      'User-Agent': 'X1-Chat/' + app.getVersion(), 'Accept-Encoding': 'identity', ...(offset?{Range:'bytes='+offset+'-'}:{})
-    } })
+    const headers={'User-Agent':'X1-Chat/'+app.getVersion(),'Accept-Encoding':'identity'}
+    if(transfer)return await receive({url,limit,offset,headers,request:fetch,signal:controller.signal,
+      write:consume,touch:reset,progress:transfer.progress,parallel:transfer.parallel})
+    const response = await fetch(url, { signal: controller.signal, headers })
     if (!response.ok || !response.url.startsWith('https://')) throw Error('Update service unavailable')
-    if(offset && (response.status!==206||!response.headers.get('content-range')?.startsWith('bytes '+offset+'-')))throw Error('Range unavailable')
     let count = offset
     for await (const chunk of response.body) {
       reset()
@@ -47,7 +48,8 @@ async function json(url, limit) {
   return JSON.parse(Buffer.concat(data).toString('utf8'))
 }
 
-async function download(base, asset, dest, progress, transfer) {
+async function download(base, asset, dest, progress, transfer, attempt=0) {
+  if(transfer.paused)throw Error('Paused')
   let offset=0
   const old=await fs.promises.lstat(dest).catch(()=>null)
   if(old){
@@ -57,20 +59,22 @@ async function download(base, asset, dest, progress, transfer) {
     else offset=old.size
   }
   const file=await fs.promises.open(dest,offset?'a':'wx')
-  let retry=false
+  let retry=false, discard=false
   try{
-    const size=await get(base+asset.name,asset.bytes,async(chunk,count)=>{
-      await file.writeFile(chunk)
-      progress(count,asset.bytes)
-    },offset,transfer)
+    transfer.progress=progress
+    transfer.parallel=attempt===0
+    progress(offset,asset.bytes)
+    const size=await get(base+asset.name,asset.bytes,chunk=>file.writeFile(chunk),offset,transfer)
     if(size!==asset.bytes)throw Error('Short download')
   }catch(e){
-    if(!offset||e.message!=='Range unavailable')throw e
+    if(transfer.paused||attempt>=2||e.code==='ENOSPC'||e.message==='Update too large')throw e
+    discard=offset>0 && e.message==='Range unavailable'
     retry=true
   }finally{await file.close();transfer.controller=null}
   if(retry){
-    await fs.promises.unlink(dest)
-    return download(base,asset,dest,progress,transfer)
+    if(discard)await fs.promises.unlink(dest)
+    await new Promise(resolve=>setTimeout(resolve,750*(attempt+1)))
+    return download(base,asset,dest,progress,transfer,attempt+1)
   }
   if(!await validFile(dest,asset)){
     await fs.promises.unlink(dest)
@@ -139,11 +143,21 @@ function initUpdater(win) {
         temp = file + '.part'
         fallback=file+'.fallback'
         await fs.promises.rm(temp,{force:true})
-        let last = 0
+        let last=0, since=0, start=0, previous=0, speed=0, size=0
         const progress = (received,total) => {
-          if (Date.now() - last < 300 && received !== total) return
-          last = Date.now()
-          show({status:'downloading',version,received,total,kind:total===release.patch.bytes?'Patch':'App only',progress:Math.floor(100 * received / total)})
+          const now=Date.now()
+          if(total!==size || received<previous){
+            since=now; start=received; speed=0; size=total; last=0
+          }
+          previous=received
+          if(now-last<300 && received!==total)return
+          if(now-since>=1000){
+            const measured=1000*(received-start)/(now-since)
+            speed=speed?speed*0.7+measured*0.3:measured
+            since=now; start=received
+          }
+          last=now
+          show({status:'downloading',version,received,total,bytesPerSecond:Math.round(speed),kind:total===release.patch.bytes?'Patch':'App only',progress:Math.floor(100 * received / total)})
         }
         await download(base, release.patch, patch, progress, transfer)
         const ok = await rebuild(root, release, await fs.promises.readFile(patch), temp)

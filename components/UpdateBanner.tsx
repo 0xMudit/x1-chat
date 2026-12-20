@@ -67,6 +67,8 @@ export function UpdateButton({ standalone = false }: { standalone?: boolean }) {
 
 export function UpdateBanner() {
   const {state, generating, ready, action} = useUpdater()
+  const speed=state.bytesPerSecond || 0
+  const seconds=speed>0 ? Math.ceil(((state.total||0)-(state.received||0))/speed) : 0
   const [hidden, setHidden] = useState('')
   const { status, version, progress, total } = state
   const id = version + '/' + status
@@ -86,7 +88,12 @@ export function UpdateBanner() {
         <div className="mt-2 flex justify-between text-xs text-muted-foreground">
           <span>{state.kind} · v{version} · {((total || 0) / 1048576).toFixed(1)} MiB</span><span>{progress}%</span>
         </div>
-        {Number(progress)<100&&<Button size="sm" variant="outline" onClick={()=>void window.x1Updater?.pause()}>Pause</Button>}
+        {Number(progress)<100 ? <div className="mt-2 flex items-center justify-between gap-2">
+          <span className="text-xs text-muted-foreground">{speed>0 && seconds>0 ?
+            (speed>=1048576?(speed/1048576).toFixed(1)+' MiB/s':Math.max(1,Math.round(speed/1024))+' KiB/s')
+            +' · About '+(seconds>=60?Math.ceil(seconds/60)+' min':seconds+' s')+' left' : 'Estimating time…'}</span>
+          <Button size="sm" variant="outline" onClick={()=>void window.x1Updater?.pause()}>Pause</Button>
+        </div> : <p className="mt-2 text-xs text-muted-foreground">Verifying and preparing the update…</p>}
         <progress aria-label="Download progress" className="mt-2 h-1 w-full" value={progress} max={100} />
       </>}
       {ready && <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
