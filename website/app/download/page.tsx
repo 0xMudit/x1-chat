@@ -39,7 +39,7 @@ export default async function DownloadPage() {
           <ol>
             <li>Allow 3 GB of free disk space for setup.</li>
             <li>Verify the file and open the .exe. Installation works offline.</li>
-            <li>X1 Chat opens automatically. Type a question or attach a picture once the model loads. Press Ctrl+Shift+Y to meet Yuri.</li>
+            <li>X1 Chat opens automatically. Choose a quick start, type a question, or attach a picture. Select Talk to Yuri or press Ctrl+Shift+Y to open the voice panel.</li>
             <li>To run a web task, install Firefox, Brave or Chrome. Choose Workflows → Browser · Multi-step task and review the plan. Offline chat works without a browser.</li>
           </ol>
           <p>This beta uses Qwen3.5 0.8B Heretic Uncensored. It can generate inaccurate or explicit replies.</p>
