@@ -95,7 +95,9 @@ export default async function ChangelogPage() {
   const [releases, beta] = await Promise.all([getReleases(), getLatestRelease()]);
   if (!releases.some(item => item.tag_name === "v" + beta.version)) {
     releases.unshift({ tag_name: "v" + beta.version, name: "Windows public beta", published_at: "",
-      body: "Open the release on GitHub for the full notes. Windows updates reuse the local model.",
+      body: beta.version === "2.0.2-beta.11"
+        ? "Choose Firefox, Brave or Chrome for X1 Chat and Yuri. Approve a window to scroll, move through history or switch tabs. Save your preferred browser in a search workflow. Matching Beta 10 installations reuse the local speech files and Qwen model."
+        : "Open the release on GitHub for the full notes. Windows updates reuse the local model.",
       html_url: beta.releaseUrl });
   }
   return (
@@ -131,7 +133,9 @@ export default async function ChangelogPage() {
                 return (
                   <article
                     key={r.tag_name}
+                    id={r.tag_name}
                     style={{
+                      scrollMarginTop: 96,
                       background: "var(--soft)",
                       border: "1px solid var(--line)",
                       borderRadius: 20,
@@ -162,7 +166,7 @@ export default async function ChangelogPage() {
                         }}
                       >
                         <Tag size={12} aria-hidden="true" />
-                        {r.tag_name}
+                        <a href={"#" + r.tag_name} style={{color:"inherit"}} aria-label={"Link to release " + r.tag_name}>{r.tag_name}</a>
                       </span>
                       {date && (
                         <span

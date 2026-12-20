@@ -1,13 +1,17 @@
+import { PlatformHint } from "@/components/DownloadTools";
 import DemoVideo from "@/components/DemoVideo";
 import { ArrowDownToLine, ArrowUpRight, AudioLines, Plus, LockKeyhole, Images, WifiOff } from "lucide-react";
 import { getLatestRelease, REPO } from "@/lib/release";
 
 const features = [
   { icon: WifiOff, title: "Works without Wi-Fi", text: "Take a draft on the train or study on a flight. The model and its engine come inside the Windows installer." },
-  { icon: Images, title: "Ask about an image", text: "Drop a photo, diagram or screenshot into the chat. Ask for a description or help making sense of a detail." },
+  { icon: Images, title: "Ask about a file", text: "Ask about a photo, a PDF or a text file. Open a project folder to review code and approve changes one file at a time." },
   { icon: LockKeyhole, title: "Keep your own history", text: "Search and pin conversations on your computer. Export any chat as Markdown or JSON whenever you want." },
 ];
 const questions = [
+  ["Which browsers can I use?", "In Beta 11, X1 Chat and Yuri support Firefox, Brave and Google Chrome. Open a browser, search, switch tabs, scroll or move through a tab’s history. You choose the browser or window before the action runs."],
+  ["Can I customize a workflow?", "Open Workflows in Chat or Yuri. Pick a starter, edit the steps or wording, and save a named copy. Put braces around details you want to fill in each time, like {topic}."],
+  ["How do I make study notes?", "Choose Research · Save notes and enter a topic. Choose Firefox, Brave or Chrome to open Google. X1 uses English Wikipedia introductions to draft a text file with source links in Downloads. This workflow needs internet access."],
   ["When does Yuri listen?", "You choose when to start. Hey Yuri listens locally for the phrase for up to 30 minutes. Wait for Listening before asking a question. Press Ctrl+Alt+Y to stop. Starting X1 at sign-in leaves the microphone off."],
   ["What do I need to install?", "One .exe on Windows 10 or 11 x64. Allow 3 GB of free disk space during setup. The model runs on your CPU, so you can use it without a dedicated graphics card."],
   ["Is it free?", "Yes. The public beta is free and requires no account, subscription or API key."],
@@ -23,6 +27,7 @@ export default async function Home() {
         <a className="release-note" href={release.releaseUrl}><i />Public beta · v{release.version}<ArrowUpRight size={14} /></a>
         <h1>Your AI. <em>Your PC.</em></h1>
         <p>Talk to Yuri, ask about a screenshot or write your next draft. X1 Chat runs on Windows, even when you’re offline.</p>
+        <PlatformHint/>
         <div className="launch-actions">
           <a className="pill" href={release.downloadUrl}><ArrowDownToLine size={20}/> Download for Windows</a>
           <a href="/download" className="quiet-link">Installation guide <ArrowUpRight size={16}/></a>
@@ -35,7 +40,7 @@ export default async function Home() {
           <div className="kicker">Meet Yuri</div>
           <h2>Just say <em>“Hey Yuri”.</em></h2>
           <p>Turn on the wake phrase, wait for Listening, then ask away. Use the floating panel to switch between voice and typing while you work.</p>
-          <a className="quiet-link" href={REPO + "/blob/main/docs/yuri.md"}>Explore the voice guide <ArrowUpRight size={16}/></a>
+          <a className="quiet-link" href={REPO + "/blob/main/docs/browsers.md"}>Explore browser workflows <ArrowUpRight size={16}/></a>
         </div>
         <div className="voice-demo">
           <div className="signal" aria-hidden="true">{Array.from({length:41},(_,i)=><span key={i} style={{height:Math.round(7+Math.abs(Math.sin(i*0.72)*Math.cos((i-20)*0.084))*50), animationDelay:(i%9)*-0.22+'s'}}/>)}</div>

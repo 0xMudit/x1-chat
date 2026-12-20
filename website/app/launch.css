@@ -146,3 +146,8 @@ body{background:radial-gradient(ellipse 52vw 460px at 50% 0,#35232a7d,transparen
 .product-shot figcaption{padding:16px;text-align:center;color:var(--copy)}
 .product-shot figcaption a{color:var(--ember);text-decoration:underline}
 @media(prefers-reduced-motion:reduce){.play-demo span{transition:none}.play-demo:hover span{transform:none}}
+
+.launch small.platform-hint {display:block;max-width:50ch;margin:14px auto;color:#ffbb8d;line-height:1.5;}
+.checksum code {user-select:all;}
+.checksum button.quiet-link {margin-top:4px;color:var(--ember);background:none;border:0;padding:8px 0;cursor:pointer;font-size:14px;}
+.checksum [role=status] {font-size:13px;margin-left:10px;}

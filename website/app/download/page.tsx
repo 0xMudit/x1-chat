@@ -1,3 +1,4 @@
+import { Checksum, PlatformHint } from "@/components/DownloadTools";
 import Image from "next/image";
 import { ArrowDownToLine, ArrowUpRight } from "lucide-react";
 import { getLatestRelease, REPO } from "@/lib/release";
@@ -13,22 +14,23 @@ export default async function DownloadPage() {
         <div className="download-copy">
           <Image src="/logo.svg" alt="" width={70} height={70} unoptimized />
           <h1>Download X1 Chat</h1>
-          <p>One installer includes the app, Qwen3.5 and image support.</p>
+          <p>One installer includes Qwen3.5, image support and Yuri’s offline voice.</p>
+          <PlatformHint/>
           <a className="pill" href={release.downloadUrl}><ArrowDownToLine size={20}/>Download for Windows</a>
           <small>Windows 10 / 11 x64 &nbsp; · &nbsp; {release.sizeLabel} &nbsp; · &nbsp; v{release.version}</small>
-          <a className="quiet-link" href={release.releaseUrl}>Release notes <ArrowUpRight size={15} /></a>
+          <a className="quiet-link" href={"/changelog#v" + release.version}>Release notes <ArrowUpRight size={15} /></a>
         </div>
       </section>
       <section className="upgrade-beta" aria-labelledby="existing-install">
         <div>
           <h2 id="existing-install">Already using X1 Chat?</h2>
-          <p>Beta 4 and later download updates in the background. Choose <strong>Restart to update</strong> or choose Quit X1 Chat from the tray.</p>
+          <p>Beta 4 and later download updates in the background. Updates keep your existing Qwen model. Choose <strong>Restart to update</strong> or choose Quit X1 Chat from the tray.</p>
           <p>On Beta 3, close X1 Chat and run this one-time upgrade. It keeps your local model and chats. If the model is missing, use the full installer above.</p>
         </div>
         <div>
           <a className="pill" href={release.updateUrl}><ArrowDownToLine size={18}/> Upgrade Beta 3</a>
           <small>{(release.update.bytes / 1048576).toFixed(1)} MiB · Existing installations only</small>
-          <details><summary>Upgrade SHA-256</summary><code>{release.update.sha256}</code></details>
+          <details><summary>Upgrade SHA-256</summary><Checksum value={release.update.sha256} kind="upgrade"/></details>
         </div>
       </section>
       <section className="installation">
@@ -38,6 +40,7 @@ export default async function DownloadPage() {
             <li>Allow 3 GB of free disk space for setup.</li>
             <li>Verify the file and open the .exe. Installation works offline.</li>
             <li>X1 Chat opens automatically. Type a question or attach a picture once the model loads. Press Ctrl+Shift+Y to meet Yuri.</li>
+            <li>For web tasks, use Firefox, Brave or Chrome. Select Workflows and try a search. You can chat offline without installing a browser.</li>
           </ol>
           <p>This beta uses Qwen3.5 0.8B Heretic Uncensored. It can generate inaccurate or explicit replies.</p>
           <a href={REPO + "/issues/new"} className="quiet-link">Send beta feedback <ArrowUpRight size={15} /></a>
@@ -45,7 +48,7 @@ export default async function DownloadPage() {
         <div className="verify-file">
           <h3>Verify your installer</h3>
           <p>Windows may show an unknown publisher warning. Compare the full installer with this SHA-256 before opening it.</p>
-          <code>{release.sha256}</code>
+          <Checksum value={release.sha256} kind="installer"/>
           <details><summary>How to check in PowerShell</summary>
             <p>Open PowerShell in the download folder and run</p><code>Get-FileHash .\{release.filename} -Algorithm SHA256</code>
           </details>
