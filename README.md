@@ -1,10 +1,20 @@
-# X1 Chat · Beta 11
+# X1 Chat · Beta 12
 
 **Offline chat and a voice assistant for Windows.** Write a draft, ask about an image or say “Hey Yuri” to begin a voice request. No Ollama install, account or API key is required.
 
 [Windows download](https://x1-chat-0x-mudit.vercel.app/download) · [Meet Yuri](docs/yuri.md) · [Releases](https://github.com/0xMudit/x1-chat/releases) · [Contributor tasks](https://github.com/0xMudit/x1-chat/issues?q=is%3Aopen+label%3A%22help+wanted%22)
 
 X1 Chat runs Qwen3.5 on your Windows PC. The installer includes the model, vision projector and llama.cpp. Chats are stored locally in SQLite.
+
+## What’s new in Beta 12
+
+**Chat and Yuri can run multi-step tasks in Firefox, Brave and Chrome.** Start in **Workflows → Browser · Multi-step task** or type or say “Browser task in Brave, open x1-chat-0x-mudit.vercel.app/download then list links”. You can follow up with “Continue browser then summarize then save notes”.
+
+- Check the plan and browser before opening a temporary profile. Approve site interactions and file saves. Stop with Ctrl+Alt+Y during a task.
+- Use up to 12 steps per request. Continue in the same window within ten minutes. Close it with “Close task browser”.
+- Use trusted public websites. Some pages, embedded controls and sign-in flows need manual handling. Do not enter passwords or payment details.
+
+[Browser commands, privacy and examples](docs/browsers.md) · [Beta 12 release](https://github.com/0xMudit/x1-chat/releases/tag/v2.0.2-beta.12)
 
 ## What’s new in Beta 11
 

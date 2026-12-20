@@ -12,7 +12,7 @@ const applications = new Map([
 ])
 const folders = new Map([['downloads','downloads'],['documents','documents'],['pictures','pictures'],['desktop','desktop'],['music','music']])
 const simple = new Map([
-  ['open practice pads','practice'],...['open firefox','open brave','open chrome'].map(key=>[key,'browser']),...['go back','go forward','next tab','previous tab','scroll down','scroll up'].map(key=>[key,'browser']),
+  ['open practice pads','practice'],...['close task browser','continue browser then summarize','continue browser then read page','continue browser then list links','continue browser then summarize then save notes'].map(key=>[key,'browser']),...['open firefox','open brave','open chrome'].map(key=>[key,'browser']),...['go back','go forward','next tab','previous tab','scroll down','scroll up'].map(key=>[key,'browser']),
   ['what time is it','time'], ['tell me the time','time'], ['what is the time','time'],
   ['what is the date','date'], ['what day is it','date'], ['today’s date','date'],
   ['open settings','settings'],['open windows settings','settings'],
@@ -110,6 +110,7 @@ function attachYuri(win, url, engine) {
     }
   })
   register('stop',()=>session.stop(false,true))
+  require('./web-ipc.cjs').attachWeb({win,register,session,engine,app,dialog})
   async function voice(request) {
     stop()
     const task = speech({...request,device:request.mode==='speak'?'':device},()=>{

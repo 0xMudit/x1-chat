@@ -36,6 +36,13 @@ if (process.platform === 'win32') {
       return ()=>{ipcRenderer.removeListener('yuri:draft',editing);ipcRenderer.removeListener('yuri:prompt',submit);ipcRenderer.removeListener('yuri:dock-voice',toggle)}
     },
     startTasks: tokens => ipcRenderer.invoke('yuri:start-tasks',tokens),
+    webTask:text=>ipcRenderer.invoke('yuri:web-task',text),
+    cancelWeb:()=>ipcRenderer.invoke('yuri:web-cancel'),
+    onWeb:callback=>{
+      const fn=(_,value)=>callback(value)
+      ipcRenderer.on('yuri:web-progress',fn)
+      return ()=>ipcRenderer.removeListener('yuri:web-progress',fn)
+    },
     browse:text=>ipcRenderer.invoke('yuri:browse',text),
     remove:index=>ipcRenderer.invoke('yuri:remove',index),
     task: text => ipcRenderer.invoke('yuri:task',text),

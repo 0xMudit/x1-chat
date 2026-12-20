@@ -1,4 +1,5 @@
 'use client'
+import {isBrowserRequest} from '@/lib/web-task'
 import {useDesk} from '@/lib/workspace'
 import { useRef } from 'react'
 import { useStore } from '@/store'
@@ -202,6 +203,16 @@ export function useGenerate() {
     if (images.length) userMsg.images = images
     store.pushMessage(chatId, userMsg)
 
+    if(!images.length&&window.yuri&&isBrowserRequest(text)){
+      const turn=++webTurn.current
+      store.setGenerating(true)
+      try{
+        const answer=await window.yuri.webTask(text)
+        if(turn!==webTurn.current)return
+        if(answer){store.pushMessage(chatId,{role:'assistant',content:answer.content||answer.reply});return}
+      }catch{store.pushMessage(chatId,{role:'assistant',content:'Browser task interrupted. Check the window for changes.'});return}
+      finally{store.setGenerating(false)}
+    }
     const nav=text.trim().toLowerCase().replace(/^(?:hey )?yuri[ ,]+/,'').replace(/^(?:please |can you |could you )/,'').replace(/[.!?]+$/,'')
     if(!images.length&&window.yuri&&['go back','go forward','next tab','previous tab','scroll down','scroll up'].includes(nav)){
       store.setGenerating(true)
@@ -226,7 +237,7 @@ export function useGenerate() {
   }
 
   function stop() {
-    webTurn.current++;void window.yuri?.cancelResearch()
+    webTurn.current++;void window.yuri?.cancelResearch();void window.yuri?.cancelWeb()
     ctrlRef.current?.abort()
     fetch('/api/stop', { method: 'POST' }).catch(() => {})
   }

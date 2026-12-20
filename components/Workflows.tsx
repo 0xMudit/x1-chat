@@ -6,6 +6,10 @@ import {useStore} from '@/store'
 import {useDesk,saveDesk} from '@/lib/workspace'
 export const starters:Record<string,string>={
  'Research · Save notes':'Search Google for {topic} and download notes',
+ 'Browser · Multi-step task':'Browser task in {browser}: open {website} then {steps}',
+ 'Browser · Read and save':'Browser task in {browser}: open {website} then summarize then save notes',
+ 'Browser · Continue':'Continue browser: {steps}',
+ 'Browser · Close task window':'Close task browser',
  'Browser · Search':'Search Google for {topic}',
  'Browser · Navigate':'{browser action}',
  'Browser · Open':'Open {browser}',
@@ -59,9 +63,9 @@ export function Workflows({apply,yuri=false}:{apply:(v:string)=>void;yuri?:boole
  {names.map(n=>['browser','browser action'].includes(n)?<label key={n} className="grid gap-1 text-xs">{n}
  <select value={fields[n]||''} className="rounded-lg border bg-background p-2" onChange={e=>fill({...fields,[n]:e.target.value})}>
  <option value="">Choose {n}</option>{(n==='browser'?['Firefox','Brave','Chrome']:['scroll down','scroll up','go back','go forward','next tab','previous tab']).map(v=><option key={v}>{v}</option>)}
- </select></label>:<label className="grid gap-1 text-xs" key={n}>{n}<textarea rows={1} className="rounded-lg border bg-background p-2 text-sm" value={Object.hasOwn(fields,n)?fields[n]:''} maxLength={6000} placeholder={n==='topic'?'Urbanization':n} onChange={e=>fill({...fields,[n]:e.target.value})}/></label>)}
+ </select></label>:<label className="grid gap-1 text-xs" key={n}>{n}<textarea rows={1} className="rounded-lg border bg-background p-2 text-sm" value={Object.hasOwn(fields,n)?fields[n]:''} maxLength={6000} placeholder={n==='topic'?'Urbanization':n==='website'?'example.org':n==='steps'?'click Learn more then summarize':n} onChange={e=>fill({...fields,[n]:e.target.value})}/></label>)}
  <div className="max-h-36 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-muted p-3 text-sm">{result}</div>
- <p className="text-xs text-muted-foreground">{/search google/i.test(result)?'Choose Firefox, Brave or Chrome. Google opens after approval. Notes use Wikipedia introductions and save to Downloads.':/app one|app two/i.test(result)?'Share both windows in Yuri before running. Check the app numbers.':'Only the pattern is saved to your workflow list. Check the filled request before sending.'}</p>
+ <p className="text-xs text-muted-foreground">{/^(?:Browser task|Continue browser)/i.test(result)?'Use “then” between steps. Review the plan and approve interactions. The separate task window closes after 10 idle minutes.':/search google/i.test(result)?'Choose Firefox, Brave or Chrome. Google opens after approval. Notes use Wikipedia introductions and save to Downloads.':/app one|app two/i.test(result)?'Share both windows in Yuri before running. Check the app numbers.':'Only the pattern is saved to your workflow list. Check the filled request before sending.'}</p>
  <Button disabled={names.some(n=>!Object.hasOwn(fields,n)||!fields[n].trim())||!result.trim()||result.length>(yuri?1000:50000)} onClick={()=>{setOpen(false);fill({});apply(result)}}>Use in {yuri?'Yuri':'chat'}</Button>
  </DialogContent></Dialog>
 }

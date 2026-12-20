@@ -1,4 +1,5 @@
 'use client'
+import { WebProgress } from '@/components/WebProgress'
 import {DeskInit,Projects} from '@/components/Projects'
 import { Welcome } from '@/components/Welcome'
 import { useEffect, useState, useRef } from 'react'
@@ -171,7 +172,7 @@ export default function Home() {
             onExportJson={exportJson}
           />
 
-          <DeskInit/><Projects/>
+          <DeskInit/><Projects/><WebProgress/>
           <MessageList onRegenerate={regenerate} />
 
           {errorMsg && (

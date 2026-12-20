@@ -31,6 +31,11 @@ for (const name of models) {
 }
 console.log('Verified installed X1 Chat', app.version)
 
+const browserDriver = join(resources,'app','automation','driver.cjs')
+execFileSync(process.execPath,['-e',"if(typeof require(process.argv[1]).launch!=='function')throw Error('Missing browser driver')",browserDriver],{windowsHide:true,timeout:30000})
+await access(join(resources,'app','automation','licenses.txt'))
+console.log('Verified browser driver')
+
 // Run from the installed folder so missing native modules fail the release.
 const speech = join(resources,'app','public','yuri','speech.js')
 const probeVoice = "require(process.argv[1])({data:{text:'Hey, Yuri.',speed:1,mix:.77}}).then(r=>{if(!r.audio||r.audio.length<8000)throw Error(r.error||'No audio');console.log(r.audio.length)})"

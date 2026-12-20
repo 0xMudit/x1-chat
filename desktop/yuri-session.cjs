@@ -7,7 +7,7 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
   function appPath(){return require('electron').app.getPath('userData')}
   let deadline=0
   register('remaining',()=>Math.max(0,Math.ceil((deadline-Date.now())/1000)))
-  let browserController
+  let browserController,webCancel
   let starting=false,taskSpace,guard,taskBusy=false
   const { app, dialog, BrowserWindow, globalShortcut, screen, ipcMain }=require('electron')
   const desktop=session(), available=new Map()
@@ -30,6 +30,8 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
     expanded=false
     generation++
     browserController?.abort()
+    webCancel?.()
+    webCancel=undefined
     busy=false
     status='Ready'
     indicator=''
@@ -45,7 +47,7 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
     if(notify) emit('ended')
   }
   function badgeState() {
-    if(!live && !sharing && !expanded) return releaseBadge()
+    if(!webCancel&&!live && !sharing && !expanded) return releaseBadge()
     if(!registered) registered=globalShortcut.register(accelerator,()=>stop())
     if(!registered) {stop(false);throw Error('Ctrl+Alt+Y is unavailable. Close the other app using this shortcut.')}
     if (!badge) {
@@ -54,7 +56,7 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
         width:380,height:48,x:area.x+area.width-396,y:area.y+16,backgroundColor:'#231e1a',
         webPreferences:{preload:require('node:path').join(__dirname,'yuri-dock.cjs'),sandbox:true,nodeIntegration:false,contextIsolation:true}})
       const current=badge
-      badge.on('closed',()=>{if(current===badge && (sharing||live||expanded))stop()})
+      badge.on('closed',()=>{if(current===badge && (sharing||live||expanded||webCancel))stop()})
       badge.webContents.on('render-process-gone',()=>{if(badge===current)stop()})
       badge.webContents.on('will-navigate',e=>e.preventDefault())
       badge.webContents.setWindowOpenHandler(()=>({action:'deny'}))
@@ -97,7 +99,7 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
   }
   function refresh(){
     if(!badge||badge.isDestroyed())return
-    const title=live&&indicator?indicator:taskSpace?(live?'Voice + apps':'Apps shared'):live && sharing?'Voice + window':live?'Voice on':sharing?'Window shared':'Background'
+    const title=webCancel?'Browser task':live&&indicator?indicator:taskSpace?(live?'Voice + apps':'Apps shared'):live && sharing?'Voice + window':live?'Voice on':sharing?'Window shared':'Background'
     const area=screen.getDisplayMatching(badge.getBounds()).workArea
     const [x,y]=badge.getPosition()
     const height=expanded?215:48
@@ -316,6 +318,10 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
   win.webContents.on('render-process-gone',()=>stop(false))
   win.once('closed',()=>stop(false))
   app.once('before-quit',()=>stop(false))
-  return {stop,restore,activate:mode=>{restore();emit('activate',mode)},background:()=>expanded,handsFree:()=>!!taskSpace,labels:()=>taskSpace?taskSpace.commands():desktop.labels(),live:()=>live,generation:()=>generation}
+  const webTask=cancel=>{
+    webCancel=cancel
+    if(!win.isDestroyed())badgeState()
+  }
+  return {webTask,stop,restore,activate:mode=>{restore();emit('activate',mode)},background:()=>expanded,handsFree:()=>!!taskSpace,labels:()=>taskSpace?taskSpace.commands():desktop.labels(),live:()=>live,generation:()=>generation}
 }
 module.exports={connect}

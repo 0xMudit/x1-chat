@@ -37,6 +37,9 @@ declare global {
       dockStatus(state:{message:string;locked:boolean;review:boolean;voice?:string}):Promise<void>
       onDock(prompt:(text:string)=>boolean,voice:(enabled:boolean)=>void,draft:(active:boolean)=>void):()=>void
       startTasks(tokens:string[]):Result<{apps:SharedApp[]}>
+      webTask(text:string):Promise<{reply:string;content?:string;log?:string[]}|undefined>
+      cancelWeb():Promise<void>
+      onWeb(handler:(state:{message:string;total?:number;index?:number;finished?:boolean;log:string[]})=>void):()=>void
       browse(text:string):Result<{ok:boolean}>
       remove(index:number):Promise<boolean>
       task(text:string):Promise<{reply:string;log:string[]}|{error:string;log?:string[]}>

@@ -100,6 +100,11 @@ jobs:
           $p = Start-Process "$dir/update/X1-Chat-Update-$v.exe" -ArgumentList '/S' -WindowStyle Hidden -Wait -PassThru
           if ($p.ExitCode) { throw 'Upgrade failed' }
           node scripts/verify-installed.mjs
+      - name: Check the installed browser driver with disposable pages
+        shell: pwsh
+        run: |
+          $env:X1_TEST_RESOURCES = Join-Path $env:LOCALAPPDATA 'Programs/x1-chat/resources'
+          node scripts/test-browser-workflows.cjs
       - name: Sign verified artifacts
         env:
           X1_BETA_SIGNING_KEY: ${{ secrets.X1_BETA_SIGNING_KEY }}
@@ -118,5 +123,5 @@ jobs:
           $files = Get-ChildItem "dist-electron/$v/publish" -File
           if ($files.Count -ne 5) { throw 'Missing release assets' }
           $assets = @($files.FullName)
-          $notes = 'Beta 11 adds a Firefox, Brave and Chrome chooser to X1 Chat and Yuri. Open a browser, search Google or save study notes with English Wikipedia sources. Try Search Google for urbanization and download notes in Brave. Review each request before going online. Choose a window for scrolling, browsing back or forward and switching tabs. Matching Beta 10 installations reuse voice data, document support and both Qwen files. Older builds may download the app upgrade without Qwen. Quit normally to update. New users should download Setup and verify SHA256SUMS.txt. Windows may show an unknown publisher warning.'
+          $notes = 'Beta 12 brings multi-step web tasks to Chat and Yuri for Windows. Start with Workflows, select Firefox, Brave or Chrome and describe up to 12 steps. Review the plan before X1 opens a temporary browser profile. Approve interactions, continue the task, summarize visible text and save notes with a source address. Ctrl+Alt+Y stops an active task. Use trusted websites only. Passwords, payment steps, CAPTCHA and some complex pages require manual handling. Install a supported browser separately. Existing installations reuse both Qwen files. Quit normally to update. New users should download Setup and verify SHA256SUMS.txt. Windows may show an unknown publisher warning.'
           gh release create $env:GITHUB_REF_NAME --verify-tag --prerelease --latest=false --notes $notes --title "X1 Chat $v for Windows x64" @assets

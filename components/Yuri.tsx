@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import {isBrowserRequest} from '@/lib/web-task'
 import {downloadText} from '@/lib/utils'
 import {Workflows} from './Workflows'
 import {VoiceTools} from './VoiceTools'
@@ -40,6 +41,9 @@ export function Yuri() {
   const [apps,setApps]=useState<SharedApp[]>([])
   const [multi,setMulti]=useState(false)
   const [chosen,setChosen]=useState<string[]>([])
+  const [webResult,setWebResult]=useState('')
+  const [webStatus,setWebStatus]=useState('')
+  useEffect(()=>window.yuri?.onWeb(s=>setWebStatus(s.finished?'':(s.total?s.index+' / '+s.total+' · ':'')+s.message)),[])
   const [taskLog,setTaskLog]=useState<string[]>([])
   const [taskStatus,setTaskStatus]=useState('')
   const [view,setView]=useState<View>()
@@ -217,6 +221,7 @@ export function Yuri() {
       if(/^(?:stop(?: listening| yuri| sharing| task)?|cancel(?: task)?)[.!?]*$/i.test(command)) {stop('Stopped.');return}
       setRequest(text)
       setReply('')
+      setWebResult('')
       if(uncertain) {
         setReview(true)
         setInput(text)
@@ -227,6 +232,15 @@ export function Yuri() {
       setInput('')
       setPhase('working')
 
+      if(!apps.length&&isBrowserRequest(text)){
+        const browser=await api.webTask(text)
+        if(!current())return
+        if(browser){
+          setWebResult(browser.content||'')
+          await respond(browser.reply)
+          return
+        }
+      }
       if(apps.length && /^(?:task\b|automate\b|help me\b|switch to (?!light mode|dark mode)|focus |use |go to |in |on |using |open (?:calculator|notepad|app |window )|launch (?:calculator|notepad)|copy |paste|describe |summarize |what(?:'s| is) (?:on|in) (?:app|window)|read |click |press |hit |select |move |wait |enter |fill |write |type |put |draft |transfer |take .+ from |i (?:want|would like) )/i.test(command)){
         setTaskLog([])
         setTaskStatus('Checking shared apps…')
@@ -319,11 +333,11 @@ export function Yuri() {
   },value=>draft.current(value)),[])
   useEffect(()=>{
     if(!open)return
-    const message=taskStatus||hint||((interactive||phase==='talking') && reply)
+    const message=webStatus||taskStatus||hint||((interactive||phase==='talking') && reply)
       ||(phase==='idle'&&!live?'Type a request or start voice.':phases[phase])
     const voice=drafting?'Paused':waiting?'Hey Yuri':phase==='listening'?'Listening':phase==='starting'?'Warming up':''
     void window.yuri?.dockStatus({voice,message,locked:!interactive||!!steps||!!windows||review,review:review||!!steps})
-  },[open,phase,reply,hint,steps,windows,review,interactive,taskStatus,live,drafting,waiting])
+  },[open,phase,reply,hint,steps,windows,review,interactive,taskStatus,webStatus,live,drafting,waiting])
   const listen=useRef(()=>{})
   useEffect(()=>{listen.current=()=>void handle()})
   useEffect(()=>{
@@ -456,6 +470,8 @@ export function Yuri() {
             <Button size="sm" variant="outline" disabled={busy} onClick={()=>{setSteps(undefined);setReply('Cancelled.')}}>Discard</Button>
           </div>
         </div>}
+        {webStatus&&<div className="flex items-center gap-2 rounded-lg border p-2 text-sm"><span role="status" className="min-w-0 flex-1 truncate">{webStatus}</span><Button size="sm" variant="outline" onClick={()=>void window.yuri?.cancelWeb()}>Stop task</Button></div>}
+        {webResult&&<details className="rounded-xl border p-3 text-xs"><summary>Browser results and steps</summary><div className="mt-2 max-h-64 overflow-y-auto whitespace-pre-wrap break-words">{webResult}</div></details>}
         {!steps && !windows && <form className="flex items-center gap-1 rounded-xl border bg-background px-2 py-1.5 focus-within:border-primary"
           onSubmit={e=>{e.preventDefault();if(input.trim())void handle(input)}}>
           <input value={input} disabled={busy} maxLength={1000} onChange={e=>setInput(e.target.value)}

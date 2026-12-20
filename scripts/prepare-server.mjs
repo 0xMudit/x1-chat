@@ -34,6 +34,7 @@ copyDir(
   path.join(appDir, 'node_modules', 'better-sqlite3')
 )
 
+await import('./prepare-browser.mjs')
 console.log('Prepared desktop server in', path.relative(root, appDir))
 // Ship the CPU binding only. The voice runs in a separate local process.
 if(process.platform==='win32'){

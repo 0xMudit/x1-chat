@@ -33,6 +33,11 @@ async function test(){
   })
   try{
     await session.prepare()
+    await generate('continue browser then summarize then save notes',wave)
+    const web=await speech({mode:'listen',commands,wave}).done
+    const planner=require('../desktop/web-plan.cjs')
+    assert.deepEqual(planner.steps(planner.request(web.text)).map(x=>x.op),['summarize','save notes'])
+    console.log('PASS recognized spoken browser continuation and two-step plan')
     await generate('copy Message from app one to Message in app two',wave)
     const recognize=()=>speech({mode:'listen',commands:commands.concat(session.commands()),wave}).done
     const result=await recognize()
