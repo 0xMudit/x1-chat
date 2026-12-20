@@ -277,8 +277,8 @@ function Updates() {
   </>
 }
 
-export function SettingsPage({ onBack }: { onBack: () => void }) {
-  const [index, select] = useState(0)
+export function SettingsPage({ onBack, plugins=false }: { onBack: () => void; plugins?:boolean }) {
+  const [index, select] = useState(plugins?4:0)
   const page = pages[index]
   const content = useRef<HTMLElement>(null)
   useEffect(() => {

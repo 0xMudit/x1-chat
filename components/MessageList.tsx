@@ -1,6 +1,6 @@
 'use client'
 import Image from 'next/image'
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowDown, Check, Copy, RotateCcw,
 } from 'lucide-react'
@@ -54,7 +54,8 @@ function TypingDots() {
 
 function AssistantMessage({ msg, isLast, onRegenerate }: { msg: Message; isLast: boolean; onRegenerate: () => void }) {
   const showPerf = useStore(s => s.settings.showPerf)
-  const generating = useStore(s => s.generating)
+  const state = useStore(s => s.replies[s.activeId || ''])
+  const generating = !!state
   const isPending = isLast && generating && !msg.content
   const isStreaming = isLast && generating && !!msg.content
   const [copied, setCopied] = useState(false)
@@ -77,7 +78,7 @@ function AssistantMessage({ msg, isLast, onRegenerate }: { msg: Message; isLast:
       </div>
       <div className="min-w-0">
         {isPending ? (
-          <TypingDots />
+          state==='queued'?<span role="status" className="text-sm text-muted-foreground">Queued · waiting for the previous reply</span>:<TypingDots />
         ) : (
           <MarkdownContent content={msg.content} streaming={isStreaming} />
         )}
@@ -137,7 +138,8 @@ function AssistantMessage({ msg, isLast, onRegenerate }: { msg: Message; isLast:
 }
 
 export function MessageList({ onRegenerate }: Props) {
-  const { chats, activeId,generating } = useStore()
+  const { chats, activeId,replies } = useStore()
+  const generating=!!replies[activeId||'']
   const chat = chats.find(c => c.id === activeId) ?? null
   const ref = useRef<HTMLDivElement>(null)
   const atBottomRef = useRef(true)
@@ -146,44 +148,42 @@ export function MessageList({ onRegenerate }: Props) {
   function handleScroll() {
     const el = ref.current
     if (!el) return
-    const distance = el.scrollHeight - el.scrollTop - el.clientHeight
-    atBottomRef.current = distance < 120
-    setShowJump(distance > 240)
+    const bottom = el.scrollHeight - el.scrollTop - el.clientHeight <= 3
+    atBottomRef.current = bottom
+    setShowJump(!bottom)
   }
-
-  // Follow new content only while the user is near the bottom.
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    if (atBottomRef.current) {
-      el.scrollTop = el.scrollHeight
-      setShowJump(false)
-    }
-  }, [chat?.messages])
-
-  // Jump to the newest message when switching chats.
-  useEffect(() => {
-    atBottomRef.current = true
-    setShowJump(false)
-    const el = ref.current
-    if (el) {
-      requestAnimationFrame(() => {
-        el.scrollTop = el.scrollHeight
-      })
-    }
-  }, [activeId])
 
   function scrollToBottom() {
     const el = ref.current
-    if (!el) return
+    if (!el || !el.clientHeight) return
     atBottomRef.current = true
     setShowJump(false)
-    el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
+    el.scrollTop = el.scrollHeight
   }
+
+  useLayoutEffect(() => {
+    atBottomRef.current = true
+    setShowJump(false)
+    scrollToBottom()
+    const el = ref.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const resize = new ResizeObserver(() => {
+      if (!el.clientHeight) return
+      if (atBottomRef.current) scrollToBottom()
+      else handleScroll()
+    })
+    resize.observe(el)
+    if (el.firstElementChild) resize.observe(el.firstElementChild)
+    return () => resize.disconnect()
+  }, [activeId])
+
+  useLayoutEffect(() => {
+    if (atBottomRef.current) scrollToBottom()
+  }, [chat?.messages])
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      <span role="status" className="sr-only">{generating?"Generating reply":"Ready"}</span><div ref={ref} onScroll={handleScroll} className="flex-1 scroll-smooth overflow-y-auto">
+      <span role="status" className="sr-only">{generating?"Generating reply":"Ready"}</span><div ref={ref} onScroll={handleScroll} onWheel={e=>{if(e.deltaY<0 && e.currentTarget.scrollTop>3)atBottomRef.current=false}} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div className="mx-auto flex min-h-full w-full max-w-[804px] flex-col gap-6 px-5 py-7 sm:px-8">
           {chat?.messages.map((msg, i) =>
               msg.role === 'user'
@@ -206,7 +206,7 @@ export function MessageList({ onRegenerate }: Props) {
           variant="secondary"
           size="icon"
           onClick={scrollToBottom}
-          aria-label="Scroll to latest message"
+          title="Jump to latest" aria-label="Scroll to latest message"
           className="absolute bottom-4 left-1/2 z-10 h-9 w-9 -translate-x-1/2 animate-fade-in rounded-full border border-border/70 bg-card/90 shadow-lg shadow-black/25 backdrop-blur-xl"
         >
           <ArrowDown className="h-4 w-4" />

@@ -8,7 +8,8 @@ import metadata from '../package.json'
 const {version}=metadata
 
 const releases=[
-  [version,'Choose how X1 runs','Choose a model in the message box, check your processor and test its speed. Organize chats by category, open full-page Settings and connect tools. Yuri adds task history, pause between app steps and optional Hindi voice input.'],
+  [version,'Plugins and background replies','Open Plugins in the sidebar, enable a service and type @ in chat. Review each request before it leaves your PC. Drag chats into categories and set instructions from the category menu. Switch chats while replies finish or scroll up and use the down arrow to catch up.'],
+  ['2.0.2-beta.15','Choose how X1 runs','Choose a model in the message box, check your processor and test its speed. Organize chats by category, open full-page Settings and connect tools. Yuri adds task history, pause between app steps and optional Hindi voice input.'],
   ['2.0.2-beta.14','A quieter workspace','Start with the centered message box, compact quick starts and Talk to Yuri. Use the three dots beside Settings for appearance and updates. Open the menu at the top of a conversation to export it.'],
   ['2.0.2-beta.13','Your chat workspace','Try eight editable quick starts with Shuffle, attach a document or image, or talk to Yuri from the message box. Find Workspace, Code and Workflows in the sidebar. Temporary chat clears the conversation when you leave it.'],
   ['2.0.2-beta.12','Multi-step browser tasks','Open Workflows → Browser · Multi-step task, or tell Yuri “Browser task in Brave, open example.org then read page”. Review the plan before starting. Say “Continue browser” for more steps.'],

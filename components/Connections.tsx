@@ -3,6 +3,9 @@
 import { useEffect, useState } from 'react'
 import { Button } from './ui/button'
 import { Input } from './ui/input'
+import { Switch } from './ui/switch'
+import { Plus } from 'lucide-react'
+import presets from '@/desktop/plugins.json'
 
 const providers = [
   ['Google', 'Google Drive', 'Drive access token', 'Search Google Drive for launch plan'],
@@ -16,6 +19,10 @@ type Result = Awaited<ReturnType<NonNullable<Window['yuri']>['connections']>>
 export function Connections() {
   const [items, setItems] = useState<NonNullable<Result['items']>>([])
   const [active, setActive] = useState('')
+  const [custom,setCustom]=useState('')
+  const adding=active===':new'
+  const validName=/^[a-z][\w-]{0,31}$/i.test(custom)&& !Object.hasOwn(Object.prototype,custom) &&
+    ![...providers.map(([id])=>id),...items.map(p=>p.service)].some(name=>name.toLowerCase()===custom.toLowerCase())
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
   const [kind, setKind] = useState('direct')
@@ -26,7 +33,11 @@ export function Connections() {
   const [tools, setTools] = useState<NonNullable<Result['tools']>>([])
   const [tool, setTool] = useState('')
   const [field, setField] = useState('')
+  const [fixed, setFixed] = useState<Record<string,string>>({})
   const selected = tools.find(t => t.name === tool)
+  const remaining = selected?.required.filter(k => k !== field) ?? []
+  const available = presets.filter(p => !items.some(item => item.service.toLowerCase() === p.service.toLowerCase()))
+  const preset = presets.find(p => p.url === url)
   const mcp = kind === 'mcp'
   const desktop = typeof window !== 'undefined' && !!window.yuri?.connections
 
@@ -38,25 +49,38 @@ export function Connections() {
     return () => { alive = false }
   }, [])
 
-  function resetTools() { setTools([]); setTool(''); setField('') }
+  function resetTools() { setTools([]); setTool(''); setField(''); setFixed({}) }
   function edit(service = '') {
-    setActive(service); setStatus(''); setKind(service === 'Chrome' ? 'mcp' : 'direct')
-    setToken(''); setClientId(''); setSecret(''); setUrl(''); resetTools()
+    setActive(service); setStatus(''); setCustom('')
+    setKind(providers.some(([id,,credential])=>id===service && credential) ? 'direct' : 'mcp')
+    const item=items.find(row=>row.service===service)
+    const known=presets.find(p=>p.service===service && new URL(p.url).host===item?.host)
+    setToken(''); setClientId(''); setSecret(''); setUrl(known?.url ?? ''); resetTools()
   }
-  async function submit(op: string, service: string) {
+  async function submit(op: string, service: string, enabled?:boolean) {
     if (busy || !window.yuri) return
+    if(service===':new'){
+      if(!validName)return setStatus('Choose a unique plugin name.')
+      service=custom
+    }
     setBusy(true); setStatus('')
     try {
       if(op==='signin')setStatus('Complete sign-in in your browser. This expires after three minutes.')
-      const result = await window.yuri.connections({ op, service, kind, token:op==='signin'?secret:token, url, tool, field, clientId })
+      const result = await window.yuri.connections(
+        op==='toggle' ? {op, service, enabled} :
+        op==='preset'||op==='remove' ? {op, service} :
+        { op, service, kind, token:op==='signin'?secret:token, url, tool, field, clientId, fixed:op==='save'?fixed:undefined })
       if (result.error) { setStatus(result.error); return }
       if (result.tools) {
+        resetTools()
         setTools(result.tools)
         setStatus(result.tools.length ? 'Choose a tool and the text field it should receive.' : 'No tools found.')
       }
       if (result.items) {
-        setItems(result.items); edit()
-        setStatus(op === 'remove' ? 'Connection removed from this PC.' : 'Saved on this PC. Credentials are checked when you run a request.')
+        setItems(result.items)
+        window.dispatchEvent(new Event('x1-plugins-changed'))
+        if(op!=='toggle')edit()
+        setStatus(op === 'remove' ? 'Connection removed from this PC.' : op==='toggle'?'@'+service+(enabled?' enabled.':' disabled.'):'Saved. Type @'+service+' in chat to use it.')
       }
     } catch { setStatus('Could not reach X1 Chat for Windows.') }
     finally { setBusy(false) }
@@ -65,24 +89,62 @@ export function Connections() {
   return <>
     <h3>Built-in browser actions</h3>
     <p>Use Chrome, Brave or Firefox without a key. Try “Open Brave and search Amazon” or “Open Amazon and find a jacket in Chrome”. You choose products and complete checkout.</p>
-    <h3>Connected tools</h3>
+    <div className="mt-6 flex flex-wrap items-baseline justify-between gap-2">
+      <h3>Plugins</h3>
+      <Button variant="outline" disabled={!desktop||busy} onClick={()=>edit(adding?'':':new')}><Plus size={15}/>Add MCP plugin</Button>
+    </div>
+    <p>Type @ in a message to choose an enabled plugin. Review the destination and text before each request.</p>
     <p>Use a service credential or a trusted MCP server. Credentials are encrypted on this Windows account. Only enter them here. Tool results in saved chats stay in chat history.</p>
     {!desktop && <p role="status" className="pref-help">Open the Windows desktop app to manage connections.</p>}
-    {providers.map(([id, name, credential, example]) => {
+    {!active && <p role="status" className="pref-help">{busy?'Checking the plugin…':status}</p>}
+    {available.some(p=>p.tool) && <div className="my-4 grid gap-2" style={{gridTemplateColumns:'repeat(auto-fit,minmax(min(100%, 190px),1fr))'}}>
+      {available.filter(p=>p.tool).map(p=><div key={p.service} className="flex min-w-0 flex-col gap-2 rounded-xl border p-3">
+        <strong>{p.name}</strong>
+        <p className="flex-1">{p.hint} · No key needed</p>
+        <Button variant="outline" disabled={!desktop||busy||!!active} onClick={()=>submit('preset',p.service)}>Enable @{p.service}</Button>
+      </div>)}
+    </div>}
+    {available.some(p=>!p.tool) && <div className="connection-form">
+      <label>Connect with an access token
+        <select disabled={!desktop||busy} value={adding && preset && !preset.tool?preset.service:''}
+          onChange={e=>{
+            const p=available.find(row=>row.service===e.target.value)
+            if(!p)return edit()
+            edit(':new'); setCustom(p.service); setUrl(p.url)
+          }}>
+          <option value="">Choose an app…</option>
+          {available.filter(p=>!p.tool).map(p=><option key={p.service} value={p.service}>{p.name}</option>)}
+        </select>
+      </label>
+    </div>}
+    {[
+      ...(adding?[[":new","New MCP plugin","",""]]:[]),
+      ...items.filter(item=>!providers.some(([id])=>id===item.service)).map(item=>[item.service,item.service,"",""]),
+      ...providers
+    ].map(([id, name, credential, example]) => {
       const item = items.find(i => i.service === id)
       const expanded = active === id
       return <div key={id}>
         <div className="pref-row pref-wide">
-          <div className="min-w-0 break-words">
-            <strong>{name}</strong>
+          <div className="min-w-0 break-words [overflow-wrap:anywhere]">
+            <strong>{presets.find(p=>p.service===id && new URL(p.url).host===item?.host)?.name ?? name}</strong>
             <p>{item ? item.host + (item.tool ? ' · ' + item.tool : ' · Credential saved') : credential ? 'Direct API or MCP' : 'Optional MCP server'}</p>
-            {item && <p>Try “{item.tool ? 'Use ' + id + ' MCP to …' : example}”</p>}
+            {item && <p>@{id} · {item.enabled===false?'Disabled':'Enabled'}</p>}
           </div>
+          <div className="flex items-center gap-3">
+          {item && <Switch aria-label={'Enable '+name} checked={item.enabled!==false} disabled={busy}
+            onCheckedChange={value=>submit('toggle',id,value)} />}
           <Button variant="outline" disabled={!desktop || busy} aria-expanded={expanded}
             aria-label={(expanded ? 'Close ' : item ? 'Manage ' : 'Connect ') + name}
             onClick={() => edit(expanded ? '' : id)}>{expanded ? 'Close' : item ? 'Manage' : 'Connect'}</Button>
+          </div>
         </div>
         {expanded && <fieldset disabled={busy} className="connection-form">
+          {id===':new'&&<>
+            <label>Plugin name<Input autoFocus autoComplete="off" value={custom} maxLength={32} placeholder="Linear"
+              onChange={e=>setCustom(e.target.value.trim())}/></label>
+            <p>{custom&&!validName?'Choose a unique name starting with a letter. Use only letters, numbers, _ or -.':'Use @'+(custom||'Linear')+' in chat.'}</p>
+          </>}
           {id==='Notion'&&<Button variant="outline" onClick={()=>submit('signin',id)}>Sign in with Notion</Button>}
           {id==='Google'&&<details>
             <summary className="cursor-pointer">Sign in with a Google desktop OAuth client</summary>
@@ -95,11 +157,11 @@ export function Connections() {
               <option value="direct">Direct API</option><option value="mcp">MCP server</option>
             </select></label>}
           {mcp && <>
-            <p>Streamable HTTP over HTTPS or a local loopback address. Choose a tool with one text input. OAuth sign-in and command-line servers need a separate compatible bridge.</p>
+            <p>Use a trusted Streamable HTTP server over HTTPS or localhost. Choose which text field receives your message. Other required text fields are saved with this plugin.</p>
             <label>Server address<Input autoComplete="off" type="url" value={url} placeholder="https://example.org/mcp"
-              onChange={e => { setUrl(e.target.value.trim()); resetTools() }} /></label>
+              onChange={e => { setUrl(e.target.value.trim()); setToken(''); resetTools() }} /></label>
           </>}
-          <label>{mcp ? 'Bearer token (optional)' : credential}
+          <label>{mcp ? (preset && !preset.tool ? preset.hint : 'Bearer token (optional)') : credential}
             <Input type="password" autoComplete="off" value={token} maxLength={5000}
               onChange={e => { setToken(e.target.value.trim()); resetTools() }} />
           </label>
@@ -110,25 +172,29 @@ export function Connections() {
             <label>Tool<select value={tool} onChange={e => {
               setTool(e.target.value)
               const t = tools.find(v => v.name === e.target.value)
-              setField(t?.required[0] || t?.fields[0] || '')
+              setFixed({})
+              setField(t?.fields.find(k=>/^(question|query|text|prompt)$/i.test(k)) || t?.required[0] || t?.fields[0] || '')
             }}>
               <option value="">Select a tool</option>
-              {tools.map(t => <option key={t.name} value={t.name} disabled={!t.fields.length || t.required.length > 1}>{t.name}</option>)}
+              {tools.map(t => <option key={t.name} value={t.name} disabled={!t.fields.length || t.required.length > 13 || t.required.some(k=>!t.fields.includes(k))}>{t.name}</option>)}
             </select></label>
-            {selected && <label>Text field<select value={field} onChange={e => setField(e.target.value)}>
-              {selected.fields.map(key => <option key={key} disabled={!!selected.required.length && !selected.required.includes(key)}>{key}</option>)}
+            {selected && <label>Text field<select value={field} onChange={e => {setField(e.target.value);setFixed({})}}>
+              {selected.fields.map(key => <option key={key}>{key}</option>)}
             </select></label>}
+            {remaining.map(k=><label key={k}>Saved value for {k}
+              <Input autoComplete="off" maxLength={300} value={fixed[k]??''}
+                onChange={e=>setFixed({...fixed,[k]:e.target.value})}/>
+            </label>)}
           </>}
-          <p>Example · {mcp ? 'Use ' + id + ' MCP to ' + (id === 'Chrome' ? 'https://example.org' : 'weekly notes') : example}</p>
+          <p>Example · {mcp ? '@' + (adding?custom||'Linear':id) + ' ' + (id === 'Chrome' ? 'https://example.org' : 'weekly notes') : example}</p>
           <div className="pref-tools">
-            {mcp && <Button variant="outline" disabled={!url} onClick={() => submit('discover', id)}>List tools</Button>}
-            <Button disabled={mcp ? !field || !tool : !token} onClick={() => submit('save', id)}>Save connection</Button>
+            {mcp && <Button variant="outline" disabled={!url||(adding&&!validName)||!!(preset&&!preset.tool&&!token)} onClick={() => submit('discover', id)}>List tools</Button>}
+            <Button disabled={mcp ? !field || !tool || (adding&&!validName) || remaining.length>12 || remaining.some(k=>!fixed[k]?.trim()) : !token} onClick={() => submit('save', id)}>Save connection</Button>
             {item && <Button variant="ghost" onClick={() => submit('remove', id)}>Disconnect</Button>}
           </div>
           <p role="status">{busy ? status||'Working…' : status}</p>
         </fieldset>}
       </div>
     })}
-    {!active && <p role="status" className="pref-help">{status}</p>}
   </>
 }

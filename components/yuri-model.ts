@@ -18,8 +18,8 @@ declare global {
       selectModel(id:string):Promise<{id?:string;error?:string}>
       cancelModel():Promise<void>
       onModelProgress(cb:(value:import('./ModelPicker').ModelProgress|null)=>void):()=>void
-      connections(input:{op:string;service?:string;kind?:string;url?:string;token?:string;tool?:string;field?:string;clientId?:string}):Promise<{
-        items?:{service:string;kind:string;host:string;tool?:string;field?:string}[]
+      connections(input:{op:string;service?:string;kind?:string;url?:string;token?:string;tool?:string;field?:string;clientId?:string;enabled?:boolean;fixed?:Record<string,string>}):Promise<{
+        items?:{service:string;kind:string;host:string;tool?:string;field?:string;enabled?:boolean}[]
         tools?:{name:string;fields:string[];required:string[]}[]
         error?:string
       }>

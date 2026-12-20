@@ -32,7 +32,7 @@ export function expand(template:string,values:Record<string,string>){
 }
 export function Workflows({apply,yuri=false}:{apply:(v:string)=>void;yuri?:boolean}){
  const [open,setOpen]=useState(false),[id,setId]=useState(Object.keys(starters)[0]),[fields,fill]=useState<Record<string,string>>({})
- const d=useDesk(),generating=useStore(s=>s.generating)
+ const d=useDesk(),generating=useStore(s=>!!s.replies[s.activeId||""])
  const options:Record<string,string>={...starters,...(yuri?actions:{}),...d.flows}
  const [pattern,edit]=useState(options[id])
  const names=Array.from(new Set(Array.from(pattern.matchAll(/\{([^{}\n]{1,40})\}/g),m=>m[1])))

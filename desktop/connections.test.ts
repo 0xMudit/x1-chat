@@ -4,6 +4,83 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import mcp from './mcp-client.cjs'
 import tools from './connections.cjs'
+import presets from './plugins.json'
+
+it('recovers discovery after a transient failure but never replays an action',async()=>{
+  const methods:string[]=[]
+  const request=async (_:unknown,options:RequestInit={})=>{
+    const {method,id}=JSON.parse(String(options.body))
+    methods.push(method)
+    if(methods.length===1||method==='tools/call')return new Response(null,{status:503})
+    if(method==='notifications/initialized')return new Response(null,{status:202})
+    return Response.json({jsonrpc:'2.0',id,result:{protocolVersion:'2025-06-18'}})
+  }
+  await expect(mcp.runMcp(presets[0],{query:'DNS'},undefined,request)).rejects.toThrow('HTTP 503')
+  expect(methods).toEqual(['initialize','initialize','notifications/initialized','tools/call'])
+})
+
+it('shows titles, source URLs and excerpts from documentation searches',async()=>{
+  for(const service of ['Learn','Cloudflare']){
+    const p=presets.find(row=>row.service===service)!
+    const text=service==='Learn'
+      ? JSON.stringify({results:[{title:'DNS',contentUrl:'https://example.org/',content:'Records'}]})
+      : '<result><url>https://example.org/</url><title>DNS</title><text>Records</text></result>'
+    const request=async (_:unknown,options:RequestInit={})=>{
+      const {method,id}=JSON.parse(String(options.body))
+      if(method==='notifications/initialized')return new Response(null,{status:202})
+      const result=method==='initialize'?{protocolVersion:'2025-06-18'}:{content:[{type:'text',text}]}
+      return Response.json({jsonrpc:'2.0',id,result})
+    }
+    expect(await mcp.runMcp(p,{query:'DNS'},undefined,request)).toBe('DNS\nhttps://example.org/\nRecords')
+  }
+})
+
+it('discovers presets, checks required fields, and gates @mentions by approval and saved enablement',async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'x1-plugin-'))
+  const calls:unknown[]=[]
+  const request=vi.fn(async (_:string,options:RequestInit)=>{
+    const {method,id,params}=JSON.parse(String(options.body))
+    if(method==='notifications/initialized')return new Response(null,{status:202})
+    if(method==='tools/call')calls.push(params)
+    const result:unknown=method==='initialize'?{protocolVersion:'2025-06-18'}:
+      method==='tools/list'?{tools:[
+        {name:'microsoft_docs_search',inputSchema:{properties:{query:{type:'string'}}}},
+        {name:'ask',inputSchema:{properties:{question:{type:'string'},repo:{type:'string'},constructor:{type:'string'}},required:['repo','question']}}
+      ]}:{content:[{type:'text',text:'example result'}]}
+    return Response.json({jsonrpc:'2.0',id,result})
+  })
+  vi.stubGlobal('fetch',request)
+  try{
+    const handlers:Record<string,(arg:unknown)=>Promise<unknown>>={}
+    const review=vi.fn(async()=>({response:1}))
+    tools.attach({win:{once:vi.fn(),show:vi.fn(),focus:vi.fn(),isFocused:()=>true,isMinimized:()=>false,isDestroyed:()=>false},
+      app:{getPath:()=>dir},register:(key:string,fn:typeof handlers[string])=>{handlers[key]=fn},
+      safeStorage:{isAsyncEncryptionAvailable:async()=>true,encryptStringAsync:async(s:string)=>Buffer.from(s),decryptStringAsync:async(b:Buffer)=>({result:b.toString()})},
+      session:{generation:()=>1,background:()=>false},dialog:{showMessageBox:review}})
+    const connect=handlers.connections, ask=handlers['tool-request']
+    expect(await connect({op:'preset',service:'Learn',url:'https://example.org/'})).toMatchObject({items:[{service:'Learn',enabled:true}]})
+    expect(request.mock.calls[0][0]).toBe(presets[0].url)
+    expect(await ask('search @learn for Windows')).toMatchObject({content:expect.stringContaining('example result')})
+    expect(calls).toEqual([{name:'microsoft_docs_search',arguments:{query:'search for Windows'}}])
+    await connect({op:'toggle',service:'Learn',enabled:false})
+    request.mockClear()
+    expect(await ask('@Learn hello')).toMatchObject({reply:expect.stringContaining('Enable')})
+    expect(await ask('@Learn and @Wiki hello')).toMatchObject({reply:expect.stringContaining('one plugin')})
+    expect(await ask('me@learn.com')).toBeUndefined()
+    expect(request).not.toHaveBeenCalled()
+    const custom={service:'MyWiki',kind:'mcp',url:'https://test.example/mcp',token:'example-secret',field:'question',tool:'ask'}
+    expect(await connect({...custom,op:'discover'})).toMatchObject({tools:[{}, {fields:['question','repo']}]})
+    expect(await connect({...custom,op:'save'})).toHaveProperty('error')
+    const saved=await connect({...custom,op:'save',fixed:{repo:'owner/project'}})
+    expect(JSON.stringify(saved)).not.toContain(custom.token)
+    review.mockResolvedValueOnce({response:0})
+    await ask('@MyWiki test')
+    expect(calls).toHaveLength(1)
+    await ask('@MyWiki test')
+    expect(calls[1]).toEqual({name:'ask',arguments:{repo:'owner/project',question:'test'}})
+    expect(JSON.stringify(review.mock.calls)).toContain('owner/project')
+  } finally {vi.unstubAllGlobals();await rm(dir,{recursive:true,force:true})}
+})
 
 it('uses product search only and preserves existing browser commands',()=>{
   expect(tools.parse('open amazon and buy me a jacket')).toMatchObject({url:'https://www.amazon.com/s?k=jacket',shop:true})
@@ -48,7 +125,7 @@ it('cancels an external post before any request and never returns a credential t
     const config={service:'Discord',kind:'direct',token:'https://discord.com/api/webhooks/123456789012345678/demo-example-only-xyz'}
     tools.attach({win:{once:vi.fn(),show:vi.fn(),focus:vi.fn(),isFocused:()=>true,isMinimized:()=>false,isDestroyed:()=>false},
       app:{getPath:()=>dir},register:(key:string,fn:typeof handlers[string])=>{handlers[key]=fn},
-      safeStorage:{isEncryptionAvailable:()=>true,encryptString:(s:string)=>Buffer.from(s),decryptString:(b:Buffer)=>b.toString()},
+      safeStorage:{isAsyncEncryptionAvailable:async()=>true,encryptStringAsync:async(s:string)=>Buffer.from(s),decryptStringAsync:async(b:Buffer)=>({result:b.toString()})},
       session:{generation:()=>1,background:()=>false},dialog:{showMessageBox:async()=>({response:0})}})
     const saved=await handlers.connections({...config,op:'save'})
     expect(saved).toMatchObject({items:[{service:'Discord'}]})

@@ -4,11 +4,11 @@ import { X1Mark } from './X1Mark'
 import { useRef, useState } from 'react'
 import {
   History, FolderInput, FolderPlus, Moon, MoreHorizontal, Pencil, Pin, PinOff, Plus, Search,
-  PanelLeftClose, Settings, Sun, Trash2, Upload, X,
+  PanelLeftClose, Puzzle, Settings, Sun, Trash2, Upload, X,
 } from 'lucide-react'
 import { UpdateButton } from '@/components/UpdateBanner'
 import { categoryNames, toggleGroup, useDesk } from '@/lib/workspace'
-import { Category, CategoryDialog, GroupHeading, type CategoryAction } from './Categories'
+import { Category, CategoryDialog, ChatDestination, chatDrag, GroupHeading, type CategoryAction } from './Categories'
 import { Projects } from '@/components/Projects'
 import { useStore } from '@/store'
 import type { Chat } from '@/types'
@@ -39,6 +39,9 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
   } = useStore()
 
   const [search, setSearch] = useState('')
+  const [dragging,setDragging]=useState('')
+  const replies=useStore(s=>s.replies)
+  const finishDrop=()=>{setDragging('');setSearch('')}
   const [renameId, setRenameId] = useState<string | null>(null)
   const [renameValue, setRenameValue] = useState('')
   const [deleteTarget, setDeleteTarget] = useState<Chat | null>(null)
@@ -70,7 +73,6 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
   }
 
   function newChat(category = '') {
-    if (generating) return
     setSearch('')
     if (category) toggleGroup('folder:' + category, true)
     setActiveId(null, category)
@@ -116,6 +118,13 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
 
     return (
       <div key={c.id}
+        draggable
+        onDragStart={e=>{
+          e.dataTransfer.setData(chatDrag,c.id)
+          e.dataTransfer.effectAllowed='move'
+          setDragging(c.id)
+        }}
+        onDragEnd={()=>setDragging('')}
         className={cn(
           'group relative flex items-center gap-1 rounded-[10px] px-1 transition-colors',
           isActive
@@ -127,11 +136,11 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
           <span className="absolute left-0.5 top-1/2 h-4 w-[2.5px] -translate-y-1/2 rounded-full bg-primary" />
         )}
         <button
-          disabled={generating}
           onClick={() => { setActiveId(c.id); onClose() }}
           className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1.5 py-2 text-left text-[13px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring/60 disabled:pointer-events-none disabled:opacity-50"
         >
           <span className="truncate">{c.title || 'New chat'}</span>
+          {replies[c.id]&&<span className="reply-state" data-state={replies[c.id]} title={replies[c.id]==='queued'?'Queued':'Replying'} aria-label={replies[c.id]==='queued'?'Queued':'Replying'}/>}
           {c.pinned && <Pin className="h-3 w-3 shrink-0 text-primary/80" />}
         </button>
 
@@ -142,7 +151,7 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
               variant="ghost"
               size="icon-sm"
               className="h-7 w-7 shrink-0 rounded-lg text-muted-foreground opacity-100 transition-opacity focus-visible:opacity-100 data-[state=open]:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
-              aria-label="Chat options" disabled={generating}
+              aria-label="Chat options"
             >
               <MoreHorizontal className="h-4 w-4" />
             </Button>
@@ -168,7 +177,7 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
-              onSelect={() => setDeleteTarget(c)}
+              disabled={!!replies[c.id]} onSelect={() => setDeleteTarget(c)}
               className="text-destructive focus:bg-destructive/10 focus:text-destructive"
             >
               <Trash2 />
@@ -218,13 +227,16 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
         <div className="sidebar-actions">
           <Button
             onClick={() => newChat()}
-            disabled={generating}
             variant="ghost" className="new-chat"
           >
             <Plus strokeWidth={2.2} />
             New chat<span className="ml-auto text-[11px] font-medium opacity-80">Ctrl N</span>
           </Button>
-
+          {dragging && <div className="chat-drop-tray">
+            <ChatDestination name="" dragging={dragging} finish={finishDrop}>
+              <div className="chat-release">Drop outside categories</div>
+            </ChatDestination>
+          </div>}
         </div>
         <div className="sidebar-groups">
           <GroupHeading label="Tools" group="tools" />
@@ -240,23 +252,29 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
             />
           </div>
           <Projects onNavigate={onClose}/>
+          <button type="button" className="plugin-link" onClick={()=>window.dispatchEvent(new Event('x1-plugins'))}><Puzzle size={17}/>Plugins</button>
           </div>
           <nav aria-label="Conversations">
+            <div hidden={!!(q && expanded('tools')) && !dragging}>
+              <GroupHeading label="Categories" group="categories">
+                <button title="New category" aria-label="New category"
+                  onClick={() => editCategory({ type: 'create' })}><FolderPlus size={16} /></button>
+              </GroupHeading>
+              {(expanded('categories')||dragging) && names.map(name => {
+                const items = grouped.get(name) || []
+                items.sort((a,b) => Number(b.pinned) - Number(a.pinned))
+                return <ChatDestination key={name} name={name} dragging={dragging} finish={finishDrop}>
+                  <Category name={name} count={items.length} start={() => newChat(name)} edit={editCategory}>
+                    {items.map(renderChatRow)}
+                  </Category>
+                </ChatDestination>
+              })}
+            </div>
             {q && expanded('tools') ? <>
               <div className="group-heading"><button type="button" onClick={() => setSearch('')}>Clear search<X size={14}/></button></div>
               {renderChatList(savedChats) || <p className="px-3 text-xs text-muted-foreground">No matching chats</p>}
             </> : <>
-              <GroupHeading label="Categories" group="categories">
-                <button title="New category" aria-label="New category" disabled={generating}
-                  onClick={() => editCategory({ type: 'create' })}><FolderPlus size={16} /></button>
-              </GroupHeading>
-              {expanded('categories') && names.map(name => {
-                const items = grouped.get(name) || []
-                items.sort((a,b) => Number(b.pinned) - Number(a.pinned))
-                return <Category key={name} name={name} count={items.length} start={() => newChat(name)} edit={editCategory}>
-                  {items.map(renderChatRow)}
-                </Category>
-              })}
+              <ChatDestination name="" dragging={dragging} finish={finishDrop}>
               {!!pinned.length && <>
                 <GroupHeading label="Pinned" group="pinned" />
                 {expanded('pinned') && renderChatList(pinned)}
@@ -265,6 +283,7 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
                 <GroupHeading label="Recent" group="recent" />
                 {expanded('recent') && renderChatList(recent)}
               </>}
+              </ChatDestination>
             </>}
           </nav>
         </div>

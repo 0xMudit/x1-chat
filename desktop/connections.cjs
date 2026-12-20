@@ -2,8 +2,30 @@ const fs=require('node:fs/promises')
 const path=require('node:path')
 const {runMcp,readResult,endpoint}=require('./mcp-client.cjs')
 const browsers=require('./browsers.cjs')
+const presets=require('./plugins.json')
 const labels={Google:'Google Drive',Brave:'Brave Search',Chrome:'Chrome',Notion:'Notion',Discord:'Discord'}
 const hosts={Google:'www.googleapis.com',Brave:'api.search.brave.com',Notion:'api.notion.com',Discord:'discord.com'}
+
+function validService(name){
+  return typeof name==='string' && (Object.hasOwn(labels,name) ||
+    (/^[A-Za-z][A-Za-z0-9_-]{0,31}$/.test(name) && !Object.hasOwn(Object.prototype,name) &&
+      !Object.keys(labels).some(label=>label.toLowerCase()===name.toLowerCase())))
+}
+
+function mention(text,items){
+  if(typeof text!=='string')return
+  const matches=[...text.matchAll(/(?:^|\s)@([a-z][\w-]*)(?=\s|:|$)/gi)]
+  if(!matches.length)return
+  if(matches.length>1)return {error:'Choose one plugin per message.'}
+  const [match]=matches
+  const service=Object.keys(items).find(key=>key.toLowerCase()===match[1].toLowerCase())
+  if(!service||items[service].enabled===false)return {error:'Enable @'+match[1]+' in Settings → Connections before using it.'}
+  const before=text.slice(0,match.index)
+  const after=text.slice(match.index+match[0].length).replace(/^\s*:\s*/,'')
+  const prompt=(before+(after&&!/^\s/.test(after)?' ':'')+after).trim()
+  if(!prompt)return {error:'Include a request after @'+service+'.'}
+  return {service,text:prompt}
+}
 
 function parse(text){
   if(typeof text!=='string'||text.length>4000)return
@@ -27,11 +49,14 @@ function parse(text){
 }
 
 function validate(c){
-  if(!c || !Object.hasOwn(labels,c.service)||typeof c.token!=='string'||c.token.length>5000||/[\r\n]/.test(c.token))throw Error()
+  if(!c || !validService(c.service)||typeof c.token!=='string'||c.token.length>5000||/[\r\n]/.test(c.token))throw Error()
   if(c.kind==='mcp'){
     const url=endpoint(c.url)
     if(url.length>1000||!(/^[\w.:-]{1,128}$/).test(c.tool)||!(/^[\w.-]{1,100}$/).test(c.field))throw Error()
-    return {service:c.service,kind:'mcp',url,token:c.token,tool:c.tool,field:c.field}
+    const fixed=c.fixed??{}
+    if(typeof fixed!=='object'||Array.isArray(fixed)||Object.keys(fixed).length>12||
+      Object.entries(fixed).some(([k,v])=>k===c.field||Object.hasOwn(Object.prototype,k)||!/^[-\w.]{1,100}$/.test(k)||typeof v!=='string'||!v.trim()||v.length>300||/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/.test(v)))throw Error()
+    return {service:c.service,kind:'mcp',url,token:c.token,tool:c.tool,field:c.field,fixed}
   }
   if(c.kind!=='direct'||!hosts[c.service]||!c.token.trim())throw Error()
   if(c.service==='Discord'&&!/^https:\/\/discord\.com\/api\/(?:v10\/)?webhooks\/\d{10,22}\/[\w.-]{16,200}$/.test(c.token))throw Error()
@@ -84,16 +109,19 @@ function attach({win,app,register,dialog,session,safeStorage}){
   const file=path.join(app.getPath('userData'),'connections.bin')
   let active,editing=false
   async function load(){
-    try{return JSON.parse(safeStorage.decryptString(await fs.readFile(file)))}
+    try{
+      const data=await fs.readFile(file)
+      return JSON.parse((await safeStorage.decryptStringAsync(data)).result)
+    }
     catch(e){if(e.code==='ENOENT')return {};throw Error('Could not open protected connections.')}
   }
   async function save(items){
-    if(!safeStorage.isEncryptionAvailable())throw Error('Windows encryption unavailable')
-    const blob=safeStorage.encryptString(JSON.stringify(items))
+    if(!await safeStorage.isAsyncEncryptionAvailable())throw Error('Windows encryption unavailable')
+    const blob=await safeStorage.encryptStringAsync(JSON.stringify(items))
     await fs.writeFile(file+'.tmp',blob,{mode:0o600})
     await fs.rename(file+'.tmp',file)
   }
-  const describe=items=>Object.values(items).map(c=>({service:c.service,kind:c.kind,
+  const describe=items=>Object.values(items).map(c=>({service:c.service,kind:c.kind,enabled:c.enabled!==false,
     host:c.url?new URL(c.url).host:hosts[c.service],tool:c.tool,field:c.field}))
   async function allow(message,detail,verb){
     if(win.isDestroyed())return false
@@ -104,14 +132,20 @@ function attach({win,app,register,dialog,session,safeStorage}){
     return result.response===1 && !win.isDestroyed()
   }
   register('connections',async input=>{
+    if(input?.op==='list'){
+      try{return {items:describe(await load())}}catch{return {error:'Cannot read saved plugins.'}}
+    }
     if(editing||active)return {error:'Wait for the current connection request.'}
     editing=true
     try{
       const items=await load()
-      if(input?.op==='list')return {items:describe(items)}
       if(!win.isFocused())return {error:'Bring X1 Chat to the front first.'}
-      if(!Object.hasOwn(labels,input?.service))throw Error()
-      if(input.op==='remove'){
+      if(!validService(input?.service))return {error:'Pick a unique name that starts with a letter and has up to 32 letters, numbers, dashes or underscores.'}
+      if(Object.keys(items).some(k=>k.toLowerCase()===input.service.toLowerCase()&&k!==input.service))return {error:'This plugin name is already taken.'}
+      if(input.op==='toggle'){
+        if(!Object.hasOwn(items,input.service)||typeof input.enabled!=='boolean')throw Error()
+        items[input.service].enabled=input.enabled
+      }else if(input.op==='remove'){
         delete items[input.service]
       }else if(input.op==='signin'){
         if(!['Google','Notion'].includes(input.service))throw Error()
@@ -129,29 +163,46 @@ function attach({win,app,register,dialog,session,safeStorage}){
           items[input.service]=connected
         }catch{return {error:'Sign-in did not finish. Check the permissions or use a service token.'}}
         finally{active=undefined}
+      }else if(input.op==='preset'){
+        const p=presets.find(row=>row.service===input.service && row.tool)
+        if(!p||items[input.service])return {error:'Choose a different plugin name.'}
+        const c=validate({...p,kind:'mcp',token:''})
+        if(!await allow('Enable '+p.name+'?',c.url+'\nCheck availability of '+c.tool+'. You will review each request separately.','Enable'))return {error:'Cancelled.'}
+        const tools=await runMcp(c,null,AbortSignal.timeout(35000))
+        if(!tools.some(t=>t.name===c.tool&&t.fields.includes(c.field)&&t.required.every(k=>k===c.field)))
+          return {error:'This server changed its tools. Try Add MCP plugin to configure it manually.'}
+        items[c.service]=c
       }else if(input.op==='discover'||input.op==='save'){
         const c=validate(input.op==='discover'?{...input,kind:'mcp',tool:'check',field:'query'}:input)
         if(c.kind==='mcp'){
           if(!await allow('Connect to this MCP server?',c.url+'\nOnly continue if you trust this endpoint. '+(c.token?'It will receive the supplied bearer token.':''),'List tools'))return {error:'Connection cancelled.'}
-          const tools=await runMcp(c,null,AbortSignal.timeout(16000))
+          const tools=await runMcp(c,null,AbortSignal.timeout(35000))
           if(input.op==='discover')return {tools}
           const selected=tools.find(t=>t.name===c.tool)
-          if(!selected?.fields.includes(c.field)||selected.required.some(k=>k!==c.field))
-            return {error:'Choose a tool that accepts one text field with no other required inputs.'}
+          if(!selected?.fields.includes(c.field)||selected.required.some(k=>k!==c.field&&!Object.hasOwn(c.fixed,k))||
+            Object.keys(c.fixed).some(k=>!selected.fields.includes(k)||!selected.required.includes(k)))
+            return {error:'Choose a text field and fill the other required text inputs.'}
         }
         items[c.service]=c
       }else throw Error()
       await save(items)
       return {items:describe(items)}
-    }catch{return {error:'Check the endpoint, credentials and Windows encryption. MCP needs a trusted Streamable HTTP endpoint.'}}
+    }catch(error){
+      if(error?.name==='TimeoutError'||error?.cause?.code==='UND_ERR_CONNECT_TIMEOUT')return {error:'The server took too long to respond. Check your connection and try again.'}
+      if(/^HTTP 40[13]$/.test(error?.message))return {error:'The server denied access. Check the token, its permissions and whether the service is enabled.'}
+      if(error?.message==='HTTP 429')return {error:'The service is limiting requests. Please try again later.'}
+      return {error:'Check the endpoint, credentials and Windows encryption. MCP needs a trusted Streamable HTTP endpoint.'}
+    }
     finally{editing=false}
   })
   const cancel=()=>active?.abort()
   register('tool-cancel',cancel)
   win.once('closed',cancel)
   register('tool-request',async text=>{
-    const task=parse(text)
-    if(!task)return
+    if(typeof text!=='string')return
+    const tagged=/(?:^|\s)@[a-z][\w-]*(?=\s|:|$)/i.test(text)
+    let task=tagged?null:parse(text)
+    if(!tagged&&!task)return
     if(active||editing)return {reply:'A connection is busy. Wait for it to finish.'}
     const control=new AbortController()
     active=control
@@ -159,6 +210,12 @@ function attach({win,app,register,dialog,session,safeStorage}){
     const stopped=()=>control.signal.aborted||win.isDestroyed()||session.generation()!==epoch
     const cancelled={reply:'Cancelled before sending the request.'}
     try{
+      const items=tagged?await load():null
+      if(tagged){
+        task=mention(text,items)
+        if(task?.error)return {reply:task.error}
+        if(!task)return {reply:'Select an enabled plugin.'}
+      }
       if(session.background())session.restore()
       if(task.url){
         const browser=await browsers.choose(win,dialog,task)
@@ -167,23 +224,25 @@ function attach({win,app,register,dialog,session,safeStorage}){
         return {reply:task.shop?'Opened Amazon search in '+browser.name+'. Review the results and complete any purchase yourself. No order was placed.':'Opened the website in '+browser.name+'.'}
       }
       if(task.explicit&&!/\bmcp\b/i.test(text)&&['Chrome','Brave','Google'].includes(task.service))return
-      const items=await load()
-      let config=items[task.service]
+      const saved=items||await load()
+      let config=saved[task.service]
       if(!config)return {reply:'Set up '+labels[task.service]+' in Settings → Connections first.'}
+      if(config.enabled===false)return {reply:'Enable @'+task.service+' in Settings → Connections first.'}
       if(!task.text||task.text.length>1800||/[\u0000-\u0008\u202a-\u202e\u2066-\u2069]/.test(task.text))
         return {reply:'Use a plain text request of up to 1,800 characters.'}
       const mcp=config.kind==='mcp'
       if(task.explicit&&/\bmcp\b/i.test(text)&&!mcp)return {reply:'Set up an MCP connection for this provider first.'}
       const post=!mcp&&task.service==='Discord'
-      const target=mcp?config.url+'\nTool '+config.tool+' · '+config.field:post?'Discord webhook ending in '+config.token.split('/').at(-2).slice(-6):hosts[task.service]
+      const extras=Object.entries(config.fixed||{}).map(([key,value])=>'\n'+key+' = '+JSON.stringify(value)).join('')
+      const target=mcp?config.url+'\nTool '+config.tool+' · '+config.field+extras:post?'Discord webhook ending in '+config.token.split('/').at(-2).slice(-6):hosts[task.service]
       const question=mcp?'Run this '+task.service+' MCP tool?':post?'Send this message to Discord?':'Search '+labels[task.service]+'?'
       if(stopped()||!await allow(question,target+'\n\n'+task.text,post?'Send message':mcp?'Run once':'Search')||stopped())return cancelled
       const signal=AbortSignal.any([control.signal,AbortSignal.timeout(30000)])
       const refreshed=await require('./account.cjs').fresh(config,signal)
-      if(refreshed!==config){config=items[task.service]=refreshed;await save(items)}
+      if(refreshed!==config){config=saved[task.service]=refreshed;await save(saved)}
       if(stopped())return cancelled
-      const result=mcp?await runMcp(config,{[config.field]:task.text},signal):await direct(config,task.text,signal)
-      const reply=post?'Discord confirmed delivery.':labels[task.service]+' returned a result.'
+      const result=mcp?await runMcp(config,{...config.fixed,[config.field]:task.text},signal):await direct(config,task.text,signal)
+      const reply=post?'Discord confirmed delivery.':(labels[task.service]||task.service)+' returned a result.'
       // Display tool output as a literal block. It is never an instruction to run another tool.
       const literal=result.replaceAll('\u0060','ˋ').replaceAll('\r','')
       return {reply,content:post?undefined:reply+'\n\n~~~text\n'+literal.replaceAll('~~~','~ ~ ~')+'\n~~~'}
@@ -193,4 +252,4 @@ function attach({win,app,register,dialog,session,safeStorage}){
   })
   return cancel
 }
-module.exports={attach,parse,validate,direct}
+module.exports={attach,parse,validate,direct,mention}

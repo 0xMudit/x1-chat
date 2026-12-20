@@ -32,7 +32,7 @@ export function Header({
   sidebarOpen, collapsed, onDesktopToggle, onMenuToggle, onShortcuts, onModelInfo,
   exportOpen, onExportOpenChange, onExportMd, onExportJson,
 }: Props) {
-  const { chats, activeId, settings, online, setOnline, selectedModel, setSelectedModel, generating } = useStore()
+  const { chats, activeId, settings, online, setOnline, selectedModel, setSelectedModel, generating, replies } = useStore()
   const title = chats.find(c => c.id === activeId)?.title || 'New chat'
   const [status, setStatus] = useState('Connecting…')
   const [perf, setPerf] = useState<{ tps: number; evalCount: number } | null>(null)
@@ -141,7 +141,7 @@ export function Header({
       )}
 
       {/* Perf overlay */}
-      {settings.showPerf && perf && generating && (
+      {settings.showPerf && perf && generating && replies[activeId||'']==='running' && (
         <Badge variant="default" className="live-perf h-7 shrink-0 gap-1.5 px-2.5 text-[11px] tabular-nums">
           <Activity className="h-3 w-3 animate-pulse" />
           {perf.tps.toFixed(1)} t/s

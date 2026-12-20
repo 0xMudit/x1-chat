@@ -27,12 +27,14 @@ function setDesktopCollapsed(collapsed?: boolean) {
 export default function Home() {
   const collapsed = useStore(s => !!s.settings.sidebarCollapsed)
   const pendingCategory = useStore(s => s.pendingCategory)
-  const { hydrate, chats, activeId, selectedModel, generating, setActiveId } = useStore()
+  const { hydrate, chats, activeId, selectedModel, setActiveId } = useStore()
+  const generating=useStore(s=>!!s.replies[s.activeId||''])
   const home = !chats.find(c=>c.id===activeId)?.messages.length
   const { send, stop, regenerate } = useGenerate()
 
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [showSettings, setShowSettings]   = useState(false)
+  const [plugins,setPlugins]=useState(false)
   const [showShortcuts, setShowShortcuts] = useState(false)
   const [showModelInfo, setShowModelInfo] = useState(false)
   const [showExport, setShowExport]       = useState(false)
@@ -66,7 +68,14 @@ export default function Home() {
     return () => window.removeEventListener('hashchange', sync)
   }, [])
 
+  useEffect(()=>{
+    const open=()=>{cameFromChat.current=true; setPlugins(true); window.location.hash='settings'}
+    window.addEventListener('x1-plugins',open)
+    return ()=>window.removeEventListener('x1-plugins',open)
+  },[])
+
   function openSettings() {
+    setPlugins(false)
     cameFromChat.current = true
     window.location.hash = 'settings'
   }
@@ -100,11 +109,9 @@ export default function Home() {
         e.preventDefault(); setShowShortcuts(true)
       } else if (e.ctrlKey && e.key === 'n') {
         e.preventDefault()
-        if (!generating) {
-          setActiveId(null)
-          setSidebarOpen(false)
-          requestAnimationFrame(() => document.getElementById('promptInput')?.focus())
-        }
+        setActiveId(null)
+        setSidebarOpen(false)
+        requestAnimationFrame(() => document.getElementById('promptInput')?.focus())
       } else if (e.ctrlKey && e.key === 'b' && !document.querySelector('[role="dialog"], [role="alertdialog"]')) {
         e.preventDefault()
         if (e.repeat) return
@@ -122,14 +129,14 @@ export default function Home() {
         e.preventDefault(); if (!e.repeat) openSettings()
       } else if (e.key === 'Escape') {
         if (sidebarOpen) setSidebarOpen(false)
-        else if (generating) stop()
+        else if (generating && !e.defaultPrevented && !document.querySelector('[role="dialog"], [role="menu"]')) stop()
       } else if (e.ctrlKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && !inInput) {
         e.preventDefault()
         const idx  = chats.findIndex(c => c.id === activeId)
         const next = e.key === 'ArrowUp'
           ? Math.max(0, idx - 1)
           : Math.min(chats.length - 1, idx + 1)
-        if (!generating && chats[next]) setActiveId(chats[next].id)
+        if (chats[next]) setActiveId(chats[next].id)
       }
     }
     window.addEventListener('keydown', onKey)
@@ -186,7 +193,7 @@ export default function Home() {
 
   return (
     <TooltipProvider delayDuration={350}>
-      {showSettings && <SettingsPage onBack={closeSettings} />}
+      {showSettings && <SettingsPage onBack={closeSettings} plugins={plugins} />}
       <div className={cn('h-screen overflow-hidden bg-background', showSettings ? 'hidden' : 'flex')}>
         {/* Mobile sidebar overlay */}
         <div

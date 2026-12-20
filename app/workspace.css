@@ -39,9 +39,22 @@
 .sidebar-brand button:hover { background:hsl(var(--sidebar-accent)); }
 .sidebar-brand svg, .sidebar-footer svg { color:hsl(var(--muted-foreground)); }
 .sidebar-actions, .project-nav { display:grid; margin-inline:10px; gap:2px; }
-.sidebar-actions { margin-top:14px; }
+.sidebar-actions { position:relative; margin-top:14px; }
 .project-nav { margin-top:2px; padding-bottom:4px; }
 .sidebar-groups { flex:1; min-height:110px; overflow-y:auto; scrollbar-width:thin; padding-bottom:8px }
+.chat-drop-tray { position:absolute; inset:0; z-index:5; background:hsl(var(--sidebar-background)) }
+.chat-release { padding:9px; font-size:.8rem; border-radius:10px; text-align:center; border:1px dashed hsl(var(--primary)/.7); background:hsl(var(--card)) }
+.chat-destination[data-over=true] { outline:1px solid hsl(var(--primary)); background:hsl(var(--primary)/.12); border-radius:10px }
+.chat-destination[data-over=true] .chat-release { background:hsl(var(--accent)) }
+.reply-state { width:8px; height:8px; flex-shrink:0; border-radius:50%; background:hsl(var(--primary)); margin-left:auto }
+.reply-state[data-state=queued] { background:transparent; border:1.5px solid currentColor }
+.plugin-link { display:flex; align-items:center; gap:12px; margin:0 10px; width:calc(100% - 20px); padding:8px 12px; border-radius:9px; font-size:.89rem; color:hsl(var(--sidebar-foreground)) }
+.plugin-popup { position:fixed; z-index:100; padding:5px; overflow-y:auto; background:hsl(var(--popover)); color:hsl(var(--popover-foreground)); border:1px solid hsl(var(--border)); border-radius:15px; box-shadow:0 8px 30px #0003 }
+.plugin-popup [role=option] { display:flex; width:100%; align-items:center; gap:12px; border-radius:10px; text-align:left; padding:9px 12px; font-size:.875rem }
+.plugin-popup [aria-selected=true] { background:hsl(var(--accent)); color:hsl(var(--accent-foreground)) }
+.plugin-popup [role=option] svg { color:hsl(var(--primary)); flex:none }
+.plugin-popup :is(strong,small) { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.plugin-popup small { color:hsl(var(--muted-foreground)) }
 .group-heading,.category-head { display:flex; align-items:center; min-width:0; }
 .sidebar-groups > .group-heading { margin-inline:10px }
 .group-heading { margin-top:10px; color:hsl(var(--muted-foreground)); font-weight:500; font-size:.77rem }

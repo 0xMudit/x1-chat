@@ -115,13 +115,13 @@ jobs:
           if ($files.Count -ne 5) { throw 'Missing release assets' }
           $assets = @($files.FullName)
           $notes = @'
-          ## Beta 15 · Local models, GPU acceleration and connected tools
+          ## Beta 16 · Plugins, category instructions and background replies
 
-          - Open full-page Settings, organize chats in categories and connect tools.
-          - Pick a model from the message box. First launch needs internet for the 0.8B starter and its vision file. Larger models are optional.
-          - Use automatic Vulkan acceleration where supported, with CPU recovery. Check speed or remove optional downloads in the model picker.
-          - Review external tool requests, pause multi-app tasks between steps and try Hindi or Hinglish voice input with the optional offline pack. Recognition accuracy varies.
-          - Connections need a provider account or a compatible MCP server. Google sign-in needs a desktop OAuth client.
+          - Open Plugins and enable Microsoft Learn, Cloudflare Docs or DeepWiki without an API key. Type @ in chat and review the destination and text before approving each request.
+          - Connect GitHub, Linear or Google Workspace with a compatible token, or add a trusted Streamable HTTP MCP server. Each plugin uses one tool with text inputs. See [Plugin setup](https://github.com/0xMudit/x1-chat/blob/v2.0.2-beta.16/docs/plugins.md).
+          - Drag saved chats between categories and set instructions for local replies from the category menu.
+          - Switch chats while a reply finishes. Other local replies queue up and can be cancelled individually. Scroll up while reading and use the down arrow to jump to the latest message.
+          - A first installation downloads the 0.8B starter and vision files once. Optional models remain opt-in.
 
           Existing Windows beta installations download a signed update in the background and reuse both local Qwen files. Quit normally to apply it, or choose Restart to update.
 

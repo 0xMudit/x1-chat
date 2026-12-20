@@ -147,7 +147,7 @@ function createWindow(url) {
     mainWindow.webContents.once('did-finish-load', () => {
       log('smoke ok')
       mainWindow.webContents
-        .executeJavaScript('typeof window.x1Updater === "object" ? "updater-bridge-ok" : "missing"')
+        .executeJavaScript('typeof window.x1Updater === "object" && typeof window.yuri?.connections === "function" && typeof window.yuri?.toolRequest === "function" ? "updater-bridge-ok" : "missing"')
         .then(result => log(result))
         .catch(() => log('bridge check failed'))
       const wait = process.env.X1_DESKTOP_SMOKE === 'update' ? 4000 : 1800

@@ -1,0 +1,80 @@
+[
+  {
+    "service": "Learn",
+    "name": "Microsoft Learn",
+    "url": "https://learn.microsoft.com/api/mcp",
+    "tool": "microsoft_docs_search",
+    "field": "query",
+    "hint": "Search Microsoft documentation"
+  },
+  {
+    "service": "Cloudflare",
+    "name": "Cloudflare Docs",
+    "url": "https://docs.mcp.cloudflare.com/mcp",
+    "tool": "search_cloudflare_documentation",
+    "field": "query",
+    "hint": "Search networking and developer guides"
+  },
+  {
+    "service": "DeepWiki",
+    "name": "DeepWiki",
+    "url": "https://mcp.deepwiki.com/mcp",
+    "tool": "read_wiki_structure",
+    "field": "repoName",
+    "hint": "Explore a public repo with owner/name"
+  },
+  {
+    "service": "GitHub",
+    "name": "GitHub",
+    "url": "https://api.githubcopilot.com/mcp/",
+    "hint": "Personal access token"
+  },
+  {
+    "service": "Linear",
+    "name": "Linear",
+    "url": "https://mcp.linear.app/mcp",
+    "hint": "Linear access token"
+  },
+  {
+    "service": "Gmail",
+    "name": "Gmail",
+    "url": "https://gmailmcp.googleapis.com/mcp/v1",
+    "hint": "Google Workspace access token"
+  },
+  {
+    "service": "GoogleDrive",
+    "name": "Google Drive",
+    "url": "https://drivemcp.googleapis.com/mcp/v1",
+    "hint": "Google Workspace access token"
+  },
+  {
+    "service": "GoogleDocs",
+    "name": "Google Docs",
+    "url": "https://docsmcp.googleapis.com/mcp/v1",
+    "hint": "Google Workspace access token"
+  },
+  {
+    "service": "GoogleSheets",
+    "name": "Google Sheets",
+    "url": "https://sheetsmcp.googleapis.com/mcp/v1",
+    "hint": "Google Workspace access token"
+  },
+  {
+    "service": "GoogleSlides",
+    "name": "Google Slides",
+    "url": "https://slidesmcp.googleapis.com/mcp/v1",
+    "hint": "Google Workspace access token"
+  },
+  {
+    "service": "GoogleCalendar",
+    "name": "Google Calendar",
+    "url": "https://calendarmcp.googleapis.com/mcp/v1",
+    "hint": "Google Workspace access token"
+  },
+  {
+    "service": "GoogleChat",
+    "name": "Google Chat",
+    "url": "https://chatmcp.googleapis.com/mcp/v1",
+    "hint": "Google Workspace access token"
+  }
+]

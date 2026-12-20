@@ -1,31 +1,32 @@
 'use client'
 import {isBrowserRequest} from '@/lib/web-task'
-import {assignCategory,useDesk} from '@/lib/workspace'
-import { useRef } from 'react'
+import {assignCategory,saveDesk,useDesk} from '@/lib/workspace'
+import { useEffect, useRef } from 'react'
+import { ReplyQueue } from '@/lib/replies'
 import { useStore } from '@/store'
 import { uid, autoTitle } from '@/lib/utils'
 import { buildContextWindow, replyReserve } from '@/lib/context'
 import type { Message } from '@/types'
 
 export function useGenerate() {
-  const webTurn=useRef(0)
-  const ctrlRef = useRef<AbortController | null>(null)
+  const queue = useRef(new ReplyQueue())
+  const jobs = useRef(new Map<string, AbortController>())
+  const external = useRef<string|null>(null)
 
-  async function generate(chatId: string, opts: { cache?: boolean; replace?: boolean } = {}) {
+  useEffect(() => {
+    const running = jobs.current
+    const unsubscribe = useStore.subscribe(({chats}) => {
+      for (const [id, job] of running) {
+        if (id.startsWith('temp-') && !chats.some(chat=>chat.id===id)) job.abort()
+      }
+    })
+    return () => { unsubscribe(); for (const ctrl of running.values()) ctrl.abort() }
+  }, [])
+
+  async function generate(chatId: string, ctrl: AbortController, opts: { cache?: boolean; replace?: boolean } = {}) {
     const store = useStore.getState()
-    if (ctrlRef.current || !store.online) return
-
-    const ctrl = new AbortController()
-    ctrlRef.current = ctrl
-    store.setGenerating(true)
-
     const chat = store.chats.find(c => c.id === chatId)
-    if (!chat) {
-      ctrlRef.current = null
-      store.setGenerating(false)
-      return
-    }
-
+    if (!chat || ctrl.signal.aborted) return
     const { settings, selectedModel } = store
 
     // Build local model message history: stable system prompt first, newest messages
@@ -35,7 +36,7 @@ export function useGenerate() {
     const windowed = buildContextWindow(opts.replace ? chat.messages.slice(0, -1) : chat.messages, {
       ctx: settings.ctx,
       reserve: replyReserve(settings.ctx, settings.predict),
-      system: [settings.system,notes].filter(Boolean).join('\n'),
+      system: [settings.system,notes?.trim() && 'Category instructions:\n'+notes.trim()].filter(Boolean).join('\n\n'),
     })
     const history: Message[] = windowed.map(m => {
       const msg: Message = { role: m.role, content: m.content }
@@ -45,11 +46,7 @@ export function useGenerate() {
       return msg
     })
 
-    if (!history.some(m => m.role === 'user')) {
-      ctrlRef.current = null
-      store.setGenerating(false)
-      return
-    }
+    if (!history.some(m => m.role === 'user')) return
 
     // Add empty assistant placeholder
     if (opts.replace) store.updateLastAssistant(chatId, { content: '', stopped: false, perf: undefined })
@@ -58,7 +55,12 @@ export function useGenerate() {
     let content = ''
     let done = false
 
+    let release: (() => void) | undefined
     try {
+      store.replyState(chatId,'queued')
+      release = await queue.current.acquire(ctrl.signal)
+      ctrl.signal.throwIfAborted()
+      store.replyState(chatId,'running')
       const r = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -118,7 +120,7 @@ export function useGenerate() {
               totalMs: Math.round((item.total_duration || 0) / 1e6),
             }
             useStore.getState().updateLastAssistant(chatId, { content, perf: perfData })
-            if (settings.showPerf) window.dispatchEvent(new CustomEvent('qq-perf', { detail: perfData }))
+            if (settings.showPerf && useStore.getState().activeId===chatId) window.dispatchEvent(new CustomEvent('qq-perf', { detail: perfData }))
           }
         }
       }
@@ -141,7 +143,7 @@ export function useGenerate() {
               totalMs: Math.round((item.total_duration || 0) / 1e6),
             }
             useStore.getState().updateLastAssistant(chatId, { content, perf: perfData })
-            if (settings.showPerf) window.dispatchEvent(new CustomEvent('qq-perf', { detail: perfData }))
+            if (settings.showPerf && useStore.getState().activeId===chatId) window.dispatchEvent(new CustomEvent('qq-perf', { detail: perfData }))
           }
         } catch { /* ignore malformed trailing line */ }
       }
@@ -160,17 +162,16 @@ export function useGenerate() {
         })
       }
     } finally {
-      ctrlRef.current = null
-      useStore.getState().flushLastAssistant(chatId)
-      useStore.getState().setGenerating(false)
+      release?.()
+      if(!chatId.startsWith('temp-'))useStore.getState().flushLastAssistant(chatId)
       useStore.getState().persist()
-      window.dispatchEvent(new CustomEvent('qq-perf', { detail: null }))
+      if (useStore.getState().activeId===chatId) window.dispatchEvent(new CustomEvent('qq-perf', { detail: null }))
     }
   }
 
-  async function send(text: string, images: string[]) {
+  async function send(text: string, images: string[], localOnly = false) {
     const store = useStore.getState()
-    if (!store.online || store.generating || store.changingModel || ctrlRef.current) return
+    if (!store.online || store.changingModel || store.replies[store.activeId||'']) return
     const { chats, activeId, settings } = store
 
     let chatId = activeId
@@ -183,11 +184,13 @@ export function useGenerate() {
         createdAt: Date.now(),
       }
       // Wait for the server chat id before any message is pushed or sent
-      store.setGenerating(true)
-      const createdId = await store.addChat(newChat)
+      const saving=store.addChat(newChat)
+      if (!activeId && store.pendingCategory) assignCategory(newChat.id,store.pendingCategory)
+      store.setActiveId(newChat.id)
+      store.replyState(newChat.id,'running')
+      const createdId = await saving
+      store.replyState(newChat.id)
       if (!createdId) {
-        store.setGenerating(false)
-        store.setActiveId(newChat.id)
         store.appendLocalMessage(newChat.id, {
           role: 'assistant',
           content: '⚠️ Could not create chat. Make sure the server is running, then try again.',
@@ -195,8 +198,12 @@ export function useGenerate() {
         })
         return
       }
-      if (!activeId && store.pendingCategory) assignCategory(createdId, store.pendingCategory)
-      store.setActiveId(createdId)
+      const folders={...useDesk.getState().folders}
+      if(folders[newChat.id]){
+        folders[createdId]=folders[newChat.id]
+        delete folders[newChat.id]
+        saveDesk({folders})
+      }
       chatId = createdId
     }
 
@@ -204,64 +211,98 @@ export function useGenerate() {
     if (images.length) userMsg.images = images
     store.pushMessage(chatId, userMsg)
 
-    if(!images.length && window.yuri?.toolRequest && /^(?:(?:hey )?yuri[ ,]+)?(?:(?:please|can you|could you)\s+)?(?:amazon\b|open |search |go to |visit |send |post |discord |use |run |ask |brave search )/i.test(text.trim())){
-      const turn=++webTurn.current
-      store.setGenerating(true)
+    await run(chatId,text,images,false,localOnly)
+  }
+
+  async function run(chatId:string,text:string,images:string[],replace=false,localOnly=false){
+    const store=useStore.getState()
+    const ctrl=new AbortController()
+    jobs.current.set(chatId,ctrl)
+    store.replyState(chatId,'running')
+    const push=(message:Message)=>{if(!ctrl.signal.aborted)store.pushMessage(chatId,message)}
+    const cancel=()=>{
+      if(external.current===chatId){
+        void window.yuri?.cancelResearch?.()
+        void window.yuri?.cancelWeb?.()
+        void window.yuri?.cancelTool?.()
+      }
+    }
+    ctrl.signal.addEventListener('abort',cancel,{once:true})
+    try{
+      if(!replace && !localOnly && !images.length && window.yuri){
+        const mention=/(?:^|\s)@[a-z][\w-]*(?=\s|:|$)/i.test(text)
+        const candidate=mention || isBrowserRequest(text) || /^(?:(?:hey )?yuri[ ,]+)?(?:(?:please|can you|could you)\s+)?(?:amazon\b|open |search |go |visit |send |post |discord |use |run |ask |brave |chrome |firefox |google |look up |download |save |research |next |previous |scroll |launch |start |in |on )/i.test(text.trim())
+        if(candidate){
+          if(external.current){
+            push({role:'assistant',content:'Another external request is in progress. Try again once it finishes.'})
+            return
+          }
+          external.current=chatId
+          try{
+            if(await tryTools(text,images,ctrl,push,mention))return
+          }finally{external.current=null}
+        }
+      }
+      await generate(chatId,ctrl,replace?{cache:false,replace:true}:{})
+    }finally{
+      if(ctrl.signal.aborted && useStore.getState().chats.find(c=>c.id===chatId)?.messages.at(-1)?.role==='user')
+        store.pushMessage(chatId,{role:'assistant',content:'Request stopped.',stopped:true})
+      jobs.current.delete(chatId)
+      store.replyState(chatId)
+    }
+  }
+
+  async function tryTools(text:string,images:string[],ctrl:AbortController,push:(m:Message)=>void,mention:boolean){
+    if(mention&&!window.yuri?.toolRequest){push({role:'assistant',content:'Plugin requests need the Windows app.'});return true}
+    if(!images.length && window.yuri?.toolRequest && (mention || /^(?:(?:hey )?yuri[ ,]+)?(?:(?:please|can you|could you)\s+)?(?:amazon\b|open |search |go to |visit |send |post |discord |use |run |ask |brave search )/i.test(text.trim()))){
       try {
         const answer=await window.yuri.toolRequest(text)
-        if(turn!==webTurn.current)return
-        if(answer){store.pushMessage(chatId,{role:'assistant',content:answer.content||answer.reply});return}
+        if(mention&&!answer){push({role:'assistant',content:'Select an enabled plugin and include a request.'});return true}
+        if(ctrl.signal.aborted)return true
+        if(answer){push({role:'assistant',content:answer.content||answer.reply});return true}
       } catch {
-        store.pushMessage(chatId,{role:'assistant',content:'Could not check connections. No result was confirmed.'})
-        return
-      } finally {store.setGenerating(false)}
+        push({role:'assistant',content:'Could not check connections. No result was confirmed.'})
+        return true
+      }
     }
     if(!images.length&&window.yuri&&isBrowserRequest(text)){
-      const turn=++webTurn.current
-      store.setGenerating(true)
       try{
         const answer=await window.yuri.webTask(text)
-        if(turn!==webTurn.current)return
-        if(answer){store.pushMessage(chatId,{role:'assistant',content:answer.content||answer.reply});return}
-      }catch{store.pushMessage(chatId,{role:'assistant',content:'Browser task interrupted. Check the window for changes.'});return}
-      finally{store.setGenerating(false)}
+        if(ctrl.signal.aborted)return true
+        if(answer){push({role:'assistant',content:answer.content||answer.reply});return true}
+      }catch{push({role:'assistant',content:'Browser task interrupted. Check the window for changes.'});return true}
+
     }
     const nav=text.trim().toLowerCase().replace(/^(?:hey )?yuri[ ,]+/,'').replace(/^(?:please |can you |could you )/,'').replace(/[.!?]+$/,'')
     if(!images.length&&window.yuri&&['go back','go forward','next tab','previous tab','scroll down','scroll up'].includes(nav)){
-      store.setGenerating(true)
       try{
         const result=await window.yuri.browse(nav)
-        store.pushMessage(chatId,{role:'assistant',content:'error' in result?result.error:!result.ok?'Cancelled.':nav.startsWith('scroll')?'Scroll requested.':'Navigation requested. Check the selected window.'})
-      }catch{store.pushMessage(chatId,{role:'assistant',content:'Could not navigate the shared window.'})}
-      finally{store.setGenerating(false)}
-      return
+        push({role:'assistant',content:'error' in result?result.error:!result.ok?'Cancelled.':nav.startsWith('scroll')?'Scroll requested.':'Navigation requested. Check the selected window.'})
+      }catch{push({role:'assistant',content:'Could not navigate the shared window.'})}
+
+      return true
     }
     if(!images.length&&window.yuri&&/^(?:(?:hey )?yuri[ ,]+)?(?:(?:please |can you |could you ))?(?:(?:(?:open|use|launch|start|in|on) )?(?:google |mozilla )?(?:brave|chrome|firefox)\b|go to google|open google|use google|search |google |look up |download |save |research and save )/i.test(text)){
-      const turn=++webTurn.current
-      store.setGenerating(true)
       try{
         const answer=await window.yuri.research(text)
-        if(turn!==webTurn.current)return
-        if(answer){store.pushMessage(chatId,{role:'assistant',content:answer.content||answer.reply});return}
-      }catch{store.pushMessage(chatId,{role:'assistant',content:'The browser request failed.'});return}
-      finally{store.setGenerating(false)}
+        if(ctrl.signal.aborted)return true
+        if(answer){push({role:'assistant',content:answer.content||answer.reply});return true}
+      }catch{push({role:'assistant',content:'The browser request failed.'});return true}
+
     }
-    await generate(chatId)
+    return false
   }
 
   function stop() {
-    webTurn.current++;void window.yuri?.cancelResearch();void window.yuri?.cancelWeb();void window.yuri?.cancelTool?.()
-    ctrlRef.current?.abort()
-    fetch('/api/stop', { method: 'POST' }).catch(() => {})
+    jobs.current.get(useStore.getState().activeId||'')?.abort()
   }
 
   async function regenerate() {
     const store = useStore.getState()
     const chat = store.chats.find(c => c.id === store.activeId)
-    if (!chat || ctrlRef.current || store.generating || store.changingModel || !store.online) return
-    const last = chat.messages[chat.messages.length - 1]
-    if (!last || last.role !== 'assistant') return
-    await generate(chat.id, { cache: false, replace: true })
+    if (!chat || store.replies[chat.id] || store.changingModel || !store.online) return
+    if (chat.messages.at(-1)?.role !== 'assistant') return
+    await run(chat.id,'',[],true)
   }
 
   return { send, stop, regenerate }

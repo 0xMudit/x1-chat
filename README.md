@@ -6,6 +6,12 @@
 
 X1 Chat runs locally on Windows. First launch downloads about 615 MiB for Qwen3.5 0.8B and image support. Existing installations reuse both files through the built-in updater. Chat history stays in a local SQLite database.
 
+## What’s new in Beta 16
+
+- Open **Plugins**, enable a service and type `@` in chat. Try `@Learn What is DNS?` or [set up another MCP server](docs/plugins.md).
+- Drag a saved chat onto a category, onto Recent or onto the drop area above the sidebar. Use the category menu to give the local model instructions for its chats.
+- Switch chats while a reply is running. Additional local replies wait their turn. Scroll up to keep reading, then use the down arrow to jump to the latest message.
+
 ## What’s new in Beta 15
 
 - Open the model picker in the message box for hardware recommendations, optional downloads, storage controls and a speed test. X1 tries compatible Vulkan graphics and checks inference before using the GPU. CPU recovery is automatic.

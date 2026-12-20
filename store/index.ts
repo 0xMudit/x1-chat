@@ -43,6 +43,8 @@ interface Store {
 
   // generating state
   generating: boolean
+  replies: Record<string, 'queued' | 'running'>
+  replyState: (id: string, state?: 'queued' | 'running') => void
   setGenerating: (v: boolean) => void
 
   // online state
@@ -211,6 +213,13 @@ export const useStore = create<Store>((set, get) => ({
   selectedModel: '',
   theme: 'dark',
   generating: false,
+  replies: {},
+  replyState: (id,state) => set(s=>{
+    const replies={...s.replies}
+    if(state)replies[id]=state
+    else delete replies[id]
+    return {replies,generating:Object.keys(replies).length>0}
+  }),
   online: false,
 
   setActiveId: (id, category = '') => { set(s=>({activeId:id,pendingCategory:id ? '' : category,chats:s.chats.filter(c=>!c.id.startsWith('temp-')||c.id===id)})) },
@@ -261,6 +270,7 @@ export const useStore = create<Store>((set, get) => ({
   },
 
   deleteChat: (id) => {
+    if(get().replies[id])return
     const chats = get().chats.filter(c => c.id !== id)
     const activeId = get().activeId === id ? (chats[0]?.id ?? null) : get().activeId
     set({ chats, activeId })

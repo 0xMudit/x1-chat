@@ -33,6 +33,34 @@ async function readResult(res,id){
   return JSON.parse(buffer+decoder.decode())
 }
 
+// Extract readable excerpts from the two documentation search formats.
+// Leave other tools and changed response formats as plain text.
+function documentation(config,text){
+  const preset=require('./plugins.json').find(p=>p.url===config.url&&p.tool===config.tool)
+  const excerpt=(title,url,body)=>{
+    const content=body.trim()
+    return [title,url,content.length>990?content.slice(0,990)+'…':content].filter(Boolean).join('\n')
+  }
+  if(preset?.service==='Learn'){
+    try{
+      const {results}=JSON.parse(text)
+      if(Array.isArray(results)&&results.length)return results.slice(0,4)
+        .map(row=>excerpt(row.title,row.contentUrl||row.url,row.content)).join('\n\n')
+    }catch{ /* fall through to raw result */ }
+  }
+  if(preset?.service==='Cloudflare'){
+    const rows=text.split('<result>',5).slice(1).map(row=>{
+      const body=row.split('<text>')[1]?.split('</text>')[0]
+      if(!body)return ''
+      const heading=body.indexOf('\n# ')
+      return excerpt(row.match(/<title>([^<]+)</)?.[1],row.match(/<url>([^<]+)</)?.[1],
+        heading>=0?body.slice(heading+1):body)
+    })
+    if(rows.some(Boolean))return rows.filter(Boolean).join('\n\n')
+  }
+  return text
+}
+
 async function runMcp(config,call,signal,request=fetch){
   const url=endpoint(config.url)
   const headers={'Content-Type':'application/json',Accept:'application/json, text/event-stream'}
@@ -40,8 +68,21 @@ async function runMcp(config,call,signal,request=fetch){
   let seq=0
   async function rpc(method,params,notify=false){
     const id=notify?undefined:++seq
-    const res=await request(url,{method:'POST',redirect:'error',signal,headers:{...headers},
+    const send=()=>request(url,{method:'POST',redirect:'error',signal,headers:{...headers},
       body:JSON.stringify({jsonrpc:'2.0',id,method,params})})
+    // Retry discovery once on a dropped connection. Never replay a tool call.
+    const discover=method==='initialize'||method==='tools/list'
+    let res
+    try{
+      res=await send()
+    }catch(err){
+      if(!discover||signal?.aborted||!['ECONNRESET','ETIMEDOUT','UND_ERR_CONNECT_TIMEOUT','UND_ERR_SOCKET','EAI_AGAIN'].includes(err?.cause?.code))throw err
+    }
+    if(discover && (!res || [502,503,504].includes(res.status) && !res.headers.get('retry-after'))){
+      await res?.body?.cancel()
+      signal?.throwIfAborted()
+      res=await send()
+    }
     if(!res.ok)throw Error('HTTP '+res.status)
     if(notify){await res.body?.cancel();return}
     const data=await readResult(res,id)
@@ -61,8 +102,9 @@ async function runMcp(config,call,signal,request=fetch){
     if(call){
       const result=await rpc('tools/call',{name:config.tool,arguments:call})
       if(result.isError)throw Error('Tool failed')
-      return (result.content||[]).filter(c=>c.type==='text').map(c=>String(c.text)).join('\n').slice(0,6000) ||
-        JSON.stringify(result.structuredContent??{}).slice(0,6000)
+      const text=(result.content||[]).filter(c=>c.type==='text').map(c=>String(c.text)).join('\n') ||
+        JSON.stringify(result.structuredContent??{})
+      return documentation(config,text).slice(0,6000)
     }
     const tools=[]
     let cursor
@@ -71,8 +113,12 @@ async function runMcp(config,call,signal,request=fetch){
       for(const item of result.tools){
         if(typeof item.name==='string' && /^[a-zA-Z0-9_.:-]{1,128}$/.test(item.name)){
           const schema=item.inputSchema||{}
-          tools.push({name:item.name,fields:Object.entries(schema.properties||{}).filter(([,s])=>!s?.type||s.type==='string').map(([k])=>k).slice(0,50),
-            required:Array.isArray(schema.required)?schema.required.filter(v=>typeof v==='string').slice(0,50):[]})
+          const required=schema.required??[]
+          if(!Array.isArray(required)||required.length>50||required.some(k=>typeof k!=='string'))continue
+          const fields=Object.entries(schema.properties||{}).filter(([k,s])=>
+            /^[-\w.]{1,100}$/.test(k)&&!Object.hasOwn(Object.prototype,k)&&(!s?.type||s.type==='string'))
+            .map(([k])=>k).slice(0,50)
+          tools.push({name:item.name,fields,required:[...new Set(required)]})
         }
         if(tools.length>=200)return tools
       }

@@ -2,7 +2,8 @@
 import { useStore } from '@/store'
 
 export function TemporaryChat() {
-  const {activeId,generating,setActiveId}=useStore()
+  const {activeId,generating:busy,replies,setActiveId}=useStore()
+  const generating=!!replies[activeId||''] || (busy&&!Object.keys(replies).length)
   const active=!!activeId?.startsWith('temp-')
   function toggle() {
     if(generating)return
