@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" width="1200" height="750" role="img" aria-label="Blocks merging into a verified installer">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="12%" r="70%">
+      <stop offset="0" stop-color="#ff9c73" stop-opacity=".38"/>
+      <stop offset=".6" stop-color="#ff7a45" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#ff7a45" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="reuse" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffc09f"/>
+      <stop offset="1" stop-color="#ff7a45"/>
+    </linearGradient>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0V48" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="750" fill="#101116"/>
+  <rect width="1200" height="750" fill="url(#glow)"/>
+  <rect width="1200" height="750" fill="url(#grid)"/>
+
+  <g>
+    <rect x="270" y="128" width="190" height="146" rx="22" fill="url(#reuse)"/>
+    <path d="M312 202l22 22 44-48" fill="none" stroke="#2b150c" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="505" y="128" width="190" height="146" rx="22" fill="url(#reuse)" opacity=".82"/>
+    <path d="M547 202l22 22 44-48" fill="none" stroke="#2b150c" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="740" y="128" width="190" height="146" rx="22" fill="#171920" stroke="#ff9c73" stroke-width="3" stroke-dasharray="12 12"/>
+    <path d="M812 200l22 22 44-48" fill="none" stroke="#ff9c73" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".45"/>
+  </g>
+
+  <g fill="none" stroke="#ff9c73" stroke-width="3" stroke-linecap="round">
+    <path d="M365 320c0 34 20 42 60 52M600 320v92M835 320c0 34-20 42-60 52" stroke-opacity=".35"/>
+    <path d="M600 300v116" stroke-opacity=".9"/>
+    <path d="M580 396l20 24 20-24" stroke-opacity=".9"/>
+  </g>
+
+  <g>
+    <rect x="380" y="448" width="440" height="170" rx="28" fill="#171920" stroke="#ffffff1f" stroke-width="2"/>
+    <circle cx="458" cy="533" r="38" fill="url(#reuse)"/>
+    <path d="M440 533l13 13 24-27" fill="none" stroke="#2b150c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="526" y="498" width="240" height="16" rx="8" fill="#ffffff1f"/>
+    <rect x="526" y="526" width="176" height="16" rx="8" fill="#ffffff14"/>
+    <rect x="526" y="554" width="208" height="16" rx="8" fill="#ff9c7333"/>
+  </g>
+
+  <g fill="#ff9c73" opacity=".55">
+    <circle cx="160" cy="230" r="4"/>
+    <circle cx="1050" cy="210" r="5"/>
+    <circle cx="170" cy="600" r="3"/>
+    <circle cx="1040" cy="620" r="4"/>
+  </g>
+</svg>

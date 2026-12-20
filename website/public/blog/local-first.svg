@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" width="1200" height="750" role="img" aria-label="A desktop monitor with a glowing processor">
+  <defs>
+    <radialGradient id="glow" cx="72%" cy="16%" r="75%">
+      <stop offset="0" stop-color="#ff9c73" stop-opacity=".5"/>
+      <stop offset=".55" stop-color="#ff7a45" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#ff7a45" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ff9c73" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#ff9c73" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="chip" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffc09f"/>
+      <stop offset="1" stop-color="#ff7a45"/>
+    </linearGradient>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0V48" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="750" fill="#101116"/>
+  <rect width="1200" height="750" fill="url(#glow)"/>
+  <rect width="1200" height="750" fill="url(#grid)"/>
+
+  <circle cx="600" cy="345" r="230" fill="url(#halo)" opacity=".55"/>
+
+  <g fill="none" stroke="#5b5e6d" stroke-width="2.5">
+    <rect x="315" y="150" width="570" height="360" rx="20"/>
+    <path d="M525 510h150M600 510v44M505 554h190"/>
+  </g>
+  <rect x="345" y="180" width="510" height="300" rx="12" fill="#16171f" stroke="#ffffff1a"/>
+
+  <g transform="translate(600 330)">
+    <g stroke="#ff9c73" stroke-width="4" stroke-linecap="round" opacity=".8">
+      <path d="M-96 -48h-24M-96 -16h-24M-96 16h-24M-96 48h-24"/>
+      <path d="M96 -48h24M96 -16h24M96 16h24M96 48h24"/>
+      <path d="M-48 -96v-24M-16 -96v-24M16 -96v-24M48 -96v-24"/>
+      <path d="M-48 96v24M-16 96v24M16 96v24M48 96v24"/>
+    </g>
+    <rect x="-84" y="-84" width="168" height="168" rx="24" fill="url(#chip)"/>
+    <rect x="-42" y="-42" width="84" height="84" rx="12" fill="none" stroke="#2b150c" stroke-width="5"/>
+    <path d="M0 -42V-16M0 16V42M-42 0H-16M16 0H42" stroke="#2b150c" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="0" cy="0" r="9" fill="#2b150c"/>
+  </g>
+
+  <g fill="none" stroke="#ff9c73" stroke-opacity=".5" stroke-width="2">
+    <circle cx="1010" cy="590" r="34"/>
+    <path d="M1010 570v20l12 8"/>
+    <rect x="140" y="128" width="54" height="54" rx="12"/>
+    <path d="M156 155l10 10 18-20"/>
+  </g>
+  <g fill="#ff9c73" opacity=".55">
+    <circle cx="196" cy="560" r="5"/>
+    <circle cx="244" cy="604" r="3"/>
+    <circle cx="1040" cy="150" r="4"/>
+    <circle cx="980" cy="104" r="2.5"/>
+  </g>
+</svg>

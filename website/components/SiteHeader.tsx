@@ -10,6 +10,7 @@ export default function SiteHeader() {
         <a href="/#yuri">Yuri</a>
         <a href="/#features">Features</a>
         <a href="/#faq">FAQ</a>
+        <a href="/blog">Blog</a>
         <a href="/changelog">Changelog</a>
       </nav>
       <div className="mast-actions">

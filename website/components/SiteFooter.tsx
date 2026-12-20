@@ -6,6 +6,7 @@ export default function SiteFooter() {
     <footer className="colophon">
       <a href="/" className="wordmark"><Image unoptimized src="/logo.svg" width={30} height={30} alt="" />X1 Chat</a>
       <a href="/download">Download</a>
+      <a href="/blog">Blog</a>
       <a href="/changelog">Changelog</a>
       <a href={REPO + "/blob/main/docs/yuri.md"}>Yuri guide</a>
       <a href={REPO}>Source code</a>

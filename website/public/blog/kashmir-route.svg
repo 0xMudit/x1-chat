@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" width="1200" height="750" role="img" aria-label="A route crossing contour lines toward a location pin">
+  <defs>
+    <radialGradient id="glow" cx="78%" cy="28%" r="62%">
+      <stop offset="0" stop-color="#ff9c73" stop-opacity=".42"/>
+      <stop offset=".6" stop-color="#ff7a45" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#ff7a45" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="pin" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffc09f"/>
+      <stop offset="1" stop-color="#ff7a45"/>
+    </linearGradient>
+    <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse">
+      <path d="M60 0H0V60" fill="none" stroke="#ffffff" stroke-opacity=".05"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="750" fill="#101116"/>
+  <rect width="1200" height="750" fill="url(#glow)"/>
+  <rect width="1200" height="750" fill="url(#grid)"/>
+
+  <g fill="none" stroke="#ffffff" stroke-opacity=".09" stroke-width="2">
+    <path d="M-40 620C160 540 240 610 420 540S760 420 920 470s280-60 340-120"/>
+    <path d="M-40 680C180 610 280 680 470 610S820 490 980 540s240-50 300-110"/>
+    <path d="M-40 560C140 480 230 540 390 470S700 350 860 400s320-70 390-140"/>
+    <path d="M-40 500C120 420 220 470 360 400S640 280 800 330s360-80 440-170"/>
+  </g>
+  <g fill="none" stroke="#ff9c73" stroke-opacity=".16" stroke-width="2">
+    <ellipse cx="880" cy="330" rx="230" ry="130" transform="rotate(-14 880 330)"/>
+    <ellipse cx="880" cy="330" rx="150" ry="82" transform="rotate(-14 880 330)"/>
+    <ellipse cx="880" cy="330" rx="76" ry="42" transform="rotate(-14 880 330)"/>
+  </g>
+
+  <path d="M190 560C330 560 330 420 470 420s140 150 270 150 110-220 230-240"
+        fill="none" stroke="#ff9c73" stroke-width="5" stroke-linecap="round" stroke-dasharray="16 18"/>
+  <circle cx="190" cy="560" r="14" fill="#171920" stroke="#ff9c73" stroke-width="5"/>
+  <circle cx="190" cy="560" r="4" fill="#ff9c73"/>
+
+  <g transform="translate(970 330)">
+    <path d="M0 34c0 0-54-58-54-98a54 54 0 0 1 108 0c0 40-54 98-54 98z" fill="url(#pin)"/>
+    <circle cx="0" cy="-64" r="21" fill="#2b150c"/>
+    <circle cx="0" cy="-64" r="9" fill="#ffc09f"/>
+  </g>
+  <circle cx="970" cy="330" r="120" fill="none" stroke="#ff9c73" stroke-opacity=".28" stroke-width="2"/>
+
+  <g fill="#ff9c73" opacity=".55">
+    <circle cx="260" cy="200" r="4"/>
+    <circle cx="360" cy="150" r="2.5"/>
+    <circle cx="1080" cy="600" r="4"/>
+    <circle cx="130" cy="260" r="3"/>
+  </g>
+</svg>
