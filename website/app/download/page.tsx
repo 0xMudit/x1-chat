@@ -24,7 +24,8 @@ export default async function DownloadPage() {
       <section className="upgrade-beta" aria-labelledby="existing-install">
         <div>
           <h2 id="existing-install">Already using X1 Chat?</h2>
-          <p>Beta 4 and later download updates in the background. Updates keep your existing Qwen model. Choose <strong>Restart to update</strong> or choose Quit X1 Chat from the tray.</p>
+          <p>Beta 4 and later download updates in the background and keep your Qwen model. Leave the app running while online, then choose <strong>Restart to update</strong> or quit X1 Chat from the tray.</p>
+          <p>In Beta 14, open the three dots beside Settings and choose <strong>Check for updates</strong> to check immediately.</p>
           <p>On Beta 3, close X1 Chat and run this one-time upgrade. It keeps your local model and chats. If the model is missing, use the full installer above.</p>
         </div>
         <div>

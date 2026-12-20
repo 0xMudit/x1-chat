@@ -95,7 +95,9 @@ export default async function ChangelogPage() {
   const [releases, beta] = await Promise.all([getReleases(), getLatestRelease()]);
   if (!releases.some(item => item.tag_name === "v" + beta.version)) {
     releases.unshift({ tag_name: "v" + beta.version, name: "Windows public beta", published_at: "",
-      body: beta.version === "2.0.2-beta.13"
+      body: beta.version === "2.0.2-beta.14"
+        ? "A smaller sunset and compact quick starts leave more room for your messages. Talk to Yuri directly from the message box. Open the menu beside Settings for appearance and updates. Existing beta installs reuse both Qwen files."
+        : beta.version === "2.0.2-beta.13"
         ? "Start with eight editable prompts on the sunset home screen. Attach documents or pictures and talk to Yuri from the message box. Turn on Temporary chat to keep a conversation out of saved history. Find Workspace, Code and Workflows in the sidebar."
         : beta.version === "2.0.2-beta.12"
         ? "Run multi-step tasks in Firefox, Brave and Chrome with Chat or Yuri. Review a plan, use a temporary profile, fill fields, follow links and save visible page text or summaries. Continue by voice within ten minutes."
@@ -125,7 +127,7 @@ export default async function ChangelogPage() {
               </a>
             </p>
           ) : (
-            <div style={{ display: "grid", gap: 32, maxWidth: 860, margin: "0 auto" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 32, maxWidth: 860, margin: "0 auto" }}>
               {releases.map((r) => {
                 const date = r.published_at
                   ? new Date(r.published_at).toLocaleDateString("en-US", {
@@ -143,7 +145,8 @@ export default async function ChangelogPage() {
                       background: "var(--soft)",
                       border: "1px solid var(--line)",
                       borderRadius: 20,
-                      padding: 32,
+                      padding: "clamp(16px, 5vw, 32px)",
+                      overflowWrap: "anywhere",
                       boxShadow: "var(--shadow-sm)",
                     }}
                   >
