@@ -12,20 +12,29 @@ const installed = JSON.parse(await readFile(join(resources, 'app', 'package.json
 assert.equal(installed.version, app.version, 'Installed desktop server version differs from source')
 await access(join(root, 'X1 Chat.exe'))
 await access(join(resources, 'engine', 'llama-server.exe'))
+for(const file of ['vulkan/ggml-vulkan.dll','vulkan/llama-server.exe','speech/whisper-cli.exe','speech/whisper.dll'])
+  await access(join(resources,'engine',file))
 const yuri = join(resources, 'engine', 'YuriWindow.exe')
 await access(yuri)
 const probe = execFileSync(yuri, [], {input:JSON.stringify({op:'list'}),encoding:'utf8',windowsHide:true,timeout:15000})
 assert.ok(Array.isArray(JSON.parse(probe).windows), 'Yuri could not enumerate windows')
-const models = app.build.extraResources.find(entry => entry.to === 'model').filter
-assert.equal(models.length, 2)
+const {default: library}=await import('../desktop/model-library.cjs')
+const models=library.starter.files
+assert.equal(models.length,2)
+if(process.argv.includes('--first-run')){
+  assert.equal(await library.available(join(resources,'model'),library.starter),false)
+  for(let attempt=0;attempt<3;attempt++){
+    try{await library.download(join(resources,'model'),library.starter);break}
+    catch(err){if(attempt===2)throw err;await new Promise(resolve=>setTimeout(resolve,4000))}
+  }
+}
 async function digest(file) {
   const hash = createHash('sha256')
   for await (const chunk of createReadStream(file)) hash.update(chunk)
   return hash.digest('hex')
 }
-for (const name of models) {
+for (const {name,sha256:source} of models) {
   const actual = await digest(join(resources, 'model', name))
-  const source = await digest(new URL('../model/' + name, import.meta.url))
   assert.equal(actual, source, 'Installed model mismatch: ' + name)
   console.log('Verified', name, actual)
 }

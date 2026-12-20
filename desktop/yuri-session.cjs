@@ -62,10 +62,17 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
       badge.webContents.setWindowOpenHandler(()=>({action:'deny'}))
       badge.webContents.on('did-finish-load',()=>{if(badge===current){refresh();current.showInactive()}})
       badge.loadFile(require('node:path').join(__dirname,'yuri-dock.html')).catch(()=>{if(badge===current)stop()})
-      try{
-        const point=JSON.parse(require('node:fs').readFileSync(positionFile,'utf8'))
-        if(Number.isInteger(point.x)&&Number.isInteger(point.y)&&screen.getAllDisplays().some(({workArea:a})=>point.x>=a.x&&point.x+380<=a.x+a.width&&point.y>=a.y&&point.y+48<=a.y+a.height))badge.setPosition(point.x,point.y)
-      }catch{}
+      const place=point=>{
+        if(current.isDestroyed())return
+        const pos=require('./display.cjs').dockPosition(point,screen.getAllDisplays(),screen.getDisplayMatching(win.getBounds()).workArea)
+        current.setPosition(pos.x,pos.y)
+      }
+      try{place(JSON.parse(require('node:fs').readFileSync(positionFile,'utf8')))}catch{}
+      const relocate=()=>place(current.getBounds())
+      for(const event of ['display-removed','display-metrics-changed']){
+        screen.on(event,relocate)
+        current.once('closed',()=>screen.removeListener(event,relocate))
+      }
       current.on('moved',()=>{if(badge!==current)return;const [x,y]=current.getPosition();try{require('node:fs').writeFileSync(positionFile,JSON.stringify({x,y}))}catch{}})
       deadline=Date.now()+1800000
       timer=setTimeout(()=>stop(),30*60*1000)
@@ -247,6 +254,7 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
     }finally{starting=false}
   }))
   register('remove',index=>!taskBusy&&!!taskSpace?.remove(index))
+  register('pause-task',value=>win.isFocused()&&taskBusy&&!!taskSpace?.pause(value))
   register('task',safe(async text=>{
     if(!taskSpace || (!live&&!expanded&&!win.isFocused()))throw Error('Start hands-free tasks first.')
     if(taskBusy)throw Error('Wait for this task to finish.')

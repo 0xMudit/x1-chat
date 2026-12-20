@@ -10,13 +10,6 @@ const version = 'b13465'
 const dir = 'runtime/win-x64'
 const digest = '0561a1aa8ec8f4ae3417f272be7ff2b9071460ba9e2baefce8b48203cdd33be5'
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
-const files = {
-  'Qwen3.5-0.8B-Heretic-Uncensored.Q4_K_M.gguf': 'b1eef814337586e85f496eb53e86ddc2b151ee6a83249e95a66efb9585c70f42',
-  'Qwen3.5-0.8B-Heretic-Uncensored.mmproj-Q8_0.gguf': 'ba56bf5580a809a43df5b1c01d641ed393fd3060754deb4083cac13d825cee20',
-}
-for (const [file, hash] of Object.entries(files)) {
-  if (sha(readFileSync(join('model', file))) !== hash) throw Error('Incorrect GGUF file: ' + file)
-}
 const stage = mkdtempSync(join(tmpdir(), 'x1-engine-'))
 try {
   const zip = join(stage, 'engine.zip')
@@ -33,3 +26,18 @@ try {
   }
   if (!existsSync(join(dir, 'llama-server.exe'))) throw Error('Missing runtime')
 } finally { rmSync(stage, { recursive: true, force: true }) }
+
+// Keep the Vulkan binaries separate so the CPU fallback never loads a graphics driver.
+const vk='https://github.com/ggml-org/llama.cpp/releases/download/'+version+'/llama-'+version+'-bin-win-vulkan-x64.zip'
+const bytes = process.argv[3] ? readFileSync(process.argv[3]) : Buffer.from(await (await fetch(vk)).arrayBuffer())
+if(sha(bytes)!=='1cdabd064494ce60e818d11f43eef7898f0ac84f5bbfb867a8ef41d34624acd1')throw Error('Unexpected Vulkan runtime')
+const folder=join(dir,'vulkan')
+mkdirSync(folder,{recursive:true})
+execFileSync('tar.exe',['-xf','-','-C',folder,'ggml*.dll','llama-server.exe','llama-server-impl.dll','llama-common.dll','llama.dll','mtmd.dll','libomp.dll','LICENSE*'],{input:bytes,windowsHide:true})
+if(!existsSync(join(folder,'ggml-vulkan.dll')))throw Error('Missing Vulkan runtime')
+const speechUrl='https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-x64.zip'
+const speech=process.argv[4]?readFileSync(process.argv[4]):Buffer.from(await (await fetch(speechUrl)).arrayBuffer())
+if(sha(speech)!=='ecca07b277d943e9b9f4712856a144b857271a6b333104e511e1988e80db582b')throw Error('Unexpected whisper.cpp runtime')
+const speechDir=join(dir,'speech')
+mkdirSync(speechDir,{recursive:true})
+execFileSync('tar.exe',['-xf','-','--strip-components','1','-C',speechDir,'Release/whisper-cli.exe','Release/ggml*.dll','Release/whisper.dll'],{input:speech,windowsHide:true})

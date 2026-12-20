@@ -10,7 +10,7 @@ const release = JSON.parse(readFileSync(join(dir,'recipe.json')))
 const name = 'X1-Chat-Setup-' + version + '.exe'
 const setupPath = join(base,'setup',name)
 const setup = { name, bytes:statSync(setupPath).size, sha256:await core.fileHash(setupPath) }
-if (setup.bytes < 700000000) throw Error('Missing full installer')
+if (setup.bytes < 100000000 || setup.bytes > 650 * 1024 ** 2) throw Error('Expected a model-free Windows installer')
 release.setup = setup
 const files = [setup,release.update,release.patch]
 for (const asset of files.slice(1)) {

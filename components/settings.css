@@ -1,0 +1,116 @@
+.prefs {
+  display: grid;
+  grid-template-columns: clamp(228px, 21vw, 282px) minmax(0, 1fr);
+  height: 100dvh;
+  background: hsl(var(--background));
+  --rule: 1px solid hsl(var(--border) / .7);
+  --subtle: hsl(var(--muted-foreground));
+}
+.pref-rail {
+  display: flex;
+  flex-direction: column;
+  padding: 24px 16px 20px;
+  background: hsl(var(--sidebar));
+  border-right: 1px solid hsl(var(--sidebar-border));
+  overflow-y: auto;
+}
+.pref-rail button, .pref-brand, .pref-caption {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: .9rem;
+  padding: 10px 14px;
+  border-radius: 10px;
+}
+.pref-rail svg, .pref-caption svg { flex: none }
+.pref-rail nav { display: grid; gap: 4px; margin-bottom: 32px }
+.pref-rail button { text-align: left }
+.pref-rail button:hover, .pref-rail [aria-current] { background: hsl(var(--sidebar-accent)) }
+.pref-rail [aria-current] { font-weight: 600 }
+.pref-rail [aria-current] svg { color: hsl(var(--primary)) }
+.pref-rail .pref-back { color: var(--subtle); align-self: flex-start; font-size: .84rem }
+.pref-rail h1 { font-weight: 600; font-size: 1.45rem; letter-spacing: -.035em; margin: 28px 14px 20px }
+.pref-brand { color: var(--subtle); font-size: .8rem; margin-top: auto; gap: 7px; flex-wrap: wrap }
+.pref-brand svg { width: 19px; height: 19px }
+.pref-brand span { font-size: .73rem }
+.prefs main { overflow-y: auto; min-width: 0; scrollbar-gutter: stable both-edges }
+.pref-panel { width: min(720px, 89%); margin: 0 auto; padding: clamp(36px, 8vh, 80px) 0 72px }
+.pref-panel h2 { font-size: 1.88rem; line-height: 1.2; font-weight: 600; letter-spacing: -.045em; outline: none; margin-bottom: 8px }
+.pref-panel h3 { font-size: 1.04rem; font-weight: 600; letter-spacing: -.025em; margin: 2rem 0 .65rem }
+.pref-panel p { font-size: .84rem; color: var(--subtle); line-height: 1.5 }
+.pref-panel > h2 + p { font-size: .94rem }
+.pref-panel .pref-help { margin-top: 12px }
+.pref-panel [role=alert] { color: hsl(var(--destructive)) }
+.pref-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.5rem;
+  min-height: 78px;
+  padding: 17px 0;
+  border-bottom: var(--rule);
+}
+.pref-row strong { font-weight: 500; font-size: .95rem; display: block; margin-bottom: 3px; overflow-wrap: anywhere }
+.pref-row button:not([role=switch]) { flex: none; max-width: 100%; white-space: normal; height: auto }
+.pref-row [role=switch][data-state=checked] { background-color: hsl(var(--primary)) }
+.pref-slider { display: flex; align-items: center; gap: 12px; font-size: .86rem; font-variant-numeric: tabular-nums; flex: none }
+.pref-slider input { width: clamp(115px, 14vw, 180px); accent-color: hsl(var(--primary)); cursor: pointer }
+.pref-slider span { min-width: 42px; text-align: right }
+.pref-themes { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px }
+.pref-theme { padding: 5px; border: 1px solid hsl(var(--border)); border-radius: 16px; background: hsl(var(--card)) }
+.pref-theme:hover { border-color: var(--subtle) }
+.pref-theme[aria-pressed=true] { border-color: hsl(var(--primary)); box-shadow: 0 0 0 1px hsl(var(--primary)) }
+.pref-caption { gap: 8px; font-weight: 500; padding: 11px 10px 7px }
+.pref-dark { --canvas: #1d1d20; --rail: #141416; --box: #323235; --line: #767476 }
+.pref-light { --canvas: #fbfaf7; --rail: #ebe9e4; --box: #fff; --line: #a8a49f }
+.pref-mini {
+  height: clamp(92px, 15vh, 144px);
+  display: block;
+  position: relative;
+  border-radius: 11px;
+  background: var(--canvas);
+  box-shadow: inset 0 0 0 1px #80808033;
+  overflow: hidden;
+}
+.pref-mini:before, .pref-mini:after, .pref-mini i, .pref-mini b, .pref-mini span { content: ''; position: absolute; display: block }
+.pref-mini:before { inset: 0 78% 0 0; background: var(--rail) }
+.pref-mini:after { left: 4%; top: 17%; width: 13%; height: 4px; background: var(--line); opacity: .6; box-shadow: 0 12px var(--line), 0 24px var(--line); border-radius: 5px }
+.pref-mini i { width: 11%; aspect-ratio: 1; left: 55%; bottom: 56%; background: linear-gradient(#ffc389,#f77b47); border-radius: 100% }
+.pref-mini b { width: 45%; height: 21%; bottom: 53%; left: 38%; background: linear-gradient(135deg,#905a47,#ffbc8f); clip-path: polygon(0 90%,25% 40%,36% 60%,45% 34%,55% 70%,74% 16%,100% 90%,100% 100%,0 100%) }
+.pref-mini span { inset: 56% 11% 16% 33%; border-radius: 8px; background: var(--box); border: 1px solid #80808044; box-shadow: 0 2px 4px #0001 }
+.pref-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px }
+.pref-tools input { max-width: 280px }
+.pref-panel select { border: 1px solid hsl(var(--border)); font-size: .88rem; background: hsl(var(--card)); padding: 9px 12px; border-radius: 10px; min-width: 155px; max-width: 100%; text-overflow: ellipsis }
+.pref-row select { max-width: 44% }
+.pref-panel textarea { resize: vertical; min-height: 104px; line-height: 1.6 }
+.connection-form { display:grid; gap:14px; min-width:0; margin:8px 0 18px; padding:18px; border-radius:14px; background:hsl(var(--card)) }
+.connection-form label { display:grid; min-width:0; gap:7px; font-size:.85rem }
+.connection-form input,.connection-form select { width:100%; min-width:0; background:hsl(var(--background)) }
+.connection-form .pref-tools { margin-bottom:0 }
+.pref-panel :is(textarea,input:not([type=range])) { font-size: .89rem }
+.pref-number { width: 118px; flex: none }
+.pref-number input[aria-invalid=true] { border-color: hsl(var(--destructive)) }
+.prefs :is(button,select,input[type=range]):focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 3px }
+@media (max-width: 850px) {
+  .prefs { grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr) }
+  .pref-rail { padding: 8px 12px; display: grid; grid-template-columns: 1fr auto; border-right: 0; border-bottom: var(--rule) }
+  .pref-rail h1 { margin: 0 8px; align-self: center; font-size: 1.1rem }
+  .pref-rail .pref-back { justify-self: start }
+  .pref-brand { display: none }
+  .pref-rail nav { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px; margin: 4px 0 0 }
+  .pref-rail button { padding: 8px; gap: 6px; font-size: .83rem }
+  .pref-panel { width: min(92%,680px); padding-top: 24px }
+  .pref-panel h2 { font-size: 1.55rem }
+  .pref-panel h3 { margin-top: 1.5rem }
+  .pref-row { gap: 12px }
+}
+@media (max-width: 620px) {
+  .pref-rail nav svg { display: none }
+  .pref-rail nav button { font-size: clamp(13px,3.4vw,16px); padding: 8px 6px }
+  .pref-themes { gap: 10px }
+  .pref-caption { font-size: .85rem; padding: 9px 5px 5px }
+  .pref-panel .pref-wide { align-items: flex-start; flex-direction: column }
+  .pref-row select, .pref-slider { max-width: 100%; width: 100% }
+  .pref-slider input { width: auto; flex: 1; min-width: 0 }
+  .pref-number { width: 88px }
+}

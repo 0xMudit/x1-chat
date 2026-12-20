@@ -5,6 +5,18 @@ import { join } from 'node:path'
 import { expect,it,vi } from 'vitest'
 import { resident } from './resident.cjs'
 
+it('serves desktop preferences in a smoke test without activating system hooks',()=>{
+  const app={getPath:()=>tmpdir(),isPackaged:false}
+  const webContents={mainFrame:{url:'http://127.0.0.1:6789/'}}
+  const win=Object.assign(new EventEmitter(),{webContents})
+  const ipcMain={handle:vi.fn(),removeHandler:vi.fn()}
+  resident(win,'http://127.0.0.1:6789',{},'icon',{app,ipcMain} as unknown as typeof import('electron'),true)
+  const request=ipcMain.handle.mock.calls[0][1]
+  expect(request({sender:webContents,senderFrame:webContents.mainFrame},{tray:true})).toMatchObject({startup:false,tray:false})
+  win.emit('closed')
+  expect(ipcMain.removeHandler).toHaveBeenCalledWith('x1:desktop')
+})
+
 it('keeps startup opt-in, rejects other frames, reports collisions and releases all hooks',()=>{
   const root=mkdtempSync(join(tmpdir(),'x1-tray-'))
   let startup=false

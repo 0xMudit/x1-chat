@@ -7,6 +7,7 @@ import { estimateTokens, formatTokenCount } from '@/lib/utils'
 import { MAX_IMAGES } from '@/lib/validate'
 import { Button } from '@/components/ui/button'
 import {ImageTools} from './ImageTools'
+import { ModelPicker } from './ModelPicker'
 import {draft,useDesk} from '@/lib/workspace'
 import {extract,evidence,SourceFile} from '@/lib/documents'
 import { Textarea } from '@/components/ui/textarea'
@@ -49,6 +50,7 @@ interface Props {
 
 export function Composer({ onSubmit, onStop, home=false }: Props) {
   const { generating, online, chats, activeId, settings } = useStore()
+  const changing = useStore(s => s.changingModel)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const photoInputRef = useRef<HTMLInputElement>(null)
@@ -61,7 +63,8 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
   const [source,setSource]=useState<SourceFile>()
   const [editing,edit]=useState(-1)
   const [loading,load]=useState(false)
-  const key=activeId||'new'
+  const pendingCategory=useStore(s=>s.pendingCategory)
+  const key=activeId||(pendingCategory?'folder:'+pendingCategory:'new')
   useEffect(()=>{
     const apply=(event:Event)=>{
       const ta=textareaRef.current
@@ -150,7 +153,11 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
     const ta = textareaRef.current
     if (!ta) return
     const text = ta.value.trim()
-    if (!text || generating || !online) return
+    if (!text || generating || !online || changing) return
+    if (attachments.length && window.yuri?.modelLibrary && useStore.getState().selectedModel !== 'Qwen3.5-0.8B') {
+      setAttachError('Choose Qwen3.5-0.8B to send pictures.')
+      return
+    }
     const images = attachments.map(a => a.dataUrl)
     if(loading)return
     const excerpt=source?evidence(source,text,Math.max(350,Math.min(6200,settings.ctx*1.3))):''
@@ -254,6 +261,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
             className="max-h-[200px] min-h-[40px] flex-1 resize-none rounded-none border-0 bg-transparent px-1.5 py-2 text-[14.5px] leading-relaxed shadow-none focus-visible:border-transparent focus-visible:ring-0"
           />
 
+          <ModelPicker />
           <div id="yuri-slot" className="yuri-slot"/>
           {generating ? (
             <Tooltip>
@@ -277,7 +285,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
                 <Button
                   type="submit"
                   size="icon"
-                  disabled={!online || !hasText || loading}
+                  disabled={!online || !hasText || loading || changing}
                   className="h-9 w-9 shrink-0 rounded-full shadow-none disabled:bg-secondary disabled:text-muted-foreground disabled:opacity-100 disabled:shadow-none"
                   aria-label="Send message"
                 >

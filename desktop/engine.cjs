@@ -8,15 +8,19 @@ function launchEngine(root, runtime, port, config={}) {
   const prefix = path.join(root, 'model', 'Qwen3.5-0.8B-Heretic-Uncensored.')
   for (const suffix of ['Q4_K_M.gguf', 'mmproj-Q8_0.gguf']) {
     if (!fs.existsSync(prefix + suffix)) {
-      throw new Error('The built-in model is missing. Reinstall X1 Chat using the latest Windows installer. Your chats are stored separately.')
+      throw new Error('The built-in model is missing. Reopen X1 Chat while online to restore the missing files. Your chats are stored separately.')
     }
   }
   const url = 'http://127.0.0.1:' + port
-  const key = randomBytes(32).toString('hex')
+  const key = config.key || randomBytes(32).toString('hex')
+  const device=/^Vulkan\d+$/.test(config.device)?config.device:null
+  if(device)runtime=path.join(runtime,'vulkan')
   const child = spawn(path.join(runtime, 'llama-server.exe'), [
+    ...(device?['--device',device,'--n-gpu-layers','auto','--no-mmproj-offload']:[]),
     ...require('./care.cjs').flags(config),
-    '--model', prefix + 'Q4_K_M.gguf', '--mmproj', prefix + 'mmproj-Q8_0.gguf',
-    '--alias', 'Qwen3.5-0.8B', '--host', '127.0.0.1', '--port', String(port),
+    '--model', config.file || prefix + 'Q4_K_M.gguf',
+    ...(config.file ? [] : ['--mmproj', prefix + 'mmproj-Q8_0.gguf']),
+    '--alias', config.id || 'Qwen3.5-0.8B', '--host', '127.0.0.1', '--port', String(port),
     '--ctx-size', '8192', '--parallel', '1', '--reasoning', 'off',
     '--no-webui', '--offline', '--no-warmup', '--api-key', key,
   ], { cwd: runtime, windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] })
@@ -38,6 +42,6 @@ function launchEngine(root, runtime, port, config={}) {
     }
     throw new Error('The built-in model took too long to load. Close other apps and restart X1 Chat.')
   }
-  return { url, key, child, ready }
+  return { url, key, child, ready, backend:device||'CPU', id:config.id||'Qwen3.5-0.8B' }
 }
 module.exports = { launchEngine }

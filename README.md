@@ -1,10 +1,19 @@
-# X1 Chat · Beta 14
+# X1 Chat · Beta 15
 
 **Offline chat and a voice assistant for Windows.** Write a draft, ask about an image or say “Hey Yuri” to begin a voice request. No Ollama install, account or API key is required.
 
 [Windows download](https://x1-chat-0x-mudit.vercel.app/download) · [Meet Yuri](docs/yuri.md) · [Releases](https://github.com/0xMudit/x1-chat/releases) · [Contributor tasks](https://github.com/0xMudit/x1-chat/issues?q=is%3Aopen+label%3A%22help+wanted%22)
 
-X1 Chat runs Qwen3.5 on your Windows PC. The installer includes the model, vision projector and llama.cpp. Chats are stored locally in SQLite.
+X1 Chat runs locally on Windows. First launch downloads about 615 MiB for Qwen3.5 0.8B and image support. Existing installations reuse both files through the built-in updater. Chat history stays in a local SQLite database.
+
+## What’s new in Beta 15
+
+- Open the model picker in the message box for hardware recommendations, optional downloads, storage controls and a speed test. X1 tries compatible Vulkan graphics and checks inference before using the GPU. CPU recovery is automatic.
+- Group conversations into collapsible categories. Press Ctrl+Comma for full-page Settings.
+- Review external requests from chat or Yuri. Configure Google Drive, Notion, Brave Search, Discord and compatible MCP tools under Connections. External services need internet and their own credentials.
+- Pause Yuri between app steps and review recent tasks. Try optional Hindi or Hinglish voice input with the 57 MiB speech pack.
+
+[Beta 15 guide and limitations](docs/beta-15-plan.md) · [Release notes](https://github.com/0xMudit/x1-chat/releases/tag/v2.0.2-beta.15)
 
 ## What’s new in Beta 14
 
@@ -129,19 +138,19 @@ Developers can run `node scripts/prepare-yuri.mjs` and then `node scripts/test-y
 
 ## Quick start (desktop)
 
-Download the [Windows x64 beta](https://x1-chat-0x-mudit.vercel.app/download). Compare the SHA-256 hash with the release checksum before running the unsigned installer. It installs for your Windows account, starts X1 Chat and loads the model automatically. The app checks GitHub for updates, but setup and chat work offline.
+Download the [Windows x64 beta](https://x1-chat-0x-mudit.vercel.app/download). Compare the SHA-256 hash with the release checksum before running the unsigned installer. It installs for your Windows account, starts X1 Chat and loads the model automatically. The app checks GitHub for updates, and needs internet for the initial starter download. After that, local chat works offline.
 
 This beta uses Qwen3.5 0.8B Heretic Uncensored. It can generate incorrect or explicit replies. See [model and runtime notices](notices/THIRD-PARTY.txt).
 
 ### Build from source on Windows x64
 
-Use Node.js 22.12+ and npm. Download the Q4_K_M GGUF and mmproj-Q8_0 GGUF from [the model repository](https://huggingface.co/mradermacher/Qwen3.5-0.8B-Heretic-Uncensored-GGUF/tree/main) into the model folder with the original names. The weights are included in the installer and excluded from Git.
+Use Node.js 22.12+ and npm. First launch needs internet for about 615 MiB of model files. To prepare offline, put the two original starter files from the [model catalog](desktop/models.json) in the model folder. X1 checks their SHA-256 hashes before loading.
 
     npm ci
     npm run prepare:engine
     npm run desktop
 
-The preparation script verifies both models and downloads the checksum-pinned CPU build of llama.cpp. Run npm run dist for the complete installer. Electron starts the model process on a private loopback port and stops it on exit. For web-only development, provide a llama.cpp server with the same model and alias Qwen3.5-0.8B.
+The preparation script downloads checksum-pinned CPU, Vulkan and speech runtimes. Run npm run dist for the Windows installer. The model files are excluded from both Git and the Windows package. Electron starts the model process on a private loopback port and stops it on exit. For web-only development, provide a llama.cpp server with the starter model and alias Qwen3.5-0.8B.
 
 ### Windows beta updates
 
@@ -159,7 +168,7 @@ Start from a commit containing the Windows beta workflow. Review your changes an
     git tag v2.0.2-beta.5
     git push origin refs/tags/v2.0.2-beta.5
 
-The tag must match the package version. The Windows beta workflow tests the source, restores the pinned model, builds both packages, installs them on a Windows runner, checks the models and patch, and publishes a signed prerelease. Leave the tag free of existing releases and drafts for automatic publishing. Source pushes alone do not trigger publication. A manually published beta needs all five assets produced by the same process. The download site checks signed beta metadata with a five-minute cache.
+The tag must match the package version. The Windows beta workflow tests the source, builds both packages, installs setup on a Windows runner, exercises the starter download, verifies the patch and model preservation after upgrade, and publishes a signed prerelease. Leave the tag free of existing releases and drafts for automatic publishing. Source pushes alone do not trigger publication. A manually published beta needs all five assets produced by the same process. The download site checks signed beta metadata with a five-minute cache.
 
 The x1-windows-beta environment requires X1_BETA_SIGNING_KEY, an Ed25519 PKCS#8 PEM whose public key matches desktop/update-public.pem and the website. Keep the private key outside the repository. Only trusted maintainers should have beta tag creation rights. Changing the public key requires an upgrade signed by the old key first. The manifest authenticates the installer hashes. For Windows Authenticode, supply WIN_CSC_LINK and WIN_CSC_KEY_PASSWORD in that environment. Without those credentials Windows may warn about an unknown publisher.
 

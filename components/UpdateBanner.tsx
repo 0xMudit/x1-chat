@@ -31,7 +31,7 @@ function useUpdater() {
   return {state, generating, ready, action, enabled}
 }
 
-export function UpdateButton() {
+export function UpdateButton({ standalone = false }: { standalone?: boolean }) {
   const {state, generating, ready, action, enabled} = useUpdater()
   const {status, version, progress} = state
   const [showCurrent, setShowCurrent] = useState(false)
@@ -41,7 +41,7 @@ export function UpdateButton() {
     const timeout = setTimeout(() => setShowCurrent(false), 5000)
     return () => clearTimeout(timeout)
   }, [status])
-  if (!enabled) return null
+  if (!enabled) return standalone ? <span className="text-sm text-muted-foreground">Available in the Windows app</span> : null
   const checking = status === 'checking'
   const downloading = status === 'downloading'
   const installing = status === 'installing'
@@ -50,6 +50,11 @@ export function UpdateButton() {
     : downloading ? (progress === 100 ? 'Preparing update…' : 'Downloading '+(progress ?? 0)+'%')
     : installing ? 'Restarting…' : current ? 'You’re up to date' : status === 'error' ? 'Retry update check' : 'Check for updates'
   const Icon = current ? CircleCheck : ready || downloading ? ArrowDownToLine : RefreshCw
+  if (standalone) return (
+    <Button variant="outline" aria-label={label} disabled={checking || downloading || installing || (ready && generating)} onClick={action}>
+      <Icon size={16} aria-hidden="true" /><span role="status">{label}</span>
+    </Button>
+  )
   return (
     <DropdownMenuItem aria-label={label} onSelect={event=>{event.preventDefault();action()}} disabled={checking || downloading || installing || (ready && generating)}
       title={ready && generating ? 'Finish the current reply before restarting.' : state.error || (version ? 'Version '+version : 'Check GitHub for a new version')}

@@ -14,7 +14,9 @@ const serverDir = isDev ? path.join(projectRoot, '.next', 'standalone') : projec
 const serverScript = path.join(serverDir, 'server.js')
 const { launchEngine } = require('./engine.cjs')
 let engine, mainWindow, serverProcess, splash
+const {starter,catalog,available,download}=require('./model-library.cjs')
 let quitting = false
+const selection=()=>path.join(app.getPath('userData'),'selected-model.txt')
 function log(...args) { console.log('[x1]', ...args) }
 
 function getFreePort() {
@@ -73,6 +75,7 @@ async function startServer() {
       ELECTRON_RUN_AS_NODE: '1',
       X1_DB_PATH: dbPath,
       X1_ENGINE_URL: engine.url,
+      X1_ACTIVE_MODEL: selection(),
       X1_ENGINE_KEY: engine.key,
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -122,7 +125,7 @@ function createWindow(url) {
   initUpdater(mainWindow)
   mainWindow.setMaxListeners(32)
   const yuri = require('./yuri.cjs').attachYuri(mainWindow, url, engine)
-  if(yuri && !process.env.X1_DESKTOP_SMOKE) {
+  if(yuri) {
     require('./resident.cjs').resident(mainWindow,url,yuri,path.join(projectRoot,'public/icons/icon-192.png'))
   }
   mainWindow.loadURL(url)
@@ -147,7 +150,7 @@ function createWindow(url) {
         .executeJavaScript('typeof window.x1Updater === "object" ? "updater-bridge-ok" : "missing"')
         .then(result => log(result))
         .catch(() => log('bridge check failed'))
-      const wait = process.env.X1_DESKTOP_SMOKE === 'update' ? 4000 : 400
+      const wait = process.env.X1_DESKTOP_SMOKE === 'update' ? 4000 : 1800
       setTimeout(() => app.quit(), wait)
     })
   }
@@ -183,14 +186,54 @@ if (!app.requestSingleInstanceLock()) {
       }
       const root = isDev ? projectRoot : process.resourcesPath
       const runtime = isDev ? path.join(root, 'runtime', 'win-x64') : path.join(root, 'engine')
+      const base=path.join(root,'model')
+      const {validFile}=require('./release.cjs')
+      if(!(await Promise.all(starter.files.map(spec=>validFile(path.join(base,spec.name),spec)))).every(Boolean)){
+        let last=0
+        await download(base,starter,{progress:(received,total,stage='Downloading')=>{
+          if(!splash || splash.isDestroyed() || Date.now()-last<220 && received!==total)return
+          last=Date.now()
+          const percent=Math.floor(received*100/total)
+          const label=stage+' Qwen 0.8B · '+percent+'% of '+Math.ceil(total/1048576)+' MiB'
+          splash.setProgressBar(received/total)
+          void splash.webContents.executeJavaScript('document.querySelector("progress").max=100;document.querySelector("progress").value='+percent+';document.querySelector("span").textContent='+JSON.stringify(label)).catch(()=>{})
+        }}).catch(()=>{throw Error('The first download needs internet access and free disk space. Reopen X1 Chat to resume the verified 0.8B model download.')})
+      }
       const port = await getFreePort()
       if (quitting) return
       let config={}
-      try{config=JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'performance.json'),'utf8'))}catch{}
-      async function boot(){
-        engine=launchEngine(root,runtime,port,config)
-        await engine.ready()
+      try{
+        const {mode,idle}=JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'performance.json'),'utf8'))
+        config={mode,idle}
+      }catch{}
+      const acceleration=require('./acceleration.cjs')
+      const prefs=path.join(app.getPath('userData'),'processor.txt')
+      let mode='auto',fallback=false
+      try{mode=fs.readFileSync(prefs,'utf8')}catch{}
+      const devices=await acceleration.probe(runtime)
+      if(!['auto','cpu',...devices.map(d=>d.id)].includes(mode))mode='auto'
+      const stopWorker=async child=>{
+        if(!child.pid||child.exitCode!==null||child.signalCode!==null)return
+        const ended=new Promise(resolve=>child.once('exit',resolve))
+        child.kill()
+        await ended
       }
+      let starting
+      app.on('before-quit',()=>starting?.kill())
+      async function load(model,dir,key){
+        const device=acceleration.choose(devices,mode,model.files[0].bytes)
+        try{
+          return await acceleration.start({device,stop:stopWorker,closing:()=>quitting,
+            failed:()=>{fallback=true;mode='cpu';try{fs.writeFileSync(prefs,'cpu')}catch{}},
+            launch:target=>{
+              const worker=launchEngine(root,runtime,port,{...config,key,device:target,id:model.id,
+                file:model===starter?undefined:path.join(dir,model.files[0].name)})
+              starting=worker.child
+              return worker
+            }})
+        }finally{starting=undefined}
+      }
+      async function boot(){engine=await load(starter,base)}
       try{await boot()}catch(e){
         engine?.child.kill()
         if(quitting)return
@@ -203,23 +246,72 @@ if (!app.requestSingleInstanceLock()) {
           throw e
         }
         const choice=await dialog.showOpenDialog({title:'Repair X1 Chat · Choose a folder containing both original GGUF files',properties:['openDirectory']})
-        if(choice.canceled)throw Error('Repair cancelled. Reinstall with the Windows Setup file to restore the local model. Chats are stored separately.')
+        if(choice.canceled)throw Error('Repair cancelled. Reopen X1 Chat while online to restore the local model. Chats are stored separately.')
         await repair(dir,choice.filePaths[0])
         await boot()
       }
       if (quitting) return
-      engine.child.once('exit', () => {
-        if (!quitting) {
+      const monitor=worker=>worker.child.once('exit',()=>{
+        if (!quitting && engine.child===worker.child && !switching) {
           dialog.showErrorBox('X1 Chat', 'The local model stopped. Please restart X1 Chat.')
           app.quit()
         }
       })
+      let switching=false
+      engine.id=starter.id
+      const original=engine.key
+      engine.hardware=()=>({devices,mode,fallback,backend:engine.backend,sample:engine.sample})
+      engine.processor=value=>{
+        if(!['auto','cpu',...devices.map(d=>d.id)].includes(value))throw Error('Invalid processor')
+        fs.writeFileSync(prefs,value)
+        mode=value
+        fallback=false
+      }
+      engine.benchmark=async()=>engine.sample=await acceleration.measure(engine)
+      const activate=async (model,dir)=>{
+        if(quitting)throw Error('Closing')
+        const next=await load(model,dir,original)
+        Object.assign(engine,next)
+        monitor(next)
+      }
+      engine.switchTo=async (model,dir)=>{
+        if(switching||quitting)throw Error('Busy')
+        if(engine.id===model.id)return
+        switching=true
+        const previous=catalog.find(m=>m.id===engine.id)
+        try{
+          await stopWorker(engine.child)
+          try{
+            await activate(model,dir)
+            fs.writeFileSync(selection(),model.id)
+          }catch(error){
+            if(!quitting){
+              await stopWorker(engine.child)
+              await activate(previous,path.join(app.getPath('userData'),'models'))
+            }
+            throw error
+          }
+        }finally{switching=false}
+      }
+      monitor({...engine})
+      const selected=fs.existsSync(selection())?fs.readFileSync(selection(),'utf8'):''
+      const saved=catalog.find(m=>m.id===selected)
+      const storage=path.join(app.getPath('userData'),'models')
+      if(saved && saved!==starter && await available(storage,saved)){
+        const enough=require('node:os').freemem()>saved.files[0].bytes+1.5*1024**3
+        if(enough && await require('./release.cjs').validFile(path.join(storage,saved.files[0].name),saved.files[0]))
+          await engine.switchTo(saved,storage).catch(()=>{})
+      }
+      if(quitting)return
+      if(engine.child.exitCode!==null)throw Error('The model did not start. Please restart X1 Chat.')
+      fs.writeFileSync(selection(),engine.id)
       const url = await startServer()
       if (quitting) return
       createWindow(url)
       splash?.destroy()
       splash = null
     } catch (err) {
+      if(process.env.X1_DESKTOP_SMOKE){console.error(err.message);app.exit(1);return}
       if (!quitting) dialog.showErrorBox('X1 Chat could not start', err.message)
       app.quit()
     }

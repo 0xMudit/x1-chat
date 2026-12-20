@@ -17,7 +17,9 @@ interface Store {
   // chats
   chats: Chat[]
   activeId: string | null
-  setActiveId: (id: string | null) => void
+  pendingCategory: string
+  changingModel: boolean
+  setActiveId: (id: string | null, category?: string) => void
   addChat: (chat: Chat) => Promise<string | null>
   appendLocalMessage: (chatId: string, msg: Message) => void
   updateChat: (id: string, patch: Partial<Chat>) => void
@@ -203,13 +205,15 @@ function queueMessageSave(chatId: string, messageId: string, patch: Partial<Mess
 export const useStore = create<Store>((set, get) => ({
   chats: [],
   activeId: null,
+  pendingCategory: '',
+  changingModel: false,
   settings: { ...DEFAULTS },
   selectedModel: '',
   theme: 'dark',
   generating: false,
   online: false,
 
-  setActiveId: (id) => { set(s=>({activeId:id,chats:s.chats.filter(c=>!c.id.startsWith('temp-')||c.id===id)})) },
+  setActiveId: (id, category = '') => { set(s=>({activeId:id,pendingCategory:id ? '' : category,chats:s.chats.filter(c=>!c.id.startsWith('temp-')||c.id===id)})) },
 
   addChat: async (chat) => {
     const chats = [chat, ...get().chats]

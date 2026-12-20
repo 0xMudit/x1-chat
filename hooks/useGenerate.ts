@@ -1,6 +1,6 @@
 'use client'
 import {isBrowserRequest} from '@/lib/web-task'
-import {useDesk} from '@/lib/workspace'
+import {assignCategory,useDesk} from '@/lib/workspace'
 import { useRef } from 'react'
 import { useStore } from '@/store'
 import { uid, autoTitle } from '@/lib/utils'
@@ -170,7 +170,7 @@ export function useGenerate() {
 
   async function send(text: string, images: string[]) {
     const store = useStore.getState()
-    if (!store.online || store.generating || ctrlRef.current) return
+    if (!store.online || store.generating || store.changingModel || ctrlRef.current) return
     const { chats, activeId, settings } = store
 
     let chatId = activeId
@@ -195,6 +195,7 @@ export function useGenerate() {
         })
         return
       }
+      if (!activeId && store.pendingCategory) assignCategory(createdId, store.pendingCategory)
       store.setActiveId(createdId)
       chatId = createdId
     }
@@ -203,6 +204,18 @@ export function useGenerate() {
     if (images.length) userMsg.images = images
     store.pushMessage(chatId, userMsg)
 
+    if(!images.length && window.yuri?.toolRequest && /^(?:(?:hey )?yuri[ ,]+)?(?:(?:please|can you|could you)\s+)?(?:amazon\b|open |search |go to |visit |send |post |discord |use |run |ask |brave search )/i.test(text.trim())){
+      const turn=++webTurn.current
+      store.setGenerating(true)
+      try {
+        const answer=await window.yuri.toolRequest(text)
+        if(turn!==webTurn.current)return
+        if(answer){store.pushMessage(chatId,{role:'assistant',content:answer.content||answer.reply});return}
+      } catch {
+        store.pushMessage(chatId,{role:'assistant',content:'Could not check connections. No result was confirmed.'})
+        return
+      } finally {store.setGenerating(false)}
+    }
     if(!images.length&&window.yuri&&isBrowserRequest(text)){
       const turn=++webTurn.current
       store.setGenerating(true)
@@ -237,7 +250,7 @@ export function useGenerate() {
   }
 
   function stop() {
-    webTurn.current++;void window.yuri?.cancelResearch();void window.yuri?.cancelWeb()
+    webTurn.current++;void window.yuri?.cancelResearch();void window.yuri?.cancelWeb();void window.yuri?.cancelTool?.()
     ctrlRef.current?.abort()
     fetch('/api/stop', { method: 'POST' }).catch(() => {})
   }
@@ -245,7 +258,7 @@ export function useGenerate() {
   async function regenerate() {
     const store = useStore.getState()
     const chat = store.chats.find(c => c.id === store.activeId)
-    if (!chat || ctrlRef.current || !store.online) return
+    if (!chat || ctrlRef.current || store.generating || store.changingModel || !store.online) return
     const last = chat.messages[chat.messages.length - 1]
     if (!last || last.role !== 'assistant') return
     await generate(chat.id, { cache: false, replace: true })

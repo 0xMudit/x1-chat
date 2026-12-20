@@ -22,11 +22,13 @@ const starts = [
 export function HomeWorkspace({ children }: { children: ReactNode }) {
   const [offset, setOffset] = useState(0)
   const temporary = useStore(s => s.activeId?.startsWith('temp-'))
+  const category = useStore(s => !s.activeId && s.pendingCategory)
   return (
     <div className="home-scroll">
       <section className="home-content" aria-labelledby="welcome-title">
         <Horizon />
-        <h1 id="welcome-title">{temporary ? 'Temporary chat' : 'What’s on your mind?'}</h1>
+        <h1 id="welcome-title" className="max-w-full break-words">{temporary ? 'Temporary chat' : category || 'What’s on your mind?'}</h1>
+        {category && <p className="temporary-note">New chat in this category</p>}
         {temporary && <p className="temporary-note">Messages disappear when you leave this chat.</p>}
         {children}
         <div className="quick-starts" role="group" aria-label="Quick starts">

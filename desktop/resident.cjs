@@ -4,7 +4,7 @@ const path=require('node:path')
 const bindings=[['Control+Shift+Y','prompt'],['Control+Alt+Space','voice']]
 const loginOptions={path:process.execPath,args:['--tray']}
 
-function resident(win,origin,session,icon,electron=require('electron')){
+function resident(win,origin,session,icon,electron=require('electron'),readOnly=!!process.env.X1_DESKTOP_SMOKE){
   const {app,Tray,Menu,ipcMain,globalShortcut,powerMonitor}=electron
   const shortcuts=path.join(app.getPath('userData'),'shortcut-settings.json')
   const valid=key=>/^Control\+(Shift|Alt)\+([A-Z]|Space)$/.test(key)&&key!=='Control+Alt+Y'
@@ -53,6 +53,18 @@ function resident(win,origin,session,icon,electron=require('electron')){
       return settings()
     }catch(e){return settings(value?.change?e.message:'Could not change that preference. Check Windows Startup Apps.')}
   }
+  ipcMain.handle('x1:desktop',(event,value)=>{
+    if(event.sender!==win.webContents || event.senderFrame!==win.webContents.mainFrame ||
+        new URL(event.senderFrame.url).origin!==origin)throw Error('Invalid window')
+    if(readOnly)return settings()
+    ready=true
+    if(value!==undefined&&!win.isFocused())return settings('Focus X1 Chat to change preferences.')
+    return update(value)
+  })
+  if(readOnly){
+    win.once('closed',()=>ipcMain.removeHandler('x1:desktop'))
+    return
+  }
   function menu(){
     tray.popUpContextMenu(Menu.buildFromTemplate([
       {label:'Open X1 Chat',click:()=>activate()},
@@ -82,13 +94,6 @@ function resident(win,origin,session,icon,electron=require('electron')){
   })
   win.webContents.on('did-finish-load',()=>{ready=true})
   win.webContents.on('did-start-navigation',(_,url,inPlace,main)=>{if(main&&!inPlace)ready=false})
-  ipcMain.handle('x1:desktop',(event,value)=>{
-    if(event.sender!==win.webContents || event.senderFrame!==win.webContents.mainFrame ||
-        new URL(event.senderFrame.url).origin!==origin)throw Error('Invalid window')
-    ready=true
-    if(value!==undefined&&!win.isFocused())return settings('Focus X1 Chat to change preferences.')
-    return update(value)
-  })
   for(const [i,keys] of keysNow.entries()){
     const mode=bindings[i][1]
     try{if(globalShortcut.register(keys,()=>activate(mode))){registered.push(keys);continue}}catch{}

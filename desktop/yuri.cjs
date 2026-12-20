@@ -109,11 +109,15 @@ function attachYuri(win, url, engine) {
       await openProgram(applications.get(name.toLowerCase())[0])
     }
   })
-  register('stop',()=>session.stop(false,true))
+  require('./model-library.cjs').attachModels({register,win,app,root:app.isPackaged?process.resourcesPath:path.join(__dirname,'..'),
+    engine,active:()=>engine.id,switchTo:(model,dir)=>engine.switchTo(model,dir)})
+  const capture=require('./multilingual.cjs').attach({app,win,register,speech})
+  const cancelTool=require('./connections.cjs').attach({win,register,session,app,dialog,safeStorage:require('electron').safeStorage})
+  register('stop',()=>{cancelTool();session.stop(false,true)})
   require('./web-ipc.cjs').attachWeb({win,register,session,engine,app,dialog})
   async function voice(request) {
     stop()
-    const task = speech({...request,device:request.mode==='speak'?'':device},()=>{
+    const task = capture({...request,device:request.mode==='speak'?'':device},()=>{
       if (running === task && !win.isDestroyed()) win.webContents.send('yuri:ready')
     })
     running=task
@@ -144,6 +148,10 @@ function attachYuri(win, url, engine) {
   register('verify',async()=>{
     if(!win.isFocused())throw Error('Focus X1 Chat')
     const root=app.isPackaged?process.resourcesPath:path.join(__dirname,'..')
+    if(engine.id && engine.id!==require('./model-library.cjs').starter.id){
+      const spec=require('./model-library.cjs').catalog.find(m=>m.id===engine.id).files[0]
+      return require('./release.cjs').validFile(path.join(app.getPath('userData'),'models',spec.name),spec)
+    }
     const hashes=['b1eef814337586e85f496eb53e86ddc2b151ee6a83249e95a66efb9585c70f42','ba56bf5580a809a43df5b1c01d641ed393fd3060754deb4083cac13d825cee20']
     for(const [i,suffix] of ['Q4_K_M.gguf','mmproj-Q8_0.gguf'].entries()){
       const hash=await require('./release.cjs').fileHash(path.join(root,'model','Qwen3.5-0.8B-Heretic-Uncensored.'+suffix))

@@ -121,7 +121,7 @@ function modelPlan(raw,views,apps,request) {
 async function infer(engine,messages,signal) {
   const response=await fetch(engine.url+'/v1/chat/completions',{
     method:'POST',signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+engine.key},
-    body:JSON.stringify({model:'Qwen3.5-0.8B',messages,temperature:0,max_tokens:340,stream:false}),
+    body:JSON.stringify({model:engine.id||'Qwen3.5-0.8B',messages,temperature:0,max_tokens:340,stream:false}),
   })
   if(!response.ok)throw Error('The local model is unavailable.')
   const answer=(await response.json()).choices?.[0]?.message?.content?.trim()
@@ -142,7 +142,23 @@ function prompt(request,views) {
 }
 
 function workspace({apps,invoke=native,launch,confirm,progress,model}) {
-  let active=1, running=false
+  let active=1, running=false,paused=false,resume
+  function pause(value){
+    if(!running||typeof value!=='boolean')return false
+    paused=value
+    if(!paused)resume?.()
+    return paused
+  }
+  async function checkpoint(signal){
+    while(paused){
+      signal.throwIfAborted()
+      await new Promise(resolve=>{
+        resume=resolve
+        signal.addEventListener('abort',resolve,{once:true})
+      }).finally(()=>{signal.removeEventListener('abort',resume);resume=undefined})
+    }
+    signal.throwIfAborted()
+  }
   const controller=new AbortController()
   const labels=new Map()
   const revoked=new Set()
@@ -223,7 +239,7 @@ function workspace({apps,invoke=native,launch,confirm,progress,model}) {
         await approve('Check the local model’s proposed actions.\n'+preview)
       }
       for(const [index,step] of plan.entries()){
-        check()
+        await checkpoint(signal)
         const app=apps[step.app-1]
         const label='App '+step.app+' · '+step.op+(step.target?' '+step.target:'')
         progress({message:label,index:index+1,total:plan.length,log:[...log]})
@@ -272,7 +288,7 @@ function workspace({apps,invoke=native,launch,confirm,progress,model}) {
       if(controller.signal.aborted)throw e
       const reason=signal.aborted?'The task timed out.':e.message
       return {log,active,error:reason+' Stopped after '+log.length+' completed steps. Check for partial changes.'}
-    }finally{running=false}
+    }finally{running=false;paused=false}
   }
   async function prepare(){
     const access=apps.map(()=>null)
@@ -285,6 +301,6 @@ function workspace({apps,invoke=native,launch,confirm,progress,model}) {
     }
     return access
   }
-  return {run,stop,commands,prepare,remove}
+  return {run,stop,commands,prepare,remove,pause}
 }
 module.exports={parseTask,resolveControl,validatePlan,modelPlan,prompt,infer,workspace}

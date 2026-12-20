@@ -3,7 +3,7 @@ import type { Message } from '@/types'
 import { buildContextWindow, replyReserve } from '@/lib/context'
 import { getCanonicalSystemPrompt } from '@/lib/prompt-cache'
 import { cacheKey, getCachedResponse, setCachedResponse, type CachedPerf, type CachedResponse } from '@/lib/response-cache'
-import { ENGINE, MODEL, engineHeaders, imagePart } from '@/lib/engine'
+import { ENGINE, activeModel, engineHeaders, imagePart } from '@/lib/engine'
 const MAX_BODY = 32 * 1024 * 1024
 
 function streamHeaders(promptCacheHit: boolean, windowedCount: number, responseCache: string) {
@@ -121,14 +121,14 @@ export async function POST(req: NextRequest) {
   // Response cache is on by default. Clients can opt out with `cache: false`
   // (for example, the Regenerate action must run the model again).
   const useCache = (payload as Record<string, unknown>).cache !== false
-  const key = useCache ? cacheKey(model, windowed, options) : ''
+  const key = useCache ? cacheKey(process.env.X1_ACTIVE_MODEL ? activeModel() : model, windowed, options) : ''
   if (useCache) {
     const cached = getCachedResponse(key)
     if (cached) return replayCachedResponse(cached, promptCacheHit, windowed.length)
   }
 
   const body = {
-    model: MODEL,
+    model: activeModel(),
     messages: windowed.map(({ role, content, images }) => ({
       role,
       content: images?.length ? [{ type: 'text', text: content }, ...images.map(imagePart)] : content,

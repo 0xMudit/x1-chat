@@ -1,0 +1,134 @@
+'use client'
+import { useCallback, useEffect, useState } from 'react'
+import { Check, ChevronDown, Cpu, Download } from 'lucide-react'
+import { useStore } from '@/store'
+import { Button } from './ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from './ui/dialog'
+
+export type ModelProgress = { id: string; stage: string; received: number; total: number }
+type Choice = { id: string; bytes: number; ram: number; repo: string; cached: boolean; active: boolean; reason: string; vision: boolean; partial?: number }
+export type Library = {
+  rows: Choice[]
+  recommended: string
+  machine: { total: number; free: number; cores: number; disk: number; gpu: string }
+  phase?: ModelProgress
+  hardware?: {mode:string;backend:string;fallback:boolean;devices:{id:string;name:string;free:number}[];sample?:{speed:number;ms:number}}
+}
+const size = (n: number) => n < 1024 ** 3 ? Math.round(n / 1048576) + ' MiB' : (n / 1024 ** 3).toFixed(1) + ' GiB'
+
+export function ModelPicker() {
+  const { selectedModel, setSelectedModel, generating } = useStore()
+  const [open, setOpen] = useState(false)
+  const [info, setInfo] = useState<Library>()
+  const [progress, setProgress] = useState<ModelProgress | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const refresh = useCallback(async () => {
+    try {
+      const data = await window.yuri?.modelLibrary?.()
+      if (!data) return
+      setInfo(data)
+      setProgress(data.phase || null)
+      const current = data.rows.find(m => m.active)
+      if (current && !data.phase) setSelectedModel(current.id)
+    } catch { setError('Could not check local models. Try again.') }
+  }, [setSelectedModel])
+
+  useEffect(() => {
+    if (!window.yuri?.modelLibrary) return
+    const off = window.yuri.onModelProgress(value => {
+      setProgress(value)
+      useStore.setState({ changingModel: !!value })
+      if (!value) void refresh()
+    })
+    void refresh()
+    return off
+  }, [refresh])
+  async function choose(id: string) {
+    if (!window.yuri || generating || busy || progress) return
+    setBusy(true); setError('')
+    useStore.setState({ changingModel: true })
+    try {
+      const result = await window.yuri.selectModel(id)
+      if (result.id) setSelectedModel(result.id)
+      if (result.error) setError(result.error)
+      else setOpen(false)
+    } catch { setError('Could not switch models. Reopen X1 Chat to try again.') }
+    finally {
+      useStore.setState({ changingModel: false })
+      setBusy(false)
+      await refresh()
+    }
+  }
+  async function manage(op:string,id?:string) {
+    if(!window.yuri || busy || generating || progress)return
+    setBusy(true);setError('')
+    try{
+      const result=await window.yuri.manageModel({op,id})
+      if(result.error)setError(result.error)
+      await refresh()
+    }catch{setError('Check your local model and try again.')}
+    finally{setBusy(false)}
+  }
+  if (!info && !error) return null
+  const hw=info?.hardware
+  const percent = progress ? Math.floor(progress.received * 100 / progress.total) : 0
+  const machine = info?.machine
+  return <>
+    <button type="button" className="model-picker" aria-label="Choose model" aria-haspopup="dialog"
+      title={progress ? progress.stage + ' ' + progress.id : 'Choose model'} onClick={() => { setOpen(true); void refresh() }}>
+      <Cpu size={16} /><span>{progress ? progress.stage + ' ' + percent + '%' : selectedModel}</span><ChevronDown size={13} />
+    </button>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent className="max-h-[90dvh] max-w-[600px] overflow-y-auto">
+        <DialogTitle>Local models</DialogTitle>
+        <DialogDescription>Choose a model for chat and Yuri. Downloads come from Hugging Face and stay on this PC.</DialogDescription>
+        {machine && <div className="rounded-xl bg-secondary/60 p-3 text-[13px] leading-relaxed">
+          <strong>{size(machine.total)} RAM · {size(machine.free)} available · {machine.cores} CPU threads</strong>
+          <p className="text-muted-foreground">{size(machine.disk)} free disk space · Graphics · {machine.gpu}</p>
+          <p>{size(info?.rows.reduce((n,m)=>n+(m.cached?m.bytes:m.partial||0),0)||0)} used by models · Only 0.8B supports images.</p>
+          {hw && <fieldset disabled={busy||generating||!!progress} className="mt-2 border-t pt-2">
+            <label className="flex flex-wrap items-center justify-between gap-2">Processor on next launch
+              <select className="max-w-full rounded border bg-background p-1" value={hw.mode} onChange={e=>manage('processor',e.target.value)}>
+                <option value="auto">Automatic</option><option value="cpu">CPU</option>
+                {hw.devices.map(d=><option key={d.id} value={d.id}>{d.id} · {d.name}</option>)}
+              </select>
+            </label>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+              <span>Running on {hw.backend}{hw.sample && ' · '+hw.sample.speed+' tokens/s'}</span>
+              <Button size="sm" variant="outline" onClick={()=>manage('benchmark')}>{busy&&!progress?'Working…':'Test speed'}</Button>
+            </div>
+            {hw.fallback && <p>GPU startup failed. X1 switched to CPU. Update your graphics driver before trying again.</p>}
+            {!hw.devices.length && <p>No compatible Vulkan GPU detected.</p>}
+          </fieldset>}
+        </div>}
+        {progress && <div role="status" className="grid gap-2 rounded-xl border p-3 text-sm">
+          <div>{progress.stage} {progress.id} · {percent}%</div>
+          <progress className="w-full accent-primary" max={progress.total} value={progress.received} />
+          <div className="flex items-center justify-between">{size(progress.received)} of {size(progress.total)}
+            {progress.stage === 'Downloading' && <Button variant="outline" size="sm" onClick={() => window.yuri?.cancelModel()}>Pause</Button>}
+          </div>
+        </div>}
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {generating && <p className="text-sm">Finish this response before switching.</p>}
+        <div className="divide-y">
+          {info?.rows.map(m => <div className="flex flex-wrap items-center justify-between gap-2 py-3" key={m.id}>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2 text-sm font-medium">{m.id}
+                {info.recommended === m.id && <span className="text-xs text-primary">Recommended</span>}
+              </div>
+              <p className="text-xs text-muted-foreground">{m.repo.split('/')[0]} · {size(m.bytes)} · {m.vision ? 'Text and images' : 'Text only'}</p>
+              {m.reason && <p className="text-xs text-muted-foreground">{m.reason}</p>}
+              {!!m.partial && <p className="text-xs">{size(m.partial)} downloaded · select Download to resume</p>}
+              {!m.active&&!m.vision&&(m.cached||!!m.partial)&&<button className="text-xs text-muted-foreground underline" disabled={busy||generating||!!progress} onClick={()=>manage('remove',m.id)}>Remove from PC</button>}
+            </div>
+            <Button size="sm" variant="outline" aria-label={(m.active ? 'Active ' : m.cached ? 'Use ' : 'Download ') + m.id}
+              disabled={m.active || !!m.reason || generating || busy || !!progress} onClick={() => choose(m.id)}>
+              {m.active ? <><Check />Active</> : m.cached ? 'Use model' : <><Download />Download</>}
+            </Button>
+          </div>)}
+        </div>
+      </DialogContent>
+    </Dialog>
+  </>
+}

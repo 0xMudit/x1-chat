@@ -5,7 +5,7 @@ $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $req = [Console]::ReadLine() | ConvertFrom-Json
 Add-Type -AssemblyName System.Speech
-if ($req.device -or $req.mode -in @('devices','hold','test')) {
+if ($req.device -or $req.pcm -or $req.mode -in @('devices','hold','test')) {
  Add-Type -TypeDefinition @'
 __INPUT__
 '@
@@ -21,6 +21,16 @@ if($req.mode -eq 'test'){
  $mic=[YuriInput]::new([string]$req.device)
  try{[Console]::WriteLine('READY');$sound=$mic.Capture($true);[Console]::Write((@{peak=[YuriInput]::Peak($sound)}|ConvertTo-Json -Compress))}finally{$mic.Dispose()}
  return
+}
+if ($req.pcm) {
+  $mic=[YuriInput]::new([string]$req.device)
+  try {
+    [Console]::WriteLine('READY')
+    $audio=if ($req.mode -eq 'hold') {$mic.Capture($false)} else {$mic.Utterance()}
+    if ($audio.Length -lt 6400 -or [YuriInput]::Peak($audio) -lt 550) {[Console]::Write('{"silence":true}');return}
+    [Console]::Write((@{pcm=[Convert]::ToBase64String($audio.ToArray())}|ConvertTo-Json -Compress))
+  } finally {$mic.Dispose()}
+  return
 }
 if ($req.mode -eq 'speak') {
   $voice = [System.Speech.Synthesis.SpeechSynthesizer]::new()

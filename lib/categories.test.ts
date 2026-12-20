@@ -1,0 +1,26 @@
+import { it,expect,afterEach } from 'vitest'
+import { useDesk,defaults,categoryNames,editCategory,assignCategory,toggleGroup } from './workspace'
+afterEach(()=>{useDesk.setState(defaults,true)})
+it('keeps empty categories and existing Workspace folders across chat moves',()=>{
+  useDesk.setState({folders:{one:'School'},notes:{'p:School':'Be concise'}})
+  expect(categoryNames(useDesk.getState())).toEqual(['School'])
+  expect(editCategory('','school')).toBe(false)
+  expect(editCategory('','Research')).toBe(true)
+  toggleGroup('folder:Research')
+  assignCategory('one','Research')
+  assignCategory('two','research')
+  expect(useDesk.getState().folders).toEqual({one:'Research',two:'Research'})
+  expect(categoryNames(useDesk.getState())).toEqual(['School','Research'])
+  expect(useDesk.getState().collapsedGroups).toEqual([])
+  assignCategory('temp-1','School')
+  expect(useDesk.getState().folders['temp-1']).toBeUndefined()
+})
+it('renames notes and drafts together, then removes only the grouping',()=>{
+  useDesk.setState({folders:{one:'Work',two:'Work'},drafts:{'folder:Work':'pending',one:'keep'},notes:{'p:Work':'Be concise'}})
+  expect(editCategory('Work','Design')).toBe(true)
+  expect(useDesk.getState().notes['p:Design']).toBe('Be concise')
+  expect(useDesk.getState().drafts['folder:Design']).toBe('pending')
+  expect(editCategory('Design','')).toBe(true)
+  expect(useDesk.getState().folders).toEqual({})
+  expect(useDesk.getState().drafts).toEqual({one:'keep'})
+})

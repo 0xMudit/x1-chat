@@ -3,10 +3,12 @@ import metadata from '../package.json'
 import { X1Mark } from './X1Mark'
 import { useRef, useState } from 'react'
 import {
-  History, Moon, MoreHorizontal, Pencil, Pin, PinOff, Plus, Search,
+  History, FolderInput, FolderPlus, Moon, MoreHorizontal, Pencil, Pin, PinOff, Plus, Search,
   PanelLeftClose, Settings, Sun, Trash2, Upload, X,
 } from 'lucide-react'
 import { UpdateButton } from '@/components/UpdateBanner'
+import { categoryNames, toggleGroup, useDesk } from '@/lib/workspace'
+import { Category, CategoryDialog, GroupHeading, type CategoryAction } from './Categories'
 import { Projects } from '@/components/Projects'
 import { useStore } from '@/store'
 import type { Chat } from '@/types'
@@ -43,22 +45,35 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
   const renameInputRef = useRef<HTMLInputElement>(null)
 
   const savedChats = chats.filter(c => !c.id.startsWith('temp-'))
-  const pinned = savedChats.filter(c => c.pinned)
-  const unpinned = savedChats.filter(c => !c.pinned)
+  const desk = useDesk()
+  const names = categoryNames(desk)
+  const [action, editCategory] = useState<CategoryAction | null>(null)
+  const expanded = (key: string) => !desk.collapsedGroups.includes(key)
+  const pinned = savedChats.filter(c => c.pinned && !desk.folders[c.id])
+  const recent = savedChats.filter(c => !c.pinned && !desk.folders[c.id])
+  const grouped = new Map<string, Chat[]>()
+  for (const chat of savedChats) {
+    const name = desk.folders[chat.id]
+    if (!name) continue
+    if (!grouped.has(name)) grouped.set(name, [])
+    grouped.get(name)!.push(chat)
+  }
   const q = search.trim().toLowerCase()
 
   function filter(list: Chat[]) {
-    if (!q) return list
+    if (!q || !expanded('tools')) return list
     return list.filter(c =>
+      (desk.folders[c.id] || '').toLowerCase().includes(q) ||
       (c.title || '').toLowerCase().includes(q) ||
       c.messages.some(m => (m.content || '').toLowerCase().includes(q))
     )
   }
 
-  function newChat() {
+  function newChat(category = '') {
     if (generating) return
     setSearch('')
-    setActiveId(null)
+    if (category) toggleGroup('folder:' + category, true)
+    setActiveId(null, category)
     onClose()
     requestAnimationFrame(() => document.getElementById('promptInput')?.focus())
   }
@@ -144,6 +159,9 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
               {c.pinned ? <PinOff /> : <Pin />}
               {c.pinned ? 'Unpin' : 'Pin to top'}
             </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => editCategory({ type: 'move', id: c.id })}>
+              <FolderInput />Move to category
+            </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => openRename(c)}>
               <Pencil />
               Rename
@@ -199,7 +217,7 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
 
         <div className="sidebar-actions">
           <Button
-            onClick={newChat}
+            onClick={() => newChat()}
             disabled={generating}
             variant="ghost" className="new-chat"
           >
@@ -207,7 +225,11 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
             New chat<span className="ml-auto text-[11px] font-medium opacity-80">Ctrl N</span>
           </Button>
 
-          <div className="relative">
+        </div>
+        <div className="sidebar-groups">
+          <GroupHeading label="Tools" group="tools" />
+          <div hidden={!expanded('tools')}>
+          <div className="relative mx-[10px]">
             <Search size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
             <Input
               type="search"
@@ -217,37 +239,39 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
               className="h-9 pl-10" aria-label="Search chats"
             />
           </div>
+          <Projects onNavigate={onClose}/>
+          </div>
+          <nav aria-label="Conversations">
+            {q && expanded('tools') ? <>
+              <div className="group-heading"><button type="button" onClick={() => setSearch('')}>Clear search<X size={14}/></button></div>
+              {renderChatList(savedChats) || <p className="px-3 text-xs text-muted-foreground">No matching chats</p>}
+            </> : <>
+              <GroupHeading label="Categories" group="categories">
+                <button title="New category" aria-label="New category" disabled={generating}
+                  onClick={() => editCategory({ type: 'create' })}><FolderPlus size={16} /></button>
+              </GroupHeading>
+              {expanded('categories') && names.map(name => {
+                const items = grouped.get(name) || []
+                items.sort((a,b) => Number(b.pinned) - Number(a.pinned))
+                return <Category key={name} name={name} count={items.length} start={() => newChat(name)} edit={editCategory}>
+                  {items.map(renderChatRow)}
+                </Category>
+              })}
+              {!!pinned.length && <>
+                <GroupHeading label="Pinned" group="pinned" />
+                {expanded('pinned') && renderChatList(pinned)}
+              </>}
+              {!!recent.length && <>
+                <GroupHeading label="Recent" group="recent" />
+                {expanded('recent') && renderChatList(recent)}
+              </>}
+            </>}
+          </nav>
         </div>
-
-        <Projects onNavigate={onClose}/>
-        {/* Chat lists */}
-        <nav className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 pb-2">
-          {savedChats.length > 0 && (
-            <>
-              {filter(pinned).length > 0 && (
-                <>
-                  <div className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                    Pinned
-                  </div>
-                  {renderChatList(pinned)}
-                </>
-              )}
-              {filter(unpinned).length > 0 && (
-                <>
-                  <div className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground">
-                    Recent
-                  </div>
-                  {renderChatList(unpinned)}
-                </>
-              )}
-              {q && filter(savedChats).length === 0 && (
-                <p className="px-2.5 py-2 text-xs text-muted-foreground">
-                  No chats match “{search.trim()}”
-                </p>
-              )}
-            </>
-          )}
-        </nav>
+        {action && <CategoryDialog action={action} done={changed => {
+          if (changed) setSearch('')
+          editCategory(null)
+        }} />}
 
         <div className="sidebar-footer">
           <button type="button" onClick={onSettings} aria-label="Settings" className="settings-link">

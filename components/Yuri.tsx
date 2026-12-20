@@ -53,6 +53,13 @@ export function Yuri({home=false}:{home?:boolean}) {
   useEffect(()=>window.yuri?.onWeb(s=>setWebStatus(s.finished?'':(s.total?s.index+' / '+s.total+' · ':'')+s.message)),[])
   const [taskLog,setTaskLog]=useState<string[]>([])
   const [taskStatus,setTaskStatus]=useState('')
+  const [taskPaused,setTaskPaused]=useState(false)
+  const [taskRunning,setTaskRunning]=useState(false)
+  const [recent,setRecent]=useState<string[]>([])
+  function record(kind:string,summary:string){
+    const stamp=new Date().toLocaleTimeString()
+    setRecent(items=>[stamp+' · '+kind+' · '+summary,...items].slice(0,20))
+  }
   const [view,setView]=useState<View>()
   const [steps,setSteps]=useState<Step[]>()
   const [progress,setProgress]=useState(0)
@@ -77,6 +84,8 @@ export function Yuri({home=false}:{home?:boolean}) {
     setChosen([])
     setTaskLog([])
     setTaskStatus('')
+    setTaskRunning(false)
+    setTaskPaused(false)
     setPhase('idle')
     setLive(false)
     setWindows(null)
@@ -239,10 +248,21 @@ export function Yuri({home=false}:{home?:boolean}) {
       setInput('')
       setPhase('working')
 
+      if(!apps.length && api.toolRequest){
+        const result=await api.toolRequest(text)
+        if(!current())return
+        if(result){
+          record('Connected tool',/confirmed delivery|returned a result|^Opened/.test(result.reply)?'Completed':'Check result')
+          setWebResult(result.content||'')
+          await respond(result.reply)
+          return
+        }
+      }
       if(!apps.length&&isBrowserRequest(text)){
         const browser=await api.webTask(text)
         if(!current())return
         if(browser){
+          record('Browser',browser.log?.length?browser.log.length+' recorded steps':'Request handled')
           setWebResult(browser.content||'')
           await respond(browser.reply)
           return
@@ -251,7 +271,10 @@ export function Yuri({home=false}:{home?:boolean}) {
       if(apps.length && /^(?:task\b|automate\b|help me\b|switch to (?!light mode|dark mode)|focus |use |go to |in |on |using |open (?:calculator|notepad|app |window )|launch (?:calculator|notepad)|copy |paste|describe |summarize |what(?:'s| is) (?:on|in) (?:app|window)|read |click |press |hit |select |move |wait |enter |fill |write |type |put |draft |transfer |take .+ from |i (?:want|would like) )/i.test(command)){
         setTaskLog([])
         setTaskStatus('Checking shared apps…')
-        const result=await api.task(text)
+        setTaskRunning(true)
+        setTaskPaused(false)
+        const result=await api.task(text).finally(()=>{setTaskRunning(false);setTaskPaused(false)})
+        record('Shared apps',('error' in result?'Stopped · ':'Finished · ')+(result.log?.length||0)+' steps')
         if(!current())return
         setTaskStatus('')
         setTaskLog(result.log||[])
@@ -430,6 +453,13 @@ export function Yuri({home=false}:{home?:boolean}) {
             {taskLog.map((line,i)=><li key={i} className="truncate">✓ {line}</li>)}
           </ol>}
           {taskStatus && <p className="text-primary" role="status">{taskStatus}</p>}
+          {taskRunning && <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="outline" onClick={async()=>setTaskPaused(!!await window.yuri?.pauseTask(!taskPaused))}>
+              {taskPaused?'Resume task':'Pause task'}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={()=>stop('Stopped.')}>Stop task</Button>
+            {taskPaused&&<span role="status">Paused after the current step. The task timeout still applies.</span>}
+          </div>}
         </div>}
         {windows && multi && <div className="space-y-2 rounded-xl border p-3 text-sm">
           <div className="flex items-center justify-between"><strong>Choose up to six apps</strong>
@@ -482,7 +512,7 @@ export function Yuri({home=false}:{home?:boolean}) {
           </div>
         </div>}
         {webStatus&&<div className="flex items-center gap-2 rounded-lg border p-2 text-sm"><span role="status" className="min-w-0 flex-1 truncate">{webStatus}</span><Button size="sm" variant="outline" onClick={()=>void window.yuri?.cancelWeb()}>Stop task</Button></div>}
-        {webResult&&<details className="rounded-xl border p-3 text-xs"><summary>Browser results and steps</summary><div className="mt-2 max-h-64 overflow-y-auto whitespace-pre-wrap break-words">{webResult}</div></details>}
+        {webResult&&<details className="rounded-xl border p-3 text-xs"><summary>Tool results and steps</summary><div className="mt-2 max-h-64 overflow-y-auto whitespace-pre-wrap break-words">{webResult}</div></details>}
         {!steps && !windows && <form className="flex items-center gap-1 rounded-xl border bg-background px-2 py-1.5 focus-within:border-primary"
           onSubmit={e=>{e.preventDefault();if(input.trim())void handle(input)}}>
           <input value={input} disabled={busy} maxLength={1000} onChange={e=>setInput(e.target.value)}
@@ -493,6 +523,11 @@ export function Yuri({home=false}:{home?:boolean}) {
         {phase==='talking'&&<Button size="sm" variant="outline" onClick={()=>quiet()}>Stop speaking</Button>}
         {remaining>0&&<p className="text-xs text-muted-foreground">Session ends in {Math.floor(remaining/60)}m {remaining%60}s</p>}
         {!windows&&<VoiceTools busy={busy} live={live} review={s=>{setInput(s);setReview(true)}}/>}
+        {!!recent.length && <details className="rounded-xl border p-3 text-xs">
+          <summary className="cursor-pointer">Task history · this session</summary>
+          <ol className="my-2 max-h-36 space-y-1 overflow-auto">{recent.map((s,i)=><li key={i}>{s}</li>)}</ol>
+          <button type="button" className="underline" onClick={()=>setRecent([])}>Clear history</button>
+        </details>}
         {!!taskLog.length&&<button className="text-left text-xs text-muted-foreground" onClick={()=>downloadText(JSON.stringify({completed:taskLog.length,steps:taskLog.map(line=>line.match(/^App [1-6] · (?:focus|describe|read|write|paste|move|click)/)?.[0]||'Completed step'),status:taskStatus.startsWith('Blocked')?'blocked':'completed'},null,2),'yuri-task.json','application/json')}>Export redacted task report</button>}
         {!windows&&!busy&&<Workflows yuri apply={v=>{setInput(v);setReview(true)}}/>}
         {!windows&&!busy&&<details className="rounded-xl border p-3 text-xs"><summary className="cursor-pointer">Reusable requests</summary>

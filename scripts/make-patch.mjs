@@ -36,6 +36,8 @@ while ((offset = installer.indexOf(header,offset)) !== -1) {
   if (file.startsWith('resources/app/') && !file.startsWith('resources/app/node_modules/') &&
       !file.startsWith('resources/app/public/offline/')) continue
   if (file === 'resources/engine/YuriWindow.exe' || file === 'resources/app.asar') continue
+  // Beta 14 has neither optional runtime. Include these blocks in the patch.
+  if (/^resources\/engine\/(vulkan|speech)\//.test(file)) continue
   const exe = file === 'X1 Chat.exe'
   // PE checksums and version/signature resources vary even for UI-only releases.
   const from = exe ? 65536 : 0

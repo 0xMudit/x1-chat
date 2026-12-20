@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { checkEngine, MODEL } from '@/lib/engine'
+import { checkEngine, activeModel } from '@/lib/engine'
 import pkg from '@/package.json'
 
 export const dynamic = 'force-dynamic'
@@ -20,7 +20,7 @@ export async function GET() {
     version: pkg.version,
     timestamp: new Date().toISOString(),
     environment: process.env.NODE_ENV || 'development',
-    model: MODEL,
+    model: activeModel(),
     engine: connected ? 'connected' : 'unreachable',
     engineStatus,
     errors,

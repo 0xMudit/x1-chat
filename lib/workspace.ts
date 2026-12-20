@@ -1,5 +1,6 @@
 import {create} from 'zustand'
 export const defaults={
+ categories:[] as string[], collapsedGroups:[] as string[],
  drafts:{} as Record<string,string>,folders:{} as Record<string,string>,pins:{} as Record<string,boolean>,notes:{} as Record<string,string>,
  voice:'Yuri',speed:1,device:'',chime:true,barge:false, font:16, calm:false, contrast:false, flows:{} as Record<string,string>, templates:[] as string[],prompts:{} as Record<string,string>,mode:'Balanced',idle:0
 }
@@ -14,6 +15,8 @@ export async function fetchDesk(){
  for(const k of Object.keys(defaults) as (keyof Desk)[]){
    if(v[k]!=null&&typeof v[k]===typeof defaults[k]&&Array.isArray(v[k])===Array.isArray(defaults[k]))Object.assign(init,{[k]:v[k]})
  }
+ init.categories=categoryNames(init)
+ init.collapsedGroups=init.collapsedGroups.filter(key=>typeof key==='string')
  useDesk.setState(init);ready=true
 }
 export function saveDesk(patch:Partial<Desk>,delay=0){
@@ -42,4 +45,54 @@ export function forget(id:string){
  delete folders[id];delete drafts[id]
  for(const k in pins)if(k.startsWith(id+'/'))delete pins[k]
  saveDesk({folders,pins,drafts})
+}
+
+// Existing Workspace labels and new empty categories share one name list.
+export function categoryNames(d: Pick<Desk,'categories'|'folders'>) {
+ return Array.from(new Set([...d.categories,...Object.values(d.folders)]
+   .filter(name=>typeof name==='string' && name.trim().length>0)))
+}
+
+export function toggleGroup(key:string, open?:boolean) {
+ const {collapsedGroups}=useDesk.getState()
+ const show=open ?? collapsedGroups.includes(key)
+ if(show!==collapsedGroups.includes(key))return
+ saveDesk({collapsedGroups:show ? collapsedGroups.filter(k=>k!==key) : [...collapsedGroups,key]})
+}
+
+export function assignCategory(id:string, name:string) {
+ if(id.startsWith('temp-'))return
+ const d=useDesk.getState()
+ const categories=categoryNames(d), folders={...d.folders}
+ const label=name.trim().slice(0,50)
+ const value=categories.find(n=>n.toLowerCase()===label.toLowerCase()) ?? label
+ if(value){
+   folders[id]=value
+   if(!categories.includes(value))categories.push(value)
+ }else delete folders[id]
+ saveDesk({folders,categories,collapsedGroups:d.collapsedGroups.filter(k=>value
+   ? k!=='categories' && k!=='folder:'+value : k!=='recent' && k!=='pinned')})
+}
+
+export function editCategory(previous:string, next:string) {
+ const d=useDesk.getState(), names=categoryNames(d)
+ const name=next.trim().slice(0,50)
+ if(!previous && !name || previous && !names.includes(previous))return false
+ if(name && names.some(n=>n!==previous && n.toLowerCase()===name.toLowerCase()))return false
+ const categories=previous ? names.map(n=>n===previous ? name : n).filter(Boolean) : [...names,name]
+ const folders={...d.folders},notes={...d.notes},drafts={...d.drafts}
+ if(previous){
+   for(const [id,folder] of Object.entries(folders))if(folder===previous){
+     if(name)folders[id]=name
+     else delete folders[id]
+   }
+   for(const [record,prefix] of [[notes,'p:'],[drafts,'folder:']] as const){
+     const old=record[prefix+previous]
+     delete record[prefix+previous]
+     if(name && old)record[prefix+name]=old
+   }
+ }
+ saveDesk({categories,folders,notes,drafts,collapsedGroups:d.collapsedGroups.filter(k=>
+   k!=='categories' && k!=='folder:'+previous && k!=='folder:'+name)})
+ return true
 }

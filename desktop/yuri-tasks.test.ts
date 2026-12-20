@@ -15,6 +15,17 @@ function setup(approved=false){
   return {manager,invoke,confirm,progress,model}
 }
 describe('hands-free tasks',()=>{
+  it('waits between steps and never replays a write when resumed',async()=>{
+    const {manager,invoke,progress}=setup(true)
+    progress.mockImplementationOnce(()=>manager.pause(true))
+    const running=manager.run('type hello into Message in app one then click Send in app two')
+    const count=(op:string)=>invoke.mock.calls.filter(([q])=>q.op===op).length
+    await vi.waitFor(()=>expect(count('write')).toBe(1))
+    expect(count('invoke')).toBe(0)
+    manager.pause(false)
+    await running
+    expect([count('write'),count('invoke')]).toEqual([1,1])
+  })
   it('routes switches, field transfers and commands using app names and numbers',()=>{
     const plan=parseTask('Yuri, switch to Notes then type hello into Message then copy Message from app one to Message in app two then click Send',apps)
     expect(plan?.map((s:{app:number;op:string})=>[s.app,s.op])).toEqual([[1,'focus'],[1,'write'],[1,'read'],[2,'paste'],[2,'click']])

@@ -1,0 +1,312 @@
+'use client'
+
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { ArrowLeft, AudioLines, Check, Cpu, MessageSquare, Monitor, Moon, RefreshCw, Sun } from 'lucide-react'
+import { DEFAULTS, useStore } from '@/store'
+import { saveDesk, useDesk } from '@/lib/workspace'
+import type { Settings } from '@/types'
+import { Button } from './ui/button'
+import { Input } from './ui/input'
+import { Switch } from './ui/switch'
+import { Textarea } from './ui/textarea'
+import { UpdateButton } from './UpdateBanner'
+import { X1Mark } from './X1Mark'
+import { Connections } from './Connections'
+import { Unplug } from 'lucide-react'
+import metadata from '../package.json'
+import './settings.css'
+
+const pages = [
+  { title: 'Appearance', icon: Monitor, detail: 'Choose how X1 Chat looks on this device.' },
+  { title: 'Chat', icon: MessageSquare, detail: 'Changes save automatically and apply to your next message.' },
+  { title: 'Local model', icon: Cpu, detail: 'Manage how the model uses your computer.' },
+  { title: 'Yuri', icon: AudioLines, detail: 'Choose the voice you hear and the microphone Yuri uses.' },
+  { title: 'Connections', icon: Unplug, detail: 'Connect tools to chat and Yuri. Review each external request before it runs.' },
+  { title: 'Updates', icon: RefreshCw, detail: 'Manage updates for the Windows beta.' },
+] as const
+
+function Row({ title, hint, children, wide }: { title: string; hint: string; children: ReactNode; wide?: boolean }) {
+  return <div className={'pref-row' + (wide ? ' pref-wide' : '')}>
+    <div><strong>{title}</strong><p>{hint}</p></div>
+    {children}
+  </div>
+}
+
+function Toggle({ title, hint, value, change }: { title: string; hint: string; value: boolean; change: (v: boolean) => void }) {
+  return <Row title={title} hint={hint}>
+    <Switch aria-label={title} checked={value} onCheckedChange={change} />
+  </Row>
+}
+
+function Appearance() {
+  const theme = useStore(s => s.theme)
+  const toggle = useStore(s => s.toggleTheme)
+  const { font, calm, contrast } = useDesk()
+  return <>
+    <h3>Theme</h3>
+    <div className="pref-themes">
+      {(['dark', 'light'] as const).map(mode => {
+        const Icon = mode === 'dark' ? Moon : Sun
+        return <button key={mode} type="button" className={'pref-theme pref-' + mode}
+          aria-pressed={theme === mode} onClick={() => { if (theme !== mode) toggle() }}>
+          <span className="pref-mini" aria-hidden="true"><i /><b /><span /></span>
+          <span className="pref-caption"><Icon size={16} />{mode === 'dark' ? 'Dark' : 'Light'}
+            {theme === mode && <Check size={17} className="ml-auto text-primary" />}
+          </span>
+        </button>
+      })}
+    </div>
+    <h3>Display</h3>
+    <Row title="Text size" hint="Adjust the size of chat text and controls." wide>
+      <label className="pref-slider"><input aria-label="Text size" type="range" min="13" max="21" value={font}
+        onChange={e => saveDesk({ font: +e.target.value }, 120)} /><span>{font} px</span></label>
+    </Row>
+    <Toggle title="High contrast" hint="Make borders and secondary text easier to see." value={contrast} change={contrast => saveDesk({ contrast })} />
+    <Toggle title="Reduce motion" hint="Limit animations and transitions." value={calm} change={calm => saveDesk({ calm })} />
+  </>
+}
+
+const personalities = {
+  Tutor: 'Teach in small steps. Ask a question to check understanding.',
+  Editor: 'Edit concisely and preserve my meaning.',
+  Developer: 'Give working code, tests and concise explanations.',
+}
+
+function updateChat(change: Partial<Settings>) {
+  const { settings, setSettings } = useStore.getState()
+  setSettings({ ...settings, ...change })
+}
+
+function Chat() {
+  const settings = useStore(s => s.settings)
+  const prompts = useDesk(s => s.prompts)
+  const options: Record<string, string> = { ...personalities, ...prompts }
+  const [name, setName] = useState('')
+  const [adding, setAdding] = useState(false)
+  const [draft, setDraft] = useState<string | null>(null)
+  const [notice, setNotice] = useState('')
+  const system = draft ?? settings.system
+  function savePrompt() {
+    if (draft !== null && draft !== settings.system) updateChat({ system: draft })
+    setDraft(null)
+  }
+  // Also commit a focused editor on native back navigation.
+  const pending = useRef<string | null>(null)
+  pending.current = draft
+  useEffect(() => () => {
+    if (pending.current !== null && pending.current !== useStore.getState().settings.system)
+      updateChat({ system: pending.current })
+  }, [])
+  return <>
+    <h3>Instructions</h3>
+    <div className="pref-tools">
+      <select aria-label="Personality" value={Object.keys(options).find(k => options[k] === system) ?? ''}
+        onChange={e => { setDraft(null); updateChat({ system: options[e.target.value] }); setNotice('') }}>
+        <option value="" disabled>Choose a preset</option>
+        {Object.keys(options).map(k => <option key={k}>{k}</option>)}
+      </select>
+      <Button variant="outline" size="sm" disabled={!system.trim() || system.length > 8000} onClick={() => { setAdding(true); setNotice('') }}>Save preset</Button>
+    </div>
+    {adding && <form className="pref-tools" onSubmit={e => {
+      e.preventDefault()
+      if (!name.trim() || name.trim() in options || !system.trim() || system.length > 8000) return
+      saveDesk({ prompts: { ...prompts, [name.trim()]: system } })
+      setNotice('Preset saved.'); setAdding(false); setName('')
+    }}>
+      <Input autoFocus aria-label="Preset name" maxLength={32} placeholder="Preset name" value={name} onChange={e => setName(e.target.value)} />
+      <Button size="sm" disabled={!name.trim() || name.trim() in options || !system.trim() || system.length > 8000}>Save</Button>
+      <Button type="button" variant="ghost" size="sm" onClick={() => setAdding(false)}>Cancel</Button>
+      {name.trim() in options && <p role="alert">Choose a different preset name.</p>}
+    </form>}
+    <Textarea aria-label="System prompt" rows={4} maxLength={100000} value={system}
+      placeholder="For example, give a short answer first, then explain the details."
+      onChange={e => { setDraft(e.target.value); setNotice('') }} onBlur={savePrompt} />
+    <p className="pref-help" role="status">{notice || (system.length > 8000 ? 'Presets can contain up to 8,000 characters.' : 'These instructions apply to all chats. Leave blank to use the default behavior.')}</p>
+    <h3>Conversations</h3>
+    <Toggle title="Auto-generate chat titles" hint="Name a new chat from its first message." value={settings.autoTitle} change={autoTitle => updateChat({ autoTitle })} />
+    <Toggle title="Show performance stats" hint="Show token counts and generation speed." value={settings.showPerf} change={showPerf => updateChat({ showPerf })} />
+    <h3>Response limits</h3>
+    <NumberSetting field="ctx" title="Context window" hint="512 to 8,192 tokens, including the reply." min={512} max={8192} />
+    <NumberSetting field="predict" title="Max output tokens" hint="Use −1 for no extra limit, up to the available context." min={-1} max={8192} />
+    <NumberSetting field="temp" title="Temperature" hint="Lower values give more predictable answers. Range 0 to 2." min={0} max={2} />
+    <Button className="mt-5" variant="outline" onClick={() => {
+      updateChat({ ...DEFAULTS, sidebarCollapsed: settings.sidebarCollapsed })
+      setDraft(null); setAdding(false); setNotice('Chat defaults restored.')
+    }}>Reset chat defaults</Button>
+  </>
+}
+
+function NumberSetting({ field, title, hint, min, max }: {
+  field: 'ctx' | 'predict' | 'temp'; title: string; hint: string; min: number; max: number
+}) {
+  const value = useStore(s => s.settings[field])
+  const [edit, setEdit] = useState<string | null>(null)
+  const n = Number(edit)
+  const invalid = edit !== null && (edit === '' || n < min || n > max || !Number.isFinite(n) || (field !== 'temp' && !Number.isInteger(n)))
+  return <Row title={title} hint={hint}>
+    <div className="pref-number">
+      <Input type="number" min={min} max={max} step={field === 'temp' ? 0.05 : 1}
+        aria-label={title} aria-invalid={invalid} value={edit ?? value}
+        onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }}
+        onChange={e => setEdit(e.target.value)} onBlur={() => {
+          if (edit !== null && !invalid && value !== n) updateChat({ [field]: n })
+          setEdit(null)
+        }} />
+      {invalid && <p role="alert">Use {min} to {max}.</p>}
+    </div>
+  </Row>
+}
+
+function Engine() {
+  const selectedModel = useStore(s => s.selectedModel)
+  const { mode, idle } = useDesk()
+  const [pendingMode, setMode] = useState<string>()
+  const [pendingIdle, setIdle] = useState<number>()
+  const [busy, setBusy] = useState(false)
+  const [status, setStatus] = useState('')
+  const config = { mode: pendingMode ?? mode, idle: pendingIdle ?? idle }
+  async function run(action: 'apply' | 'verify') {
+    if (!window.yuri) { setStatus('Open X1 Chat for Windows to use this control.'); return }
+    if (!document.hasFocus()) { setStatus('Bring X1 Chat to the front and try again.'); return }
+    setBusy(true)
+    try {
+      if (action === 'verify') {
+        setStatus('Checking the selected model…')
+        setStatus(await window.yuri.verify() ? 'The selected model passed verification.' : 'The selected model failed verification. Switch models and retry.')
+      } else {
+        setStatus('Applying settings…')
+        if (!await window.yuri.performance(config)) throw Error()
+        saveDesk(config)
+        setStatus('Restart X1 Chat to use these settings.')
+      }
+    } catch { setStatus('Couldn’t complete this request. Try again in X1 Chat for Windows.') }
+    finally { setBusy(false) }
+  }
+  return <>
+    <h3>Performance</h3>
+    <Row title="CPU mode" hint="Choose a balance between speed and processor use." wide>
+      <select aria-label="CPU mode" disabled={busy} value={config.mode} onChange={e => { setMode(e.target.value); setStatus('') }}>
+        {['Quiet', 'Balanced', 'Fast'].map(v => <option key={v}>{v}</option>)}
+      </select>
+    </Row>
+    <Row title="Idle memory release" hint="Free memory when X1 is idle. Your next reply may take longer." wide>
+      <select aria-label="Idle memory release" disabled={busy} value={config.idle} onChange={e => { setIdle(+e.target.value); setStatus('') }}>
+        {[0, 5, 15, 30].map(v => <option value={v} key={v}>{v ? 'After ' + v + ' minutes' : 'Keep in memory'}</option>)}
+      </select>
+    </Row>
+    <div className="pref-tools mt-4">
+      <Button disabled={busy} onClick={() => run('apply')}>Apply changes</Button>
+      <p>Requires an app restart.</p>
+    </div>
+    <h3>Model files</h3>
+    <Row title={selectedModel || 'Qwen3.5-0.8B'} hint="Check the selected model files against their published hashes." wide>
+      <Button variant="outline" disabled={busy} onClick={() => run('verify')}>Verify models</Button>
+    </Row>
+    <p role="status" className="pref-help">{status}</p>
+  </>
+}
+
+function YuriSettings() {
+  const [language,setLanguage]=useState('en')
+  const [progress,setProgress]=useState<number|null>(null)
+  useEffect(()=>{
+    if(!window.yuri?.language)return
+    void window.yuri.language().then(r=>setLanguage(r.language)).catch(()=>{})
+    return window.yuri.onVoiceDownload(setProgress)
+  },[])
+  const { voice, speed, chime, barge, device } = useDesk()
+  const [devices, setDevices] = useState<string[]>([])
+  const [voices, setVoices] = useState<string[]>([])
+  const [notice, setNotice] = useState('')
+  useEffect(() => {
+    let active = true
+    if (!window.yuri) setNotice('Open the Windows app to see installed microphones and voices.')
+    else void window.yuri.devices().then(data => {
+      if (active) { setDevices(data.devices); setVoices(data.voices) }
+    }).catch(() => { if (active) setNotice('Windows voice information is unavailable.') })
+    return () => { active = false }
+  }, [])
+  return <>
+    <h3>Speech</h3>
+    <Row title="Voice input" hint="Hindi and Hinglish use a 57 MiB offline speech pack. Review each transcript before running it. Wake words and stop commands stay in English." wide>
+      <select aria-label="Voice input" value={language} disabled={progress!==null} onChange={async e=>{
+        const value=e.target.value
+        if(!window.yuri?.language)return setNotice('Voice input needs the Windows app.')
+        setProgress(0)
+        try{
+          const r=await window.yuri.language(value)
+          setLanguage(r.language);setNotice(r.error||'Voice input saved.')
+        }catch{setNotice('Could not change voice input.')}
+        finally{setProgress(null)}
+      }}>
+        <option value="en">English · Windows</option>
+        <option value="hi">हिन्दी · Download pack</option>
+        <option value="mixed">Hinglish · Download pack</option>
+      </select>
+    </Row>
+    {progress!==null&&<p role="status">Preparing speech pack · {progress}%</p>}
+    <Row title="Reply voice" hint="Preview voices in Talk to Yuri under Voice & microphone." wide>
+      <select aria-label="Reply voice" value={voice} onChange={e => saveDesk({ voice: e.target.value })}>
+        {Array.from(new Set(['Yuri', 'Heart', 'Bella', ...voices, voice])).map(v => <option key={v} value={v}>{v === 'Yuri' ? 'Yuri · Film voice' : v}</option>)}
+      </select>
+    </Row>
+    <Row title="Speaking speed" hint="Adjust the pace of spoken replies." wide>
+      <label className="pref-slider"><input aria-label="Speaking speed" type="range" min=".75" max="1.35" step=".05" value={speed} onChange={e => saveDesk({ speed: +e.target.value }, 120)} /><span>{speed}×</span></label>
+    </Row>
+    <h3>Listening</h3>
+    <Row title="Microphone" hint="Choosing an input does not start listening." wide>
+      <select aria-label="Microphone" value={device} onChange={e => saveDesk({ device: e.target.value })}>
+        <option value="">Windows default</option>
+        {Array.from(new Set([...devices, device])).filter(Boolean).map(v => <option key={v}>{v}</option>)}
+      </select>
+    </Row>
+    <Toggle title="Wake sound" hint="Play a chime after “Hey Yuri”." value={chime} change={chime => saveDesk({ chime })} />
+    <Toggle title="Interrupt with “Wait”" hint="Listen for “Wait” during live replies. Use headphones to avoid feedback." value={barge} change={barge => saveDesk({ barge })} />
+    <p className="pref-help" role="status">{notice}</p>
+  </>
+}
+
+function Updates() {
+  return <>
+    <h3>Windows beta</h3>
+    <Row title="X1 Chat" hint={'Version ' + metadata.version} wide><UpdateButton standalone /></Row>
+    <Row title="What’s new" hint="Read the changes in recent versions." wide>
+      <Button variant="outline" onClick={() => window.dispatchEvent(new Event('x1-changelog'))}>View changelog</Button>
+    </Row>
+    <p className="pref-help">X1 checks GitHub every 30 minutes while running. Updates reuse the local model and install when you quit or choose Restart to update.</p>
+  </>
+}
+
+export function SettingsPage({ onBack }: { onBack: () => void }) {
+  const [index, select] = useState(0)
+  const page = pages[index]
+  const content = useRef<HTMLElement>(null)
+  useEffect(() => {
+    content.current?.scrollTo(0, 0)
+    content.current?.querySelector('h2')?.focus({ preventScroll: true })
+  }, [index])
+  return <div className="prefs">
+    <div className="pref-rail">
+      <button className="pref-back" type="button" onClick={onBack}><ArrowLeft size={17} /> Back to chat</button>
+      <h1>Settings</h1>
+      <nav aria-label="Settings">
+        {pages.map(({ title, icon: Icon }, i) =>
+          <button key={title} type="button" aria-current={i === index ? 'page' : undefined}
+            onClick={() => select(i)}><Icon size={17} />{title}</button>)}
+      </nav>
+      <div className="pref-brand"><X1Mark /> X1 Chat <span>v{metadata.version}</span></div>
+    </div>
+    <main ref={content} aria-labelledby="settings-heading">
+      <div className="pref-panel">
+        <h2 id="settings-heading" tabIndex={-1}>{page.title}</h2>
+        <p>{page.detail}</p>
+        {index === 0 && <Appearance />}
+        {index === 1 && <Chat />}
+        {index === 2 && <Engine />}
+        {index === 3 && <YuriSettings />}
+        {index === 4 && <Connections />}
+        {index === 5 && <Updates />}
+      </div>
+    </main>
+  </div>
+}

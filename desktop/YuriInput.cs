@@ -70,6 +70,20 @@ public sealed class YuriInput : Stream {
   while(n++<(test?25:150)&&!release.IsCompleted){int count=Read(b,0,b.Length);audio.Write(b,0,count);}
   audio.Position=0;return audio;
  }
+ public MemoryStream Utterance(){
+  var audio=new MemoryStream();var b=new byte[3200];
+  int quiet=0,spoken=0;
+  for(int i=0;i<150;i++){
+   int count=Read(b,0,b.Length);
+   int peak=0;
+   for(int k=0;k+1<count;k+=2)peak=Math.Max(peak,Math.Abs((int)BitConverter.ToInt16(b,k)));
+   if(peak>550){spoken++;quiet=0;}else quiet++;
+   audio.Write(b,0,count);
+   if(spoken>=2&&quiet>=11)break;
+   if(spoken<2&&i>=85)return new MemoryStream();
+  }
+  audio.Position=0;return audio;
+ }
  public static int Peak(MemoryStream s){
   var buf=s.ToArray();int peak=0;for(int i=0;i+1<buf.Length;i+=2)peak=Math.Max(peak,Math.Abs((int)BitConverter.ToInt16(buf,i)));
   return peak;

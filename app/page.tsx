@@ -6,12 +6,14 @@ import { Welcome } from '@/components/Welcome'
 import { useEffect, useState, useRef } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { useStore } from '@/store'
+import { toggleGroup } from '@/lib/workspace'
 import { useGenerate } from '@/hooks/useGenerate'
 import { Sidebar } from '@/components/Sidebar'
 import { Header } from '@/components/Header'
 import { MessageList } from '@/components/MessageList'
 import { Composer } from '@/components/Composer'
-import { SettingsDialog, ModelInfoDialog, ShortcutsDialog } from '@/components/Dialogs'
+import { SettingsPage } from '@/components/SettingsPage'
+import { ModelInfoDialog, ShortcutsDialog } from '@/components/Dialogs'
 import { UpdateBanner } from '@/components/UpdateBanner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { downloadText, cn } from '@/lib/utils'
@@ -24,6 +26,7 @@ function setDesktopCollapsed(collapsed?: boolean) {
 
 export default function Home() {
   const collapsed = useStore(s => !!s.settings.sidebarCollapsed)
+  const pendingCategory = useStore(s => s.pendingCategory)
   const { hydrate, chats, activeId, selectedModel, generating, setActiveId } = useStore()
   const home = !chats.find(c=>c.id===activeId)?.messages.length
   const { send, stop, regenerate } = useGenerate()
@@ -35,6 +38,7 @@ export default function Home() {
   const [showExport, setShowExport]       = useState(false)
   const [errorMsg, setErrorMsg]           = useState('')
   const importRef = useRef<HTMLInputElement>(null)
+  const cameFromChat = useRef(false)
 
   // Hydrate store from localStorage then signal Header to load models
   useEffect(() => {
@@ -49,10 +53,46 @@ export default function Home() {
     return () => desktop.removeEventListener('change', resetDrawer)
   }, [])
 
+  // Keep the conversation mounted while the settings page is visible.
+  useEffect(() => {
+    const sync = () => {
+      const open = window.location.hash === '#settings'
+      setShowSettings(open)
+      setSidebarOpen(false)
+      if (!open) requestAnimationFrame(() => document.getElementById('promptInput')?.focus())
+    }
+    if (window.location.hash === '#settings') sync()
+    window.addEventListener('hashchange', sync)
+    return () => window.removeEventListener('hashchange', sync)
+  }, [])
+
+  function openSettings() {
+    cameFromChat.current = true
+    window.location.hash = 'settings'
+  }
+
+  function closeSettings() {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+    if (cameFromChat.current) {
+      window.history.back()
+      return
+    }
+    window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+    setShowSettings(false)
+    requestAnimationFrame(() => document.getElementById('promptInput')?.focus())
+  }
+
   // Global keyboard shortcuts
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.defaultPrevented || document.querySelector('[role="dialog"],[role="alertdialog"]')) return
+      if (showSettings) {
+        if (e.key === 'Escape' || (e.ctrlKey && e.key === ',')) {
+          e.preventDefault()
+          if (!e.repeat) closeSettings()
+        }
+        return
+      }
       const inInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(
         (document.activeElement as HTMLElement)?.tagName ?? ''
       )
@@ -72,13 +112,14 @@ export default function Home() {
         else setSidebarOpen(v => !v)
       } else if (e.ctrlKey && !e.shiftKey && e.key === 'f') {
         e.preventDefault()
+        toggleGroup('tools', true)
         if (window.matchMedia('(min-width: 768px)').matches) setDesktopCollapsed(false)
         else setSidebarOpen(true)
         setTimeout(() => document.querySelector<HTMLInputElement>('input[type=search]')?.focus(), 100)
       } else if (e.ctrlKey && e.key === 'e' && !home) {
         e.preventDefault(); setShowExport(v => !v)
       } else if (e.ctrlKey && e.key === ',') {
-        e.preventDefault(); setShowSettings(true)
+        e.preventDefault(); if (!e.repeat) openSettings()
       } else if (e.key === 'Escape') {
         if (sidebarOpen) setSidebarOpen(false)
         else if (generating) stop()
@@ -93,7 +134,7 @@ export default function Home() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [sidebarOpen, chats, activeId, generating, setActiveId, stop, home])
+  }, [showSettings, sidebarOpen, chats, activeId, generating, setActiveId, stop, home])
 
   // ── Export helpers ──
   function exportMd() {
@@ -145,7 +186,8 @@ export default function Home() {
 
   return (
     <TooltipProvider delayDuration={350}>
-      <div className="flex h-screen overflow-hidden bg-background">
+      {showSettings && <SettingsPage onBack={closeSettings} />}
+      <div className={cn('h-screen overflow-hidden bg-background', showSettings ? 'hidden' : 'flex')}>
         {/* Mobile sidebar overlay */}
         <div
           onClick={() => setSidebarOpen(false)}
@@ -161,7 +203,7 @@ export default function Home() {
           open={sidebarOpen}
           onClose={() => setSidebarOpen(false)}
           onDesktopToggle={() => setDesktopCollapsed()}
-          onSettings={() => setShowSettings(true)}
+          onSettings={openSettings}
           onImport={() => importRef.current?.click()}
         />
 
@@ -181,7 +223,7 @@ export default function Home() {
             onExportJson={exportJson}
           />
 
-          <DeskInit/><WebProgress/>
+          <WebProgress/>
           <div id="chat-search-slot" />
           {!home && <MessageList onRegenerate={regenerate} />}
 
@@ -193,17 +235,14 @@ export default function Home() {
           )}
 
           {home
-            ? <HomeWorkspace><Composer key={activeId||"new"} home onSubmit={send} onStop={stop}/></HomeWorkspace>
+          ? <HomeWorkspace><Composer key={activeId || (pendingCategory ? 'folder:'+pendingCategory : 'new')} home onSubmit={send} onStop={stop}/></HomeWorkspace>
             : <Composer key={activeId||"new"} onSubmit={send} onStop={stop}/>}
         </main>
 
         {/* Dialogs */}
-        <SettingsDialog open={showSettings} onClose={() => setShowSettings(false)} />
         <ModelInfoDialog open={showModelInfo} onClose={() => setShowModelInfo(false)} modelName={selectedModel} />
         <ShortcutsDialog open={showShortcuts} onClose={() => setShowShortcuts(false)} />
 
-        <Welcome />
-        <UpdateBanner />
 
         {/* Hidden import input */}
         <input
@@ -218,6 +257,9 @@ export default function Home() {
           }}
         />
       </div>
+      <DeskInit />
+      <Welcome />
+      <UpdateBanner />
     </TooltipProvider>
   )
 }

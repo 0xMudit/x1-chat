@@ -10,6 +10,21 @@ type Result<T> = Promise<T | {error:string}>
 declare global {
   interface Window {
     yuri?: {
+      modelLibrary():Promise<import('./ModelPicker').Library>
+      manageModel(input:{op:string;id?:string}):Promise<{error?:string}>
+      language(value?:string):Promise<{language:string;error?:string}>
+      onVoiceDownload(fn:(value:number)=>void):()=>void
+      pauseTask(value:boolean):Promise<boolean>
+      selectModel(id:string):Promise<{id?:string;error?:string}>
+      cancelModel():Promise<void>
+      onModelProgress(cb:(value:import('./ModelPicker').ModelProgress|null)=>void):()=>void
+      connections(input:{op:string;service?:string;kind?:string;url?:string;token?:string;tool?:string;field?:string;clientId?:string}):Promise<{
+        items?:{service:string;kind:string;host:string;tool?:string;field?:string}[]
+        tools?:{name:string;fields:string[];required:string[]}[]
+        error?:string
+      }>
+      toolRequest(text:string):Promise<{reply:string;content?:string}|undefined>
+      cancelTool():Promise<void>
       synthesize(data:{text:string;speed:number;mix:number}):Promise<Float32Array>
       silence():Promise<void>
       devices():Promise<{devices:string[];voices:string[];languages:string[]}>

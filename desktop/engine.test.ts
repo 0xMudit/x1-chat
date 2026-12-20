@@ -6,12 +6,8 @@ import engine from './engine.cjs'
 import pkg from '../package.json'
 
 describe('Windows installer model payload', () => {
-  it('keeps both GGUF files in the main archive with the engine', () => {
-    const model = pkg.build.extraResources.find(resource => resource.to === 'model')
-    expect(model?.filter).toEqual([
-      'Qwen3.5-0.8B-Heretic-Uncensored.Q4_K_M.gguf',
-      'Qwen3.5-0.8B-Heretic-Uncensored.mmproj-Q8_0.gguf',
-    ])
+  it('installs the engine without bundling model weights', () => {
+    expect(pkg.build.extraResources.some(r => r.to === 'model')).toBe(false)
     expect(pkg.build.nsis.preCompressedFileExtensions).not.toContain('.gguf')
     expect(pkg.build.extraResources.some(resource => resource.to === 'engine')).toBe(true)
   })

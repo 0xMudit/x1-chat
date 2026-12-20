@@ -1,8 +1,21 @@
-X1 Chat bundles the following unmodified files from mradermacher/Qwen3.5-0.8B-Heretic-Uncensored-GGUF under Apache License 2.0 (see Apache-2.0.txt).
+X1 Chat downloads the following unmodified starter files from mradermacher/Qwen3.5-0.8B-Heretic-Uncensored-GGUF when needed under Apache License 2.0 (see Apache-2.0.txt).
 https://huggingface.co/mradermacher/Qwen3.5-0.8B-Heretic-Uncensored-GGUF
 Qwen3.5-0.8B-Heretic-Uncensored.Q4_K_M.gguf
 Qwen3.5-0.8B-Heretic-Uncensored.mmproj-Q8_0.gguf
 
+Optional text models download directly from Hugging Face only when selected. See each repository for its license, attribution and model card.
+https://huggingface.co/unsloth/Qwen3.5-2B-GGUF
+https://huggingface.co/unsloth/Qwen3.5-4B-GGUF
+https://huggingface.co/DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP-GGUF
+https://huggingface.co/mradermacher/Qwen3.6-21B-IQ-Ultra-Heretic-Uncensored-Thinking-GGUF
+https://huggingface.co/DavidAU/Qwen3.6-27B-Heretic-Uncensored-FINETUNE-NEO-CODE-Di-IMatrix-MAX-GGUF
+https://huggingface.co/DavidAU/Qwen3.6-40B-Claude-4.6-Opus-Deckard-Heretic-Uncensored-Thinking-NEO-CODE-Di-IMatrix-MAX-GGUF
+
 Inference uses llama.cpp b13465 (MIT, see llama.cpp-LICENSE.txt).
 https://github.com/ggml-org/llama.cpp/releases/tag/b13465
 The bundled OpenMP license is in engine/LICENSE-LLVM-OpenMP.
+
+Optional graphics acceleration uses llama.cpp b13465 Vulkan. Offline multilingual transcription uses whisper.cpp b5907 (MIT, see whisper.cpp-LICENSE.txt).
+https://github.com/ggml-org/whisper.cpp/releases/tag/b5907
+https://huggingface.co/ggerganov/whisper.cpp/blob/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base-q5_1.bin
+https://github.com/openai/whisper/blob/main/LICENSE

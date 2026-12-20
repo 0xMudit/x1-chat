@@ -1,0 +1,98 @@
+[
+  {
+    "id": "Qwen3.5-0.8B",
+    "ram": 4,
+    "repo": "mradermacher/Qwen3.5-0.8B-Heretic-Uncensored-GGUF",
+    "revision": "85bb748700a53ea7b88d2036d7a8df3aefa3ce74",
+    "files": [
+      {
+        "name": "Qwen3.5-0.8B-Heretic-Uncensored.Q4_K_M.gguf",
+        "bytes": 529298336,
+        "sha256": "b1eef814337586e85f496eb53e86ddc2b151ee6a83249e95a66efb9585c70f42"
+      },
+      {
+        "name": "Qwen3.5-0.8B-Heretic-Uncensored.mmproj-Q8_0.gguf",
+        "bytes": 115923936,
+        "sha256": "ba56bf5580a809a43df5b1c01d641ed393fd3060754deb4083cac13d825cee20"
+      }
+    ]
+  },
+  {
+    "id": "Qwen3.5-2B",
+    "ram": 8,
+    "repo": "unsloth/Qwen3.5-2B-GGUF",
+    "revision": "f6d5376be1edb4d416d56da11e5397a961aca8ae",
+    "files": [
+      {
+        "name": "Qwen3.5-2B-Q4_K_M.gguf",
+        "bytes": 1280835840,
+        "sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223"
+      }
+    ]
+  },
+  {
+    "id": "Qwen3.5-4B",
+    "ram": 12,
+    "repo": "unsloth/Qwen3.5-4B-GGUF",
+    "revision": "e87f176479d0855a907a41277aca2f8ee7a09523",
+    "files": [
+      {
+        "name": "Qwen3.5-4B-Q4_K_M.gguf",
+        "bytes": 2740937888,
+        "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"
+      }
+    ]
+  },
+  {
+    "id": "Qwen3.5-9B",
+    "ram": 16,
+    "repo": "DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP-GGUF",
+    "revision": "44338b9e1de418f4b7452a8289159d6ae48774cb",
+    "files": [
+      {
+        "name": "Qwen3.5-9B-The-Defiant-Fable-Uncnr-Heretic-NEO-MAX-Q4_K_M.gguf",
+        "bytes": 6828993824,
+        "sha256": "d33db5e583b9c9251402e876443791bc979f12af934bfb0630eadfb456279f84"
+      }
+    ]
+  },
+  {
+    "id": "Qwen3.6-21B",
+    "ram": 24,
+    "repo": "mradermacher/Qwen3.6-21B-IQ-Ultra-Heretic-Uncensored-Thinking-GGUF",
+    "revision": "a105393313b3d7f335e6fd4a5dd9a7e373394f18",
+    "files": [
+      {
+        "name": "Qwen3.6-21B-IQ-Ultra-Heretic-Uncensored-Thinking.Q4_K_M.gguf",
+        "bytes": 12852817792,
+        "sha256": "15c440661d833b28adff83ead05abcec9e7b2589c09f6c1f95f91642df413279"
+      }
+    ]
+  },
+  {
+    "id": "Qwen3.6-27B",
+    "ram": 32,
+    "repo": "DavidAU/Qwen3.6-27B-Heretic-Uncensored-FINETUNE-NEO-CODE-Di-IMatrix-MAX-GGUF",
+    "revision": "c64d9b9e1ee38ad10f2806b1ba7e6125636a47d6",
+    "files": [
+      {
+        "name": "Qwen3.6-27B-NEO-CODE-HERE-2T-OT-Q4_K_M.gguf",
+        "bytes": 16861398400,
+        "sha256": "4b271d8bb53345513fcfc52eb2c38f91ecfd3c7d978e43481d335fca47a595a3"
+      }
+    ]
+  },
+  {
+    "id": "Qwen3.6-40B",
+    "ram": 48,
+    "repo": "DavidAU/Qwen3.6-40B-Claude-4.6-Opus-Deckard-Heretic-Uncensored-Thinking-NEO-CODE-Di-IMatrix-MAX-GGUF",
+    "revision": "55e8e0c9ac4376539f3ab91c16f53db4e3a6f2b4",
+    "files": [
+      {
+        "name": "Qwen3.6-40B-Deck-Opus-NEO-CODE-HERE-2T-OT-Q4_K_M.gguf",
+        "bytes": 24253604896,
+        "sha256": "6533e19802f02af3524ae499a5f10b07667913c8ffa6bf4f055e83ea525a9fba"
+      }
+    ]
+  }
+]

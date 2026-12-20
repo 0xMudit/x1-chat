@@ -37,6 +37,25 @@ if (process.platform === 'win32') {
     },
     startTasks: tokens => ipcRenderer.invoke('yuri:start-tasks',tokens),
     webTask:text=>ipcRenderer.invoke('yuri:web-task',text),
+    modelLibrary:()=>ipcRenderer.invoke('yuri:model-library'),
+    manageModel:input=>ipcRenderer.invoke('yuri:model-manage',input),
+    language:value=>ipcRenderer.invoke('yuri:language',value),
+    onVoiceDownload:fn=>{
+      const update=(_,v)=>fn(v)
+      ipcRenderer.on('yuri:voice-download',update)
+      return ()=>ipcRenderer.removeListener('yuri:voice-download',update)
+    },
+    pauseTask:value=>ipcRenderer.invoke('yuri:pause-task',value),
+    selectModel:id=>ipcRenderer.invoke('yuri:model-select',id),
+    cancelModel:()=>ipcRenderer.invoke('yuri:model-cancel'),
+    onModelProgress:callback=>{
+      const fn=(_,progress)=>callback(progress)
+      ipcRenderer.on('yuri:model-progress',fn)
+      return ()=>ipcRenderer.removeListener('yuri:model-progress',fn)
+    },
+    connections:request=>ipcRenderer.invoke('yuri:connections',request),
+    toolRequest:text=>ipcRenderer.invoke('yuri:tool-request',text),
+    cancelTool:()=>ipcRenderer.invoke('yuri:tool-cancel'),
     cancelWeb:()=>ipcRenderer.invoke('yuri:web-cancel'),
     onWeb:callback=>{
       const fn=(_,value)=>callback(value)

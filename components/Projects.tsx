@@ -1,6 +1,6 @@
 import {Workflows} from './Workflows'
 import {ProjectEditor} from './ProjectEditor'
-import {useDesk,saveDesk,fetchDesk} from '@/lib/workspace'
+import {useDesk,saveDesk,fetchDesk,categoryNames,assignCategory} from '@/lib/workspace'
 import {useStore} from '@/store'
 import type {Chat} from '@/types'
 import {useState,useEffect,useRef} from 'react'
@@ -42,7 +42,7 @@ export function Projects({onNavigate}:{onNavigate:()=>void}){
  const project=chat&&d.folders[chat.id]||''
  useEffect(()=>{setFind(false);search('');jump(0);setCompare([])},[activeId])
  useEffect(()=>{
-  const hot=(e:KeyboardEvent)=>{if(e.ctrlKey&&e.shiftKey&&e.key.toLowerCase()==='f'){e.preventDefault();setFind(true)}}
+  const hot=(e:KeyboardEvent)=>{if(location.hash!=='#settings'&&e.ctrlKey&&e.shiftKey&&e.key.toLowerCase()==='f'){e.preventDefault();setFind(true)}}
   window.addEventListener('keydown',hot)
   return ()=>window.removeEventListener('keydown',hot)
  },[])
@@ -67,7 +67,7 @@ export function Projects({onNavigate}:{onNavigate:()=>void}){
  const saved=chats.filter(c=>!c.id.startsWith('temp-'))
  return <>
  <div className="project-nav print:hidden">
-  <button onClick={()=>{setFolder(project);setOpen(true);setNotice('')}} className="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 hover:bg-accent"><Folder size={14}/>{project||'Workspace'}</button>
+  <button onClick={()=>{setFolder(project);setOpen(true);setNotice('')}} className="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 hover:bg-accent"><Folder size={14}/>Workspace</button>
   <ProjectEditor/><Workflows apply={text=>{onNavigate();window.dispatchEvent(new CustomEvent('x1-compose',{detail:text}))}}/>
   {!!chat?.messages.length&&<button className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 hover:bg-accent" onClick={()=>{onNavigate();setFind(!find)}}><Search size={13}/>Find in this chat</button>}
  </div>
@@ -80,8 +80,8 @@ export function Projects({onNavigate}:{onNavigate:()=>void}){
  <DialogTitle>Workspace</DialogTitle><DialogDescription>Organize saved conversations and control what the local model can use.</DialogDescription>
  {chat&&!isTemp&&<div className="space-y-2">
  <div className="flex gap-2"><input className="flex-1 rounded-lg border bg-background p-2 text-sm" value={folder} onChange={e=>setFolder(e.target.value)} list="folders" maxLength={50} placeholder="New or existing project"/>
- <datalist id="folders">{Array.from(new Set(Object.values(d.folders))).map(f=><option key={f} value={f}/>)}</datalist>
- <Button size="sm" onClick={()=>saveDesk({folders:{...d.folders,[chat.id]:folder.trim()}})}>Assign</Button></div>
+ <datalist id="folders">{categoryNames(d).map(f=><option key={f} value={f}/>)}</datalist>
+ <Button size="sm" onClick={()=>assignCategory(chat.id,folder)}>Assign</Button></div>
  {project&&<label className="block text-xs">Project notes included with every prompt in {project}<textarea className="mt-1 w-full rounded-lg border bg-background p-2" maxLength={1800} value={d.notes['p:'+project]||''} onChange={e=>saveDesk({notes:{...d.notes,['p:'+project]:e.target.value}},150)}/></label>}
  </div>}
  <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={()=>setMarks(!marks)}><Bookmark size={14}/>{marks?'All chats':'Bookmarks'}</Button>
