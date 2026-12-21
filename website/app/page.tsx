@@ -9,7 +9,8 @@ const features = [
   { icon: LockKeyhole, title: "Keep your own history", text: "Search and pin conversations on your computer. Export any chat as Markdown or JSON whenever you want." },
 ];
 const questions = [
-  ["What’s new in Beta 16?", "Drag chats into categories and give each category its own instructions. Switch chats while a reply finishes, or scroll up and use the down arrow to catch up. Other local replies wait their turn."],
+  ["What’s new in Beta 17?", "Smaller updates for Windows. X1 checks the GPU, speech and browser files already installed on your PC and reuses matching files. Starting with Beta 17, the updater also shows download speed and estimated time remaining."],
+  ["Can I switch chats during a reply?", "Yes. A reply keeps running when you switch chats. Other local replies wait their turn. Drag chats into categories and give each category its own instructions."],
   ["How do I try a plugin?", "Open Plugins, enable Microsoft Learn and type @Learn What is DNS? in chat. Review the destination and message before sending. Microsoft Learn, Cloudflare Docs and DeepWiki work without an API key. Other services may require an access token. Plugins use the internet."],
   ["Can I use my GPU?", "Automatic mode tries a compatible Vulkan GPU and checks that it can generate text. If the driver fails the test, X1 switches to CPU. Check the active processor in the model picker."],
   ["Do I need to download the model again?", "Beta 4 and later reuse your existing Qwen files. Leave X1 Chat online to receive the app update in the background. It checks GitHub at startup and every 30 minutes. Choose Restart to update when the download finishes."],

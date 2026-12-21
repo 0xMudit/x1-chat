@@ -95,7 +95,9 @@ export default async function ChangelogPage() {
   const [releases, beta] = await Promise.all([getReleases(), getLatestRelease()]);
   if (!releases.some(item => item.tag_name === "v" + beta.version)) {
     releases.unshift({ tag_name: "v" + beta.version, name: "Windows public beta", published_at: "",
-      body: beta.version === "2.0.2-beta.16"
+      body: beta.version === "2.0.2-beta.17"
+        ? "Windows updates reuse matching GPU, speech and browser files. Future downloads show their speed and estimated time remaining. If required files have changed, X1 can download the app-only update and keep the existing model."
+        : beta.version === "2.0.2-beta.16"
         ? "Enable plugins in the sidebar and type @ to choose one in chat. Review each external request before it runs. Drag chats between categories and give each category instructions. Switch chats while a reply finishes, queue another reply or use the down arrow to return to the latest message."
         : beta.version === "2.0.2-beta.15"
         ? "Choose a model in the message box, test GPU or CPU speed, organize chats in categories and connect tools. The first launch downloads 615 MiB for the starter model and vision file. Existing installations reuse both. Try experimental Hindi voice input and pause Yuri between app steps."
