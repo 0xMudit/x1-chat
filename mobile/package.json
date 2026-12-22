@@ -1,0 +1,57 @@
+{
+  "name": "x1-chat-mobile",
+  "version": "0.5.1",
+  "private": true,
+  "main": "index.ts",
+  "scripts": {
+    "prepare": "node prepare.cjs",
+    "start": "expo start",
+    "android": "expo run:android",
+    "preview:android": "node android-preview.cjs",
+    "ios": "expo run:ios",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@gluestack-ui/core": "^5.0.18",
+    "@gluestack-ui/utils": "5.0.6",
+    "@noble/hashes": "^2.0.0",
+    "@supabase/supabase-js": "^2.120.1",
+    "expo": "~58.1.4",
+    "expo-clipboard": "~58.0.4",
+    "expo-constants": "~58.0.16",
+    "expo-crypto": "~58.0.9",
+    "expo-device": "~58.0.5",
+    "expo-document-picker": "~58.0.5",
+    "expo-file-system": "~58.0.18",
+    "expo-image-manipulator": "~58.0.16",
+    "expo-image-picker": "~58.0.10",
+    "expo-linear-gradient": "~58.0.4",
+    "expo-secure-store": "~58.0.4",
+    "expo-sharing": "~58.0.24",
+    "expo-speech": "~58.0.4",
+    "expo-speech-recognition": "58.2.0",
+    "expo-sqlite": "~58.0.19",
+    "expo-status-bar": "~58.0.6",
+    "expo-video-thumbnails": "~58.0.3",
+    "expo-web-browser": "~58.1.0",
+    "llama.rn": "0.13.0",
+    "lucide-react-native": "1.94.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-svg": "15.16.0",
+    "react-native-url-polyfill": "^3.0.0",
+    "react-native-web": "^0.21.0",
+    "tailwindcss": "^3.4.17",
+    "expo-build-properties": "~58.0.12"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "typescript": "~5.9.3"
+  },
+  "allowScripts": {
+    "llama.rn": true
+  }
+}

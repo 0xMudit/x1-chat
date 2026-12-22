@@ -11,6 +11,6 @@ export default defineConfig({
     pool: 'forks',
     environment: 'node',
     include: ['**/*.test.ts'],
-    exclude: ['node_modules', '.next', 'data', 'website', 'desktop-server', 'dist-electron'],
+    exclude: ['node_modules', '.next', 'data', 'website', 'mobile', 'desktop-server', 'dist-electron'],
   },
 })

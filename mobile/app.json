@@ -1,0 +1,64 @@
+{
+  "expo": {
+    "name": "X1 Chat",
+    "slug": "x1-chat",
+    "version": "0.5.1",
+    "scheme": "com.x1chat.mobile",
+    "icon": "./assets/icon.png",
+    "orientation": "default",
+    "ios": {
+      "bundleIdentifier": "com.x1chat.mobile",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.x1chat.mobile",
+      "allowBackup": false,
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "com.android.alarm.permission.SET_ALARM",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MICROPHONE",
+        "android.permission.POST_NOTIFICATIONS"
+      ],
+      "blockedPermissions": [
+        "android.permission.READ_MEDIA_AUDIO",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
+      "versionCode": 6
+    },
+    "plugins": [
+      "./withYuri.cjs",
+      "./withWindowsPaths.cjs",
+      "expo-build-properties",
+      [
+        "llama.rn",
+        {
+          "enableEntitlements": false,
+          "enableOpenCLAndHexagon": true
+        }
+      ],
+      "expo-secure-store",
+      "expo-sqlite",
+      "expo-web-browser",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": false,
+          "microphonePermission": "Use your voice to talk to Yuri.",
+          "photosPermission": "Choose images or video frames for your local chat."
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Use your voice to talk to Yuri.",
+          "speechRecognitionPermission": "Convert your voice to text for Yuri."
+        }
+      ]
+    ]
+  }
+}

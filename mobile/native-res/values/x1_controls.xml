@@ -1,0 +1,3 @@
+<resources>
+    <string name="x1_controls_desc">Only enable this if you want Yuri to follow your commands in selected apps. Yuri checks visible controls on this phone to navigate, tap supported buttons, scroll and fill search boxes. Turn off here to disconnect.</string>
+</resources>

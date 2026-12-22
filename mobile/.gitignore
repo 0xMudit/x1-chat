@@ -1,0 +1,14 @@
+# Local development and signing files
+.expo/
+.env*
+android/
+ios/
+dist/
+assets/icon.png
+assets/models.json
+*.keystore
+*.jks
+*.p12
+*.apk
+*.aab
+*.idsig

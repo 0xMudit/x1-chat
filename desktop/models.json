@@ -15,7 +15,9 @@
         "bytes": 115923936,
         "sha256": "ba56bf5580a809a43df5b1c01d641ed393fd3060754deb4083cac13d825cee20"
       }
-    ]
+    ],
+    "label": "Qwen3.5 Low",
+    "bestFor": "Quick questions, short drafts and simple screenshots."
   },
   {
     "id": "Qwen3.5-2B",
@@ -28,7 +30,9 @@
         "bytes": 1280835840,
         "sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223"
       }
-    ]
+    ],
+    "label": "Qwen3.5 Medium",
+    "bestFor": "Everyday chat, email drafts and short summaries."
   },
   {
     "id": "Qwen3.5-4B",
@@ -41,7 +45,9 @@
         "bytes": 2740937888,
         "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"
       }
-    ]
+    ],
+    "label": "Qwen3.5 High",
+    "bestFor": "Editing longer drafts and explaining code."
   },
   {
     "id": "Qwen3.5-9B",
@@ -54,7 +60,9 @@
         "bytes": 6828993824,
         "sha256": "d33db5e583b9c9251402e876443791bc979f12af934bfb0630eadfb456279f84"
       }
-    ]
+    ],
+    "label": "Qwen3.5 Pro",
+    "bestFor": "Detailed writing, code review and planning."
   },
   {
     "id": "Qwen3.6-21B",
@@ -67,7 +75,9 @@
         "bytes": 12852817792,
         "sha256": "15c440661d833b28adff83ead05abcec9e7b2589c09f6c1f95f91642df413279"
       }
-    ]
+    ],
+    "label": "Qwen3.6 Advanced",
+    "bestFor": "Breaking down complex questions and comparing arguments."
   },
   {
     "id": "Qwen3.6-27B",
@@ -80,7 +90,9 @@
         "bytes": 16861398400,
         "sha256": "4b271d8bb53345513fcfc52eb2c38f91ecfd3c7d978e43481d335fca47a595a3"
       }
-    ]
+    ],
+    "label": "Qwen3.6 Pro",
+    "bestFor": "Programming tasks and reviewing larger code excerpts."
   },
   {
     "id": "Qwen3.6-40B",
@@ -93,6 +105,176 @@
         "bytes": 24253604896,
         "sha256": "6533e19802f02af3524ae499a5f10b07667913c8ffa6bf4f055e83ea525a9fba"
       }
+    ],
+    "label": "Qwen3.6 Max",
+    "bestFor": "Detailed analysis and difficult coding tasks on high-memory PCs."
+  },
+  {
+    "id": "SmolVLM-256M",
+    "label": "SmolVLM Mini",
+    "bestFor": "Simple photo captions and object identification on low-memory PCs.",
+    "ram": 4,
+    "repo": "ggml-org/SmolVLM-256M-Instruct-GGUF",
+    "revision": "b9e4379657e1450d04d02eec8e345667265b0a00",
+    "files": [
+      {
+        "name": "SmolVLM-256M-Instruct-Q8_0.gguf",
+        "bytes": 175054528,
+        "sha256": "2a31195d3769c0b0fd0a4906201666108834848db768af11de1d2cef7cd35e65"
+      },
+      {
+        "name": "mmproj-SmolVLM-256M-Instruct-Q8_0.gguf",
+        "bytes": 103769856,
+        "sha256": "7e943f7c53f0382a6fc41b6ee0c2def63ba4fded9ab8ed039cc9e2ab905e0edd"
+      }
     ]
+  },
+  {
+    "id": "LFM3-VL-2B",
+    "label": "LFM3 Vision Medium",
+    "bestFor": "Describing photos and comparing screenshots on modest hardware.",
+    "ram": 8,
+    "repo": "AtomicChat/LFM3-VL-2B-GGUF",
+    "revision": "a9d89bfb78784be1376b74195db4eb87d3ddb84d",
+    "files": [
+      {
+        "name": "LFM3-VL-2B-AD-Q4_K_M.gguf",
+        "bytes": 1132207168,
+        "sha256": "169af0c84d278b3bdd80a68391931c8f75f7680b555450feae3ecca5d741e35a"
+      },
+      {
+        "name": "mmproj-LFM3-VL-2B-F16.gguf",
+        "bytes": 378995488,
+        "sha256": "7f6aa174e21a23b68e5c6bbef2064f90174182c30b6784dd8eb53749b85234bd"
+      }
+    ]
+  },
+  {
+    "id": "Qwen3-VL-12B",
+    "label": "Qwen3 Vision Pro",
+    "bestFor": "Detailed image questions, diagrams and visual comparisons.",
+    "ram": 16,
+    "repo": "DavidAU/Qwen3-VL-12B-Instruct-Brainstorm20x-NEO-MAX-GGUF",
+    "revision": "a8735925f5192cb53f4833af12243a2a24ed7a76",
+    "files": [
+      {
+        "name": "Qwen3-VL-12B-Instruct-Brainstorm20x-NEO-D_AU-Q4_K_M.gguf",
+        "bytes": 7951136192,
+        "sha256": "ab58dc825864502af9bcacb00422b0811cfe4720951e424ea6a01018c5e6617e"
+      },
+      {
+        "name": "mmproj-Qwen3-VL-12B-Instruct-Brainstorm20x-NEO-D_AU-Q8_0.gguf",
+        "bytes": 752289760,
+        "sha256": "4e470e53726d9957f3f320da3e6192eb8399af4c695dfbff19deef1b53440afa"
+      }
+    ]
+  },
+  {
+    "id": "Qwen4-35B-A3B",
+    "label": "Qwen4 Vision Max",
+    "bestFor": "Complex visual analysis and mixed text and image tasks on high-memory PCs.",
+    "ram": 48,
+    "repo": "OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF",
+    "revision": "81a0b3d826fcfb27cdc3a04ee91df94218a451d7",
+    "files": [
+      {
+        "name": "Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf",
+        "bytes": 36007915296,
+        "sha256": "15de1f950864ffa55ab2dcfe1da06addb69cff87e83538afed2165024d329e05"
+      },
+      {
+        "name": "mmproj-Qwen4-35B-A3B-Uncensored-BF16.gguf",
+        "bytes": 902822528,
+        "sha256": "b655d0bee61dd8c7832840d775fc184bf264d606412f1bf19967b5fd2416fead"
+      }
+    ]
+  },
+  {
+    "id": "Qwen3.5-2B-Vision",
+    "ram": 8,
+    "repo": "unsloth/Qwen3.5-2B-GGUF",
+    "revision": "f6d5376be1edb4d416d56da11e5397a961aca8ae",
+    "files": [
+      {
+        "name": "Qwen3.5-2B-Q4_K_M.gguf",
+        "bytes": 1280835840,
+        "sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223"
+      },
+      {
+        "name": "mmproj-Qwen3.5-2B-F16.gguf",
+        "remote": "mmproj-F16.gguf",
+        "bytes": 668227264,
+        "sha256": "7035e9cb8d7c6a9681d07eef9a364783e86ea4cd73faab2eabb4f43a101830c7"
+      }
+    ],
+    "label": "Qwen3.5 Medium Vision",
+    "bestFor": "Everyday photos, visual questions and simple screen instructions.",
+    "baseId": "Qwen3.5-2B"
+  },
+  {
+    "id": "Qwen3.5-4B-Vision",
+    "ram": 12,
+    "repo": "unsloth/Qwen3.5-4B-GGUF",
+    "revision": "e87f176479d0855a907a41277aca2f8ee7a09523",
+    "files": [
+      {
+        "name": "Qwen3.5-4B-Q4_K_M.gguf",
+        "bytes": 2740937888,
+        "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"
+      },
+      {
+        "name": "mmproj-Qwen3.5-4B-F16.gguf",
+        "remote": "mmproj-F16.gguf",
+        "bytes": 672423616,
+        "sha256": "cd88edcf8d031894960bb0c9c5b9b7e1fea6ebee02b9f7ce925a00d12891f864"
+      }
+    ],
+    "label": "Qwen3.5 High Vision",
+    "bestFor": "Reading screenshots and explaining diagrams.",
+    "baseId": "Qwen3.5-4B"
+  },
+  {
+    "id": "Qwen3.5-9B-Vision",
+    "ram": 16,
+    "repo": "DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP-GGUF",
+    "revision": "44338b9e1de418f4b7452a8289159d6ae48774cb",
+    "files": [
+      {
+        "name": "Qwen3.5-9B-The-Defiant-Fable-Uncnr-Heretic-NEO-MAX-Q4_K_M.gguf",
+        "bytes": 6828993824,
+        "sha256": "d33db5e583b9c9251402e876443791bc979f12af934bfb0630eadfb456279f84"
+      },
+      {
+        "name": "mmproj-Qwen3.5-9B-F16.gguf",
+        "remote": "mmproj-F16.gguf",
+        "bytes": 918166080,
+        "sha256": "f70dc3509053962b0d0d3ee8a7eacebf5d60aa560cad78254ae8698516ae029f"
+      }
+    ],
+    "label": "Qwen3.5 Pro Vision",
+    "bestFor": "Comparing images, chart trends and slide layouts.",
+    "baseId": "Qwen3.5-9B"
+  },
+  {
+    "id": "Qwen3.6-27B-Vision",
+    "ram": 32,
+    "repo": "DavidAU/Qwen3.6-27B-Heretic-Uncensored-FINETUNE-NEO-CODE-Di-IMatrix-MAX-GGUF",
+    "revision": "c64d9b9e1ee38ad10f2806b1ba7e6125636a47d6",
+    "files": [
+      {
+        "name": "Qwen3.6-27B-NEO-CODE-HERE-2T-OT-Q4_K_M.gguf",
+        "bytes": 16861398400,
+        "sha256": "4b271d8bb53345513fcfc52eb2c38f91ecfd3c7d978e43481d335fca47a595a3"
+      },
+      {
+        "name": "mmproj-Qwen3.6-27B-F16.gguf",
+        "remote": "mmproj-F16.gguf",
+        "bytes": 927607360,
+        "sha256": "eacf610d1ee4bd5ed0197a0777dd8f4fceb8eefa27009067c7d496cb68fbde45"
+      }
+    ],
+    "label": "Qwen3.6 Pro Vision",
+    "bestFor": "Reviewing code screenshots and interpreting complex diagrams.",
+    "baseId": "Qwen3.6-27B"
   }
 ]

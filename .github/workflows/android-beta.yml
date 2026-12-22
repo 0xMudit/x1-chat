@@ -1,0 +1,43 @@
+name: Android beta checks
+on:
+  push:
+    tags: ['android-v*-beta.*']
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Verify the Android version and tag
+        run: |
+          node <<'NODE'
+          const { expo } = require('./app.json')
+          const pkg = require('./package.json')
+          const assert = require('node:assert/strict')
+          assert.equal(expo.version, pkg.version)
+          assert.ok(expo.android.versionCode > 0)
+          assert.ok(process.env.GITHUB_REF_NAME.startsWith('android-v' + pkg.version + '-beta.'))
+          NODE
+      - name: Install JavaScript dependencies and prepare assets
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run prepare
+      - run: npm run typecheck
+      - run: npm test
+      - name: Check Android production bundle
+        env:
+          EXPO_NO_TELEMETRY: '1'
+          EXPO_OFFLINE: '1'
+        run: npx --no-install expo export --platform android --max-workers 2 --output-dir "$RUNNER_TEMP/x1-android-export"
