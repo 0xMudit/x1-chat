@@ -20,9 +20,9 @@ const mono = JetBrains_Mono({
 const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL || "https://x1-chat-0x-mudit.vercel.app";
 
-const title = "X1 Chat — Offline AI chat and Yuri for Windows";
+const title = "X1 Chat — Offline AI chat and Yuri for Android and Windows";
 const description =
-  "Chat with text and images offline on your Windows PC. Run Qwen locally after a one-time starter download.";
+  "Download X1 Chat for Android or Windows. Chat offline on your device after a one-time model download.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

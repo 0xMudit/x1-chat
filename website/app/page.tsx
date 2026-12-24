@@ -1,4 +1,5 @@
 import { PlatformHint } from "@/components/DownloadTools";
+import Image from "next/image";
 import DemoVideo from "@/components/DemoVideo";
 import { ArrowDownToLine, ArrowUpRight, AudioLines, Plus, LockKeyhole, Images, WifiOff } from "lucide-react";
 import { getLatestRelease, REPO } from "@/lib/release";
@@ -13,35 +14,44 @@ const questions = [
   ["Can I switch chats during a reply?", "Yes. A reply keeps running when you switch chats. Other local replies wait their turn. Drag chats into categories and give each category its own instructions."],
   ["How do I try a plugin?", "Open Plugins, enable Microsoft Learn and type @Learn What is DNS? in chat. Review the destination and message before sending. Microsoft Learn, Cloudflare Docs and DeepWiki work without an API key. Other services may require an access token. Plugins use the internet."],
   ["Can I use my GPU?", "Automatic mode tries a compatible Vulkan GPU and checks that it can generate text. If the driver fails the test, X1 switches to CPU. Check the active processor in the model picker."],
-  ["Do I need to download the model again?", "Beta 4 and later reuse your existing Qwen files. Leave X1 Chat online to receive the app update in the background. It checks GitHub at startup and every 30 minutes. Choose Restart to update when the download finishes."],
+  ["Do I need to download the model again?", "Updating in place keeps downloaded models and chat history. On Android, install the APK over the previous public beta. Avoid uninstalling or clearing app data. On Windows Beta 4 and later, choose Restart to update."],
   ["How does Temporary chat work?", "Turn on Temporary chat to start a conversation outside your saved history. Leaving the chat clears its messages. Any files you export or changes you make in other apps stay in place."],
   ["Which browsers can I use?", "X1 Chat and Yuri support Firefox, Brave and Google Chrome on Windows. Choose Browser · Multi-step task in Workflows. Review up to 12 steps before X1 opens a separate browser window. Some sites block automation or need manual sign-in."],
   ["Can I continue a task by voice?", "Yes. After the first task, tell Yuri “Continue browser then summarize then save notes”. Confirm the save to put a text file in Downloads. Your task window closes after ten idle minutes. During a task, press Ctrl+Alt+Y to stop."],
   ["Can I customize a workflow?", "Open Workflows in Chat or Yuri. Pick a starter, edit the steps or wording, and save a named copy. Put braces around details you want to fill in each time, like {topic}."],
   ["How do I make study notes?", "Choose Research · Save notes and enter a topic. Choose Firefox, Brave or Chrome to open Google. X1 uses English Wikipedia introductions to draft a text file with source links in Downloads. This workflow needs internet access."],
   ["When does Yuri listen?", "You choose when to start. Hey Yuri listens locally for the phrase for up to 30 minutes. Wait for Listening before asking a question. Press Ctrl+Alt+Y to stop. Starting X1 at sign-in leaves the microphone off."],
-  ["What do I need to install?", "One .exe on Windows 10 or 11 x64. Allow 3 GB of free disk space during setup. X1 can use a compatible GPU or run on your CPU. First launch needs internet for a 615 MiB download."],
+  ["What do I need to install?", "Choose the APK for 64-bit Android 7 or newer, or the installer for Windows 10 or 11 x64. Connect to Wi-Fi to download your first model. You can then chat offline."],
   ["Is it free?", "Local chat is free and works without an account. Optional connected services can require credentials and charge for usage."],
   ["Does anything leave my computer?", "Prompts, images and replies are processed on your PC. Chat history is saved in a local SQLite file. X1 checks GitHub for updates and downloads models from Hugging Face. A web search or a task in a connected app can send information outside your PC."],
   ["Which model do I start with?", "On first launch X1 downloads Qwen3.5 0.8B Heretic Uncensored and its vision file. Larger text models are optional. It runs through llama.cpp. This small model can give inaccurate or explicit replies. Check important answers."],
-  ["How do I send feedback?", "Open a GitHub issue with your Windows version and the steps to reproduce the problem. Remove private details from logs and screenshots first."],
+  ["How do I send feedback?", "Open a GitHub issue with your Android or Windows version and the steps to reproduce the problem. Remove private details from logs and screenshots first."],
 ];
 export default async function Home() {
   const release = await getLatestRelease();
   return (
     <main className="launch">
       <section className="intro">
-        <a className="release-note" href={release.releaseUrl}><i />Public beta · v{release.version}<ArrowUpRight size={14} /></a>
-        <h1>Your AI. <em>Your PC.</em></h1>
-        <p>Talk to Yuri, ask about a screenshot or write your next draft. X1 Chat runs on Windows, even when you’re offline.</p>
+        <a className="release-note" href="/download#android"><i />Android beta available<ArrowUpRight size={14} /></a>
+        <h1>Your AI. <em>On device.</em></h1>
+        <p>Write a draft, talk to Yuri or ask about a photo. Chat offline on your phone or PC after one model download.</p>
         <PlatformHint/>
         <div className="launch-actions">
-          <a className="pill" href={release.downloadUrl}><ArrowDownToLine size={20}/> Download for Windows</a>
-          <a href="/download" className="quiet-link">Installation guide <ArrowUpRight size={16}/></a>
+          <a className="pill" href="/download/android"><ArrowDownToLine size={20}/> Android APK</a>
+          <a className="pill secondary-os" href={release.downloadUrl}><ArrowDownToLine size={20}/> Windows x64</a>
         </div>
-        <small>Windows 10 / 11 x64 &nbsp; · &nbsp; {release.sizeLabel} &nbsp; · &nbsp; 615 MiB on first launch</small>
+        <a href="/download" className="quiet-link setup-guide">Installation guide &amp; checksums <ArrowUpRight size={16}/></a>
       </section>
       <DemoVideo />
+      <section className="phone-strip">
+        <div>
+          <div className="kicker">Android beta</div>
+          <h2>Take X1 with you.</h2>
+          <p>Scan with your Android camera or tap below on your phone. Your model and chat history stay on the device when you update.</p>
+          <a className="quiet-link" href="/download/android"><ArrowDownToLine size={17}/> Download Android APK</a>
+        </div>
+        <a href="/download/android"><Image src="/android-qr.png" width={172} height={172} alt="Scan to download X1 Chat for Android" unoptimized /></a>
+      </section>
       <section id="yuri" className="voice-tour">
         <div>
           <div className="kicker">Meet Yuri</div>
@@ -70,7 +80,7 @@ export default async function Home() {
       </section>
       <section className="launch-final">
         <h2>Ready to chat?</h2>
-        <a className="pill" href={release.downloadUrl}><ArrowDownToLine size={19}/>Download for Windows</a>
+        <a className="pill" href="/download"><ArrowDownToLine size={19}/>Choose your download</a>
       </section>
     </main>
   );

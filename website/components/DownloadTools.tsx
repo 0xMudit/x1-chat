@@ -26,8 +26,10 @@ export function PlatformHint() {
   const [hint, setHint] = useState("");
   useEffect(() => {
     const ua = navigator.userAgent;
-    if (!/Windows NT/i.test(ua) || /Windows Phone|Android|iPhone|iPad/i.test(ua)) {
-      setHint("This installer runs on Windows 10 or 11 x64. Open this page on a compatible PC to install X1 Chat.");
+    if (/Android/i.test(ua)) {
+      setHint("On Android, choose the APK below and open it from Downloads.");
+    } else if (!/Windows NT/i.test(ua) || /Windows Phone|iPhone|iPad/i.test(ua)) {
+      setHint("Available for Android and Windows. Scan the QR code with an Android phone.");
     } else if (/ARM64|aarch64|Windows NT [56]\.|Windows NT [0-9.]+; (?:Win32|x86)[;)]/i.test(ua)) {
       setHint("Check your PC’s system type before installing. This beta targets Windows 10 or 11 x64.");
     }

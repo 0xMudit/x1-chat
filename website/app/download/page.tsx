@@ -2,11 +2,13 @@ import { Checksum, PlatformHint } from "@/components/DownloadTools";
 import Image from "next/image";
 import { ArrowDownToLine, ArrowUpRight } from "lucide-react";
 import { getLatestRelease, REPO } from "@/lib/release";
+import { getAndroid, androidUrl } from "@/lib/android";
 
-export const metadata = { title: "Download for Windows", alternates: { canonical: "/download" }, description: "Get the X1 Chat Windows x64 beta and download the starter model on first launch." };
+export const revalidate = 300;
+export const metadata = { title: "Download for Android and Windows", alternates: { canonical: "/download" }, description: "Download the Android APK or Windows installer and set up local AI chat." };
 
 export default async function DownloadPage() {
-  const release = await getLatestRelease();
+  const [release, android] = await Promise.all([getLatestRelease(), getAndroid()]);
   return (
     <main className="launch download-launch">
       <section className="download-hero">
@@ -14,16 +16,43 @@ export default async function DownloadPage() {
         <div className="download-copy">
           <Image src="/logo.svg" alt="" width={70} height={70} unoptimized />
           <h1>Download X1 Chat</h1>
-          <p>One Windows installer. First launch downloads 615 MiB for local chat and images.</p>
+          <p>Choose your device. Download your first model in the app.</p>
           <PlatformHint/>
-          <a className="pill" href={release.downloadUrl}><ArrowDownToLine size={20}/>Download for Windows</a>
-          <small>Windows 10 / 11 x64 &nbsp; · &nbsp; {release.sizeLabel} &nbsp; · &nbsp; v{release.version}</small>
-          <a className="quiet-link" href={"/changelog#v" + release.version}>Release notes <ArrowUpRight size={15} /></a>
         </div>
+        <div className="device-pair">
+          <article id="android">
+            <h2>Android</h2>
+            <small>Android 7+ · 64-bit · v{android.version}</small>
+            <a className="pill" href={androidUrl(android)}><ArrowDownToLine size={18}/>Download APK · {(android.bytes/1048576).toFixed(1)} MiB</a>
+            <figure>
+              <a href="/download/android"><Image src="/android-qr.png" alt="QR code for the latest Android beta APK" width={155} height={155} unoptimized /></a>
+              <figcaption>Scan with your Android camera to download.</figcaption>
+            </figure>
+            <details><summary>APK SHA-256</summary><Checksum value={android.sha256} kind="APK"/></details>
+            <a className="quiet-link" href={REPO + "/releases/tag/" + android.tag}>Android release notes <ArrowUpRight size={15} /></a>
+          </article>
+          <article>
+            <h2>Windows</h2>
+            <small>Windows 10 / 11 x64 · v{release.version}</small>
+            <a className="pill secondary-os" href={release.downloadUrl}><ArrowDownToLine size={18}/>Download .exe · {release.sizeLabel}</a>
+            <p>Open the installer and stay online for the first launch. The starter model and vision files need another 615 MiB.</p>
+            <a className="quiet-link" href={"/changelog#v" + release.version}>Windows release notes <ArrowUpRight size={15} /></a>
+          </article>
+        </div>
+      </section>
+      <section className="android-guide">
+        <h2>Set up on Android</h2>
+        <p>Open the APK in Downloads. If Android asks, allow installation from your browser or file manager. Launch X1 Chat and choose <strong>Set up</strong> on Wi-Fi to download a model.</p>
+        {android.version === "0.5.1" ? (
+          <p>Beta 1 needs a manual update. When the next APK is available, install it over this version. Uninstalling first deletes local chats and models.</p>
+        ) : <>
+        <p>Already on public Beta 1? Install the new APK over it once. Uninstalling first deletes local chats and models.</p>
+        <p>From Beta 2, X1 checks for updates on unmetered networks and downloads only the app. On Android 12 or newer, turn on <strong>Install in the background</strong> in X1 Settings and allow X1 Chat to install updates. If Android needs confirmation, tap <strong>Install update</strong>.</p>
+        </>}
       </section>
       <section className="upgrade-beta" aria-labelledby="existing-install">
         <div>
-          <h2 id="existing-install">Already using X1 Chat?</h2>
+          <h2 id="existing-install">Updating on Windows</h2>
           <p>Beta 4 and later download updates in the background and keep your Qwen model. Leave the app running while online, then choose <strong>Restart to update</strong> or quit X1 Chat from the tray.</p>
           <p>In Beta 14 or later, open the three dots beside Settings and choose <strong>Check for updates</strong> to check immediately.</p>
           <p>On Beta 3, close X1 Chat and run this one-time upgrade. It keeps your local model and chats. If the model is missing, use the full installer above.</p>
@@ -36,7 +65,7 @@ export default async function DownloadPage() {
       </section>
       <section className="installation">
         <div>
-          <h2>Start in minutes</h2>
+          <h2>Windows setup</h2>
           <ol>
             <li>Allow 3 GB of free disk space for setup.</li>
             <li>Verify the file and open the .exe. Stay online for the first launch. X1 verifies the starter files and resumes unfinished downloads when you reopen it.</li>
