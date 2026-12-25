@@ -235,13 +235,18 @@ The beta image uses Node 22 and downloads the model files from the project's Goo
 
 ```
 app/
-  api/                 API routes (chat, models, chats, messages, stop, health)
+  api/                 API routes (chat, models, chats, messages, stop, preload,
+                       modelinfo, health, preferences, workspace)
   layout.tsx           Root layout and metadata
   page.tsx             Main chat screen
   globals.css          Theme variables and styles
-components/            UI components (Sidebar, Header, MessageList, Composer, Dialogs)
+components/            UI components (Sidebar, Header, MessageList, Composer,
+                       Dialogs, Categories, Projects, ProjectEditor, Workflows,
+                       WebProgress, VoiceTools, TemporaryChat, HomeWorkspace,
+                       SettingsPage, Yuri, UpdateBanner)
   ui/                  shadcn/ui primitives (button, dialog, select, dropdown-menu, ...)
-hooks/useGenerate.ts   Sending, streaming, stop and regenerate logic
+hooks/
+  useGenerate.ts       Sending, streaming, stop and regenerate logic
 lib/
   context.ts           Context window trimming and reply reserve
   prompt-cache.ts      Server-side system prompt cache
@@ -250,20 +255,31 @@ lib/
   models-cache.ts      30-second cache for the llama.cpp model list
   engine.ts            Local model endpoint, health check and image formatting
   neon-db.ts           Optional Neon Postgres layer (not used by default)
-  ../desktop/engine.cjs  Starts the bundled text and vision model
+  documents.ts         Local document attachment parsing
+  validate.ts          API input validation helpers
+  web-task.ts          Background web task orchestration
+  voice.ts             Speech/voice helper utilities
+  workspace.ts         Workspace, category, and project persistence helpers
   markdown.ts          Markdown renderer with HTML allowlist
   utils.ts             Small helpers
-  store/index.ts         Zustand store (chats, settings, theme)
-types/index.ts         Shared TypeScript types
-desktop/main.cjs       Electron main process (window + local server)
-desktop/updater.cjs    Auto-update check, download progress, and installer launch
-desktop/updater-core.cjs  Version comparison and release/asset parsing helpers
-desktop/preload.cjs    Safe IPC bridge exposing the updater to the UI
-components/UpdateBanner.tsx  In-app update prompt and progress UI
-scripts/desktop.mjs    Build if needed, then launch Electron
-docs/stories/          Feature stories and roadmap
+store/
+  index.ts             Zustand store (chats, settings, theme)
+types/
+  index.ts             Shared TypeScript types
+desktop/
+  main.cjs             Electron main process (window + local server)
+  engine.cjs           Starts the bundled text and vision model
+  updater.cjs          Auto-update check, download progress, and installer launch
+  updater-core.cjs     Version comparison and release/asset parsing helpers
+  preload.cjs          Safe IPC bridge exposing the updater to the UI
+  *.test.ts            Desktop, updater, and Yuri unit tests
+website/               Marketing and download site (Next.js app + tests/)
+scripts/               Build, packaging, and Yuri verification scripts
+docs/                  Guides, screenshots, compatibility checklist, and stories/
 public/                Icons and web manifest
 ```
+
+Unit tests (`*.test.ts`) live alongside the code in `app/api/`, `components/`, `lib/`, and `desktop/` (see `vitest.config.ts`). Standalone website tests live under `website/tests/`.
 
 ## API routes
 
@@ -278,6 +294,9 @@ public/                Icons and web manifest
 | `GET, POST /api/chats` | List and create chats |
 | `GET, PUT, DELETE /api/chats/[id]` | Read, update and delete a chat |
 | `GET, POST, PUT /api/chats/[id]/messages` | List, add and update messages |
+| `PUT /api/chats/[id]/messages/[messageId]` | Update a single message by ID |
+| `PUT /api/preferences` | Save user preferences |
+| `PUT, POST /api/workspace` | Update or mutate workspace state (categories, projects, settings) |
 
 ## Roadmap
 
