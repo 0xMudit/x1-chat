@@ -64,3 +64,18 @@ describe('response cache', () => {
     expect(getCachedResponse(key)).toBeNull()
   })
 })
+
+
+describe('response cache expiry purge', () => {
+  it('purges expired entries before evicting live ones', () => {
+    vi.useFakeTimers()
+    process.env.X1_RESPONSE_CACHE_TTL_MS = '1000'
+    setCachedResponse('old', { content: 'old' })
+    vi.advanceTimersByTime(2000)
+    process.env.X1_RESPONSE_CACHE_TTL_MS = '60000'
+    for (let i = 0; i < 99; i++) setCachedResponse('live-' + i, { content: 'r' + i })
+    setCachedResponse('new', { content: 'new' })
+    expect(getCachedResponse('live-0')).toEqual({ content: 'r0' })
+    expect(getResponseCacheStats().size).toBe(100)
+  })
+})
