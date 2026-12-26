@@ -210,7 +210,15 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
       {attachments.length > 0 && (
         <div className="mx-auto mb-2 flex max-w-[772px] flex-wrap gap-2 rounded-2xl border border-border/70 bg-card/60 p-2.5 backdrop-blur-xl">
           {attachments.map((att, i) => (
-            <div key={i} className="relative"><button type="button" onClick={()=>edit(i)} className="block text-xs">Edit</button>
+            <div key={i} className="relative">
+              <button
+                type="button"
+                onClick={() => edit(i)}
+                className="block text-xs"
+                aria-label={`Edit attached image ${i + 1} of ${attachments.length}: ${att.name}`}
+              >
+                Edit
+              </button>
               <Image unoptimized width={64} height={64}
                 src={att.dataUrl}
                 alt={att.name}
