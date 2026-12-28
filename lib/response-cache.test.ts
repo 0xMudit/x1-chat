@@ -64,3 +64,25 @@ describe('response cache', () => {
     expect(getCachedResponse(key)).toBeNull()
   })
 })
+
+
+describe('response cache expiry purge', () => {
+  it('purges expired entries before evicting live ones', () => {
+    vi.useFakeTimers()
+    // The oldest entry must still be live or ordinary LRU eviction also passes.
+    process.env.X1_RESPONSE_CACHE_TTL_MS = '60000'
+    setCachedResponse('oldest-live', { content: 'keep' })
+    process.env.X1_RESPONSE_CACHE_TTL_MS = '1000'
+    setCachedResponse('old', { content: 'old' })
+    setCachedResponse('another-expired', { content: 'old' })
+    vi.advanceTimersByTime(2000)
+    process.env.X1_RESPONSE_CACHE_TTL_MS = '60000'
+    for (let i = 0; i < 97; i++) setCachedResponse('live-' + i, { content: 'r' + i })
+    setCachedResponse('new', { content: 'new' })
+    expect(getResponseCacheStats()).toEqual({ size: 99, sets: 101, hits: 0, misses: 0 })
+    expect(getCachedResponse('oldest-live')).toEqual({ content: 'keep' })
+    expect(getCachedResponse('new')).toEqual({ content: 'new' })
+    expect(getCachedResponse('old')).toBeNull()
+    expect(getResponseCacheStats()).toEqual({ size: 99, sets: 101, hits: 2, misses: 1 })
+  })
+})

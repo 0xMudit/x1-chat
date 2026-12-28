@@ -14,7 +14,7 @@ By taking part, you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
    ```
 
 2. Use Node.js 22.12 or newer and run `npm ci`.
-3. Run `npm run typecheck`, `npm run lint` and `npm test`. Unit tests work without a model or microphone.
+3. Run `npm run typecheck`, `npm run lint` and `npm test`. Unit tests work without a model or microphone. See the [testing guide](docs/testing.md) for where tests live and how to run each suite (including `website/tests/`).
 4. For local Windows inference, follow the [desktop build instructions](README.md#build-from-source-on-windows-x64). The app uses its bundled llama.cpp engine and two GGUF files. Local chat uses SQLite. You can leave Neon unconfigured.
 5. Run `npm run build` and `npm run desktop` to try the app.
 

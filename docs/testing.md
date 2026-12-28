@@ -1,0 +1,73 @@
+# Testing Guide
+
+This guide explains where tests live in X1 Chat and how to run or add tests for each layer of the repository.
+
+## Running checks
+
+From the repository root:
+
+```bash
+npm run typecheck
+npm run lint
+npm test
+npm run build
+```
+
+Root unit tests use **Vitest** (`vitest.config.ts`) and run in the `node` environment by default without needing a model file or microphone. `website/` is excluded from the root Vitest config.
+
+## Test layout
+
+| Location | Layer | Notes |
+| --- | --- | --- |
+| `app/api/**/*.test.ts` | API routes | Route handler tests (`chat`, `chats`, `health`, `models`, `preload`) using mocked engines or temporary SQLite databases |
+| `components/*.test.ts` | UI & hooks | Component/workspace tests (`home-workspace`, `settings-page`, `usePlugins`) |
+| `lib/*.test.ts` | Core logic | Pure helper tests (`categories`, `context`, `markdown`, `performance`, `prompt-cache`, `replies`, `response-cache`, `utils`, `validate`) and SQLite tests (`db.test.ts`) |
+| `desktop/*.test.ts` | Electron & Yuri | Packaging, updater, engine, browser, connection, web-task, and Yuri unit tests |
+| `website/tests/android.cjs` | Website | Standalone Node script verifying Android beta release feed selection |
+| `scripts/test-yuri-*.cjs` | Desktop integration | Interactive Windows scripts for Yuri window, task, and voice checks |
+
+## Adding a new test
+
+1. Place root tests beside the file you are changing using the `*.test.ts` suffix (Vitest picks them up automatically via `include: ['**/*.test.ts']` in `vitest.config.ts`).
+2. Keep tests deterministic and offline. Use synthetic data and never include real credentials. Stub network calls and the model engine.
+3. Run a single file while iterating:
+
+   ```bash
+   npx vitest run lib/validate.test.ts
+   ```
+
+### Examples
+
+- **Route** — In [the chats suite](../app/api/chats/route.test.ts), create a chat and call the list handler. Assert that the returned ID matches the new chat. Use a fresh temporary `X1_DB_PATH` per test, close the database before switching paths, then close and remove the fixture in teardown. To simulate an offline engine, follow [the chat route tests](../app/api/chat/route.test.ts) and stub the engine request with `vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))`. Restore globals after each test.
+- **Library** — In [the validation suite](../lib/validate.test.ts), add a malformed ID case using `expect(isUuid('short')).toBe(false)`. Keep pure helpers independent of the database and UI.
+- **Component** — Start a DOM test with `// @vitest-environment jsdom` on the first line. Mount the component inside React’s `act`, then unmount and restore any stubs in teardown.
+
+## Website tests
+
+[The Android feed suite](../website/tests/android.cjs) transpiles `website/lib/android.ts` with TypeScript. For example, pass a synthetic draft release to `selectAndroid` and assert that the result matches the fallback. Run these commands from the repository root. Inside `website/`, use `node tests/android.cjs` instead.
+
+```bash
+npm ci --prefix website
+node website/tests/android.cjs
+```
+
+## Optional Windows Yuri & speech checks
+
+On Windows x64 with an installed English speech recognizer:
+
+- **Voice regressions** (synthetic WAV files, no microphone recording):
+
+  ```powershell
+  $env:X1_TEST_SPEECH = '1'
+  try { npm test -- --maxWorkers=2 } finally { Remove-Item Env:X1_TEST_SPEECH }
+  ```
+
+- **Yuri scripts**:
+
+  ```bash
+  node scripts/test-yuri-voice.cjs
+  node scripts/test-yuri-window.cjs
+  node scripts/test-yuri-tasks.cjs
+  ```
+
+See [CONTRIBUTING.md](../CONTRIBUTING.md) and [docs/windows-compatibility.md](windows-compatibility.md) for the full desktop checklist.
