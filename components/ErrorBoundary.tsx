@@ -1,12 +1,12 @@
 'use client'
 
-import { ReactNode, useState, useEffect } from 'react'
+import { Component, createRef, Fragment, type ErrorInfo, type ReactNode } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 interface ErrorBoundaryState {
   hasError: boolean
-  fallbackError?: string | null
+  attempt: number
 }
 
 interface ErrorBoundaryProps {
@@ -15,26 +15,43 @@ interface ErrorBoundaryProps {
   onError?: (error: Error, info?: string) => void
 }
 
-export function ErrorBoundary({ children, fallback, onError }: ErrorBoundaryProps) {
-  const [state, setState] = useState<ErrorBoundaryState>({ hasError: false })
+export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  state = { hasError: false, attempt: 0 }
+  private retryButton = createRef<HTMLButtonElement>()
+  private customAlert = createRef<HTMLDivElement>()
 
-  useEffect(() => {
-    if (state.hasError && onError) {
-      onError(new Error(state.fallbackError || 'Unknown error'), 'componentDidCatch')
+  static getDerivedStateFromError() {
+    return { hasError: true }
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    const target = this.retryButton.current ?? this.customAlert.current
+    target?.focus()
+    this.props.onError?.(error, info.componentStack ?? undefined)
+  }
+
+  private retry = () => {
+    this.setState(({ attempt }) => ({ hasError: false, attempt: attempt + 1 }))
+  }
+
+  render() {
+    const { children, fallback } = this.props
+    if (!this.state.hasError) {
+      return <Fragment key={this.state.attempt}>{children}</Fragment>
     }
-  }, [state.hasError, onError, state.fallbackError])
 
-  if (state.hasError) {
-    return fallback || (
-      <div className="m-4 flex flex-col items-center gap-3 rounded-2xl border border-destructive/25 bg-destructive/10 p-6 text-center text-sm text-destructive">
-        <AlertTriangle className="h-5 w-5" />
-        <p>Something went wrong. The UI has recovered.</p>
-        <Button variant="outline" size="sm" onClick={() => setState({ hasError: false })}>
+    if (fallback != null) {
+      return <div role="alert" tabIndex={-1} ref={this.customAlert}>{fallback}</div>
+    }
+
+    return (
+      <div role="alert" className="m-4 flex flex-col items-center gap-3 rounded-2xl border border-destructive/25 bg-destructive/10 p-6 text-center text-sm text-destructive">
+        <AlertTriangle aria-hidden="true" className="h-5 w-5" />
+        <p>Something went wrong.</p>
+        <Button ref={this.retryButton} type="button" variant="outline" size="sm" onClick={this.retry}>
           Try again
         </Button>
       </div>
     )
   }
-
-  return children
 }
