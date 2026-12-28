@@ -50,6 +50,12 @@ sidebar. The title should wrap in the row while focus is there, and the active
 chat should stay selected. Tab to the next control and check that the title
 returns to one line.
 
+## Sidebar search keyboard check
+
+In a disposable workspace, search for one of two saved chats. Tab to **Clear
+search** and press Enter. The full list should return, and the caret should be
+in **Search chats** so you can type another query immediately.
+
 ## Website tests
 
 [The Android feed suite](../website/tests/android.cjs) transpiles `website/lib/android.ts` with TypeScript. For example, pass a synthetic draft release to `selectAndroid` and assert that the result matches the fallback. Run these commands from the repository root. Inside `website/`, use `node tests/android.cjs` instead.
