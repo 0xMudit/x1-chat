@@ -63,7 +63,11 @@ npm run build
 
 GitHub Actions runs the same checks on every push and pull request (`.github/workflows/ci.yml`).
 
-For UI changes, write in the pull request what you clicked and what you saw. Screenshots help.
+### Showing an issue or fix
+
+When reporting an issue or submitting a fix, **please attach a screenshot or short video if possible**. Show the steps that trigger the issue and the expected result. For a fix, a before-and-after comparison helps reviewers. If you cannot share a recording, written steps and test results are welcome.
+
+Use a disposable profile with sample data. Hide private chats, tokens, personal details and notifications. Describe the relevant visual change in text so everyone can follow it. Report security concerns privately as described below.
 
 ## 5. Open a pull request
 
@@ -72,7 +76,7 @@ Your pull request should include:
 - What changed and why
 - The issue number it addresses
 - How you tested it
-- Screenshots or a short recording for UI changes
+- A screenshot or short video of the fix, if possible
 
 Keep pull requests small and focused. A reviewer should be able to read the whole diff in one sitting.
 
