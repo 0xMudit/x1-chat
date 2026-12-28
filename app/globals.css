@@ -301,7 +301,63 @@
 .x1-still *, .x1-still *::after, .x1-still *::before {animation-duration:0.01ms!important;transition:none!important;scroll-behavior:auto!important}
 .x1-contrast {--muted-foreground:0 0% 28%;--border:0 0% 40%}
 [data-theme=dark].x1-contrast {--muted-foreground:0 0% 90%;--border:0 0% 68%}
-@media (forced-colors:active){button,input,textarea,select{border:1px solid ButtonText!important} :focus-visible{outline:2px solid Highlight}}
+@media (forced-colors: active) {
+  button,
+  input,
+  textarea,
+  select,
+  [role="button"],
+  [role="switch"],
+  [role="tab"],
+  [role="option"] {
+    border: 1px solid ButtonText !important;
+  }
+
+  :focus-visible {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px;
+  }
+
+  [aria-pressed="true"],
+  [aria-selected="true"],
+  [aria-current]:not([aria-current="false"]) {
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .bg-sidebar-accent,
+  .bg-sidebar-accent button {
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .bg-primary {
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  [role="switch"][aria-checked="true"] {
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  [role="switch"] span {
+    background: ButtonText;
+  }
+
+  button:disabled,
+  input:disabled,
+  textarea:disabled,
+  select:disabled,
+  [aria-disabled="true"] {
+    color: GrayText;
+    border-color: GrayText !important;
+  }
+
+  ::placeholder {
+    color: GrayText;
+  }
+}
 @media print {
  body,html,main,main div,.h-screen {overflow:visible!important;max-height:none!important;height:auto!important;background:white!important;color:black!important}
  header,aside,form,button,nav,.print-hidden {display:none!important}

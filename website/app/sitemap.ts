@@ -2,12 +2,27 @@ import type { MetadataRoute } from "next";
 import { SITE_URL, allPosts } from "@/lib/blog";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const routes = ["", "/download", "/pricing", "/changelog", "/blog"];
-  const posts = allPosts.map((post) => `/blog/${post.slug}`);
-  return [...routes, ...posts].map((route) => ({
-    url: SITE_URL + route,
-    lastModified: new Date(),
-    changeFrequency: route.startsWith("/blog") ? "weekly" : "monthly",
-    priority: route === "" ? 1 : route.startsWith("/blog") ? 0.7 : 0.8,
+  const latestPostDate = allPosts.reduce<string | undefined>(
+    (latest, post) => (!latest || post.date > latest ? post.date : latest),
+    undefined,
+  );
+  const routes: MetadataRoute.Sitemap = [
+    { url: SITE_URL, changeFrequency: "monthly", priority: 1 },
+    { url: `${SITE_URL}/download`, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${SITE_URL}/pricing`, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${SITE_URL}/changelog`, changeFrequency: "monthly", priority: 0.8 },
+    {
+      url: `${SITE_URL}/blog`,
+      ...(latestPostDate ? { lastModified: latestPostDate } : {}),
+      changeFrequency: "weekly",
+      priority: 0.7,
+    },
+  ];
+  const posts: MetadataRoute.Sitemap = allPosts.map((post) => ({
+    url: `${SITE_URL}/blog/${post.slug}`,
+    lastModified: post.date,
+    changeFrequency: "weekly",
+    priority: 0.7,
   }));
+  return [...routes, ...posts];
 }
