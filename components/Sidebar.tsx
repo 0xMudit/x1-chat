@@ -39,6 +39,7 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
   } = useStore()
 
   const [search, setSearch] = useState('')
+  const searchInputRef = useRef<HTMLInputElement>(null)
   const [dragging,setDragging]=useState('')
   const replies=useStore(s=>s.replies)
   const finishDrop=()=>{setDragging('');setSearch('')}
@@ -244,6 +245,7 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
           <div className="relative mx-[10px]">
             <Search size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
             <Input
+              ref={searchInputRef}
               type="search"
               placeholder="Search chats"
               value={search}
@@ -271,7 +273,14 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
               })}
             </div>
             {q && expanded('tools') ? <>
-              <div className="group-heading"><button type="button" onClick={() => setSearch('')}>Clear search<X size={14}/></button></div>
+              <div className="group-heading">
+                <button type="button" onClick={() => {
+                  setSearch('')
+                  searchInputRef.current?.focus()
+                }}>
+                  Clear search<X size={14} aria-hidden="true"/>
+                </button>
+              </div>
               {renderChatList(savedChats) || <p className="px-3 text-xs text-muted-foreground">No matching chats</p>}
             </> : <>
               <ChatDestination name="" dragging={dragging} finish={finishDrop}>

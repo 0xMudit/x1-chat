@@ -42,6 +42,12 @@ Root unit tests use **Vitest** (`vitest.config.ts`) and run in the `node` enviro
 - **Library** — In [the validation suite](../lib/validate.test.ts), add a malformed ID case using `expect(isUuid('short')).toBe(false)`. Keep pure helpers independent of the database and UI.
 - **Component** — Start a DOM test with `// @vitest-environment jsdom` on the first line. Mount the component inside React’s `act`, then unmount and restore any stubs in teardown.
 
+## Sidebar search keyboard check
+
+In a disposable workspace, search for one of two saved chats. Tab to **Clear
+search** and press Enter. The full list should return, and the caret should be
+in **Search chats** so you can type another query immediately.
+
 ## Website tests
 
 [The Android feed suite](../website/tests/android.cjs) transpiles `website/lib/android.ts` with TypeScript. For example, pass a synthetic draft release to `selectAndroid` and assert that the result matches the fallback. Run these commands from the repository root. Inside `website/`, use `node tests/android.cjs` instead.
