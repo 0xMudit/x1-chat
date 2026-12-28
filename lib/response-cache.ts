@@ -57,6 +57,7 @@ export function setCachedResponse(key: string, value: CachedResponse): void {
   if (ttl <= 0 || !value.content) return
   cache.set(key, { value, expiresAt: Date.now() + ttl })
   stats.sets++
+  if (cache.size > MAX_ENTRIES) { const now = Date.now(); for (const [k, entry] of cache) if (entry.expiresAt <= now) cache.delete(k); }
   if (cache.size > MAX_ENTRIES) {
     const oldest = cache.keys().next().value
     if (oldest !== undefined) cache.delete(oldest)
