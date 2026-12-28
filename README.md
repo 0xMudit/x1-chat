@@ -65,7 +65,7 @@ Windows updates reuse matching GPU, speech and browser files from Beta 16. The u
 - **Yuri → Voice & microphone** gives you the film voice offline, Windows voice fallback, speed, a microphone test and hold-to-talk. Speech recognition still needs an installed English Windows recognizer.
 - **Workflows** has editable starters. Try “Search Google for urbanization and download notes”. Approval opens the selected browser and sends the topic to Google and English Wikipedia. The built-in model uses Wikipedia introductions to draft a new text file with links in Downloads. Check the sources.
 - **Code** lets you open a local folder. Select up to six UTF-8 files, ask a question or edit one small file at a time. Review the changed lines and approve the save. No commands run. X1 keeps unencrypted originals in the project-backups folder in its Windows profile. Exclude sensitive files.
-- **Workspace** organizes projects, reusable context, bookmarks, branches and local backups. Attach a PDF with selectable text or a plain text file. Check excerpts before sending. Temporary chats are excluded from chat history and backups.
+- **Workspace** organizes projects, reusable context, bookmarks, branches and local backups. Attach a PDF with selectable text or a plain text file (UTF-8 or UTF-16 with a byte order mark). Check excerpts before sending. Temporary chats are excluded from chat history and backups.
 
 [Beta 10 walkthrough and limitations](docs/beta-10.md) · [Windows setup and contributor checks](docs/beta-10-checks.md)
 
