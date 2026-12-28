@@ -13,7 +13,7 @@ const projectRoot = isDev ? path.join(__dirname, '..') : path.join(process.resou
 const serverDir = isDev ? path.join(projectRoot, '.next', 'standalone') : projectRoot
 const serverScript = path.join(serverDir, 'server.js')
 const { launchEngine } = require('./engine.cjs')
-let engine, mainWindow, serverProcess, splash
+let engine, mainWindow, serverProcess, splash, splashState = null
 const {starter,catalog,available,download}=require('./model-library.cjs')
 let quitting = false
 const selection=()=>path.join(app.getPath('userData'),'selected-model.txt')
@@ -156,6 +156,19 @@ function createWindow(url) {
   }
 }
 
+function updateSplash(label, progress) {
+  splashState = { label, progress }
+  if (!splash || splash.isDestroyed()) return
+  const determinate = typeof progress === 'number' && Number.isFinite(progress)
+  splash.setProgressBar(determinate ? progress : 2)
+  const bar = determinate
+    ? `p.max=100;p.value=${Math.floor(progress * 100)}`
+    : 'p.removeAttribute("value");p.removeAttribute("max")'
+  void splash.webContents.executeJavaScript(
+    `(()=>{const p=document.querySelector("progress"),s=document.querySelector("span");if(p){${bar}}if(s)s.textContent=${JSON.stringify(label)}})()`
+  ).catch(() => {})
+}
+
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
@@ -180,14 +193,18 @@ if (!app.requestSingleInstanceLock()) {
         const html = `<body style="margin:0;background:#191817;color:#fff6ef;font:14px system-ui">
           <div style="height:100px;background:url(data:image/webp;base64,${art}) center 47%/cover"></div>
           <div style="display:flex;align-items:center;gap:14px;padding:24px"><img width="44" src="data:image/png;base64,${icon}">
-          <div><b style="font-size:18px">X1 Chat</b><br><span style="color:#d3c9c0">Loading Qwen3.5 on your device…</span></div></div>
+          <div><b style="font-size:18px">X1 Chat</b><br><span style="color:#d3c9c0">Setting up X1 Chat…</span></div></div>
           <progress style="margin:0 24px;width:calc(100% - 48px);accent-color:#ff8058"></progress></body>`
+        splash.webContents.once('did-finish-load', () => {
+          if (splashState) updateSplash(splashState.label, splashState.progress)
+        })
         splash.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html))
       }
       const root = isDev ? projectRoot : process.resourcesPath
       const runtime = isDev ? path.join(root, 'runtime', 'win-x64') : path.join(root, 'engine')
       const base=path.join(root,'model')
       const {validFile}=require('./release.cjs')
+      updateSplash('Verifying local model…')
       if(!(await Promise.all(starter.files.map(spec=>validFile(path.join(base,spec.name),spec)))).every(Boolean)){
         let last=0
         await download(base,starter,{progress:(received,total,stage='Downloading')=>{
@@ -195,12 +212,12 @@ if (!app.requestSingleInstanceLock()) {
           last=Date.now()
           const percent=Math.floor(received*100/total)
           const label=stage+' Qwen 0.8B · '+percent+'% of '+Math.ceil(total/1048576)+' MiB'
-          splash.setProgressBar(received/total)
-          void splash.webContents.executeJavaScript('document.querySelector("progress").max=100;document.querySelector("progress").value='+percent+';document.querySelector("span").textContent='+JSON.stringify(label)).catch(()=>{})
+          updateSplash(label, received/total)
         }}).catch(()=>{throw Error('The first download needs internet access and free disk space. Reopen X1 Chat to resume the verified 0.8B model download.')})
       }
       const port = await getFreePort()
       if (quitting) return
+      updateSplash('Initializing local AI engine…')
       let config={}
       try{
         const {mode,idle}=JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'performance.json'),'utf8'))
