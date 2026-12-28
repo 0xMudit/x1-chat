@@ -40,7 +40,7 @@ function authenticate(envelope, version, key) {
 
 async function fileHash(file) {
   const hash = createHash('sha256')
-  for await (const bytes of fs.createReadStream(file)) hash.update(bytes)
+  for await (const bytes of fs.createReadStream(file,{highWaterMark:1024*1024})) hash.update(bytes)
   return hash.digest('hex')
 }
 async function validFile(file, expected) {

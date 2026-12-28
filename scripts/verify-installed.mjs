@@ -169,6 +169,7 @@ async function main() {
   assert.equal(installed.version, app.version, 'Installed desktop server version differs from source')
   await access(join(root, 'X1 Chat.exe'))
   await access(join(resources, 'engine', 'llama-server.exe'))
+  await access(join(resources, 'engine', 'X1Loader.exe'))
   for (const file of ['vulkan/ggml-vulkan.dll', 'vulkan/llama-server.exe', 'speech/whisper-cli.exe', 'speech/whisper.dll'])
     await access(join(resources, 'engine', file))
   const yuri = join(resources, 'engine', 'YuriWindow.exe')

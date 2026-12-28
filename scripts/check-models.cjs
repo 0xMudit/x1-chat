@@ -12,12 +12,12 @@ async function main(){
   const resources=root.join(base,'resources')
   const profile=await fs.mkdtemp(root.join(os.tmpdir(),'x1-release-'))
   const child=spawn(root.join(base,'X1 Chat.exe'),['--user-data-dir='+profile],{
-    env:{...process.env,X1_DESKTOP_SMOKE:'1',X1_DB_PATH:root.join(profile,'qa.db')},windowsHide:true,timeout:180000,stdio:['ignore','pipe','pipe']})
+    env:{...process.env,X1_DESKTOP_SMOKE:'loader',X1_DB_PATH:root.join(profile,'qa.db')},windowsHide:true,timeout:180000,stdio:['ignore','pipe','pipe']})
   let output=''
   child.stdout.on('data',data=>{output+=data})
   child.stderr.on('data',data=>process.stderr.write(data))
   const [status]=await once(child,'exit')
-  if(status!==0||!output.includes('updater-bridge-ok'))throw Error('Packaged X1 Chat did not start correctly: '+output.slice(-500))
+  if(status!==0||!output.includes('native loader ready')||!output.includes('updater-bridge-ok'))throw Error('Packaged X1 Chat did not start correctly: '+output.slice(-500))
   console.log('Packaged app started with the verified starter model.')
   const second=catalog[1]
   const models=root.join(profile,'models')
