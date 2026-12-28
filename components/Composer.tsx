@@ -17,6 +17,12 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 
+function documentSize(bytes: number) {
+  if (bytes < 1024) return bytes + ' B'
+  if (bytes < 1024 ** 2) return (bytes / 1024).toFixed(1) + ' KiB'
+  return (bytes / 1024 ** 2).toFixed(1) + ' MiB'
+}
+
 // The local vision decoder cannot read WebP. Decode it in Chromium and
 // send a bounded still image that the bundled model can load.
 async function readImage(file: File): Promise<string> {
@@ -63,7 +69,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
   const [tokenCount, setTokenCount] = useState(0)
   const [hasText, setHasText] = useState(false)
 
-  const [source,setSource]=useState<SourceFile>()
+  const [source,setSource]=useState<SourceFile & { size: number }>()
   const [editing,edit]=useState(-1)
   const [loading,load]=useState(false)
   const pendingCategory=useStore(s=>s.pendingCategory)
@@ -126,7 +132,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
     for (const f of Array.from(files)) {
       if(/\.(txt|md|csv|pdf|log)$/i.test(f.name)){
        load(true);setSource(undefined)
-       try{setSource(await extract(f))}catch(e){error=(e as Error).message}finally{load(false)}
+       try{setSource({ ...await extract(f), size: f.size })}catch(e){error=(e as Error).message}finally{load(false)}
        continue
       }
       if (!ALLOWED_IMAGE_TYPES.includes(f.type)) {
@@ -205,7 +211,9 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
       )}
 
       {loading&&<p className="text-center text-xs" role="status">Reading document locally…</p>}
-      {source&&<details className="mx-auto mb-2 max-w-[772px] rounded-xl border p-2 text-xs"><summary className="cursor-pointer"> {source.name} · {source.pages.length} pages · Review extracts <button className="float-right" onClick={()=>setSource(undefined)}>Remove</button></summary><p>These excerpts are included in your message and saved with this chat.</p><pre className="max-h-44 overflow-y-auto whitespace-pre-wrap">{evidence(source,textareaRef.current?.value||'',Math.max(350,Math.min(6200,settings.ctx*1.3)))}</pre></details>}
+      {source&&<details className="mx-auto mb-2 max-w-[772px] rounded-xl border p-2 text-xs"><summary className="cursor-pointer">
+        {source.name} · {documentSize(source.size)} · {source.pages.length} {source.pages.length === 1 ? 'page' : 'pages'} · Review extracts
+        <button className="float-right" onClick={()=>setSource(undefined)}>Remove</button></summary><p>These excerpts are included in your message and saved with this chat.</p><pre className="max-h-44 overflow-y-auto whitespace-pre-wrap">{evidence(source,textareaRef.current?.value||'',Math.max(350,Math.min(6200,settings.ctx*1.3)))}</pre></details>}
       {editing>=0&&attachments[editing]&&<ImageTools src={attachments[editing].dataUrl} close={()=>edit(-1)} change={dataUrl=>setAttachments(prev=>prev.map((a,i)=>i===editing?{...a,dataUrl}:a))}/>}
       {attachments.length > 0 && (
         <div className="mx-auto mb-2 flex max-w-[772px] flex-wrap gap-2 rounded-2xl border border-border/70 bg-card/60 p-2.5 backdrop-blur-xl">
