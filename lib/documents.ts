@@ -13,8 +13,11 @@ export async function extract(file:File):Promise<SourceFile>{
     worker.postMessage(data,[data])
   })
  }else{
-   const text=await file.text()
-   if(text.length>800000||text.includes('\0'))throw Error('Use a UTF-8 text document under 800,000 characters.')
+   const bytes=new Uint8Array(await file.arrayBuffer())
+   const encoding=bytes[0]===0xff && bytes[1]===0xfe ? 'utf-16le'
+     : bytes[0]===0xfe && bytes[1]===0xff ? 'utf-16be' : 'utf-8'
+   const text=new TextDecoder(encoding).decode(bytes)
+   if(text.length>800000||text.includes('\0'))throw Error('Use a UTF-8 or BOM-marked UTF-16 text document with at most 800,000 characters.')
    pages=[text]
  }
  if(!pages.some(p=>p.trim()))throw Error('No readable text. Scanned PDFs need OCR first.')
