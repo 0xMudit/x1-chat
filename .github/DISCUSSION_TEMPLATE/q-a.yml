@@ -1,0 +1,22 @@
+title: "[Question] "
+body:
+  - type: markdown
+    attributes:
+      value: "Working on your first contribution? Include the issue number so someone can point you to a file or suggest a test. Please keep private chat content and credentials out of public posts."
+  - type: textarea
+    id: question
+    attributes:
+      label: What are you trying to do?
+      description: Include a link to the issue or pull request if you have one.
+    validations:
+      required: true
+  - type: textarea
+    id: progress
+    attributes:
+      label: What have you tried?
+      description: Mention your OS, X1 version and where you got stuck.
+  - type: textarea
+    id: example
+    attributes:
+      label: Screenshot or short video
+      description: If possible, show the issue or fix using sample data. Remove any personal information first.

@@ -20,6 +20,8 @@ By taking part, you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## 2. Pick an issue
 
+Start with the [first issue board](https://x1-chat-0x-mudit.vercel.app/contributors#start). Filter by Chat, Yuri, Docs, Tooling or Website. For help getting started, post the issue link, what you tried and one specific question in [Q&A](https://github.com/0xMudit/x1-chat/discussions/categories/q-a). Experienced contributors can help by pointing to the relevant file or suggesting a test.
+
 Browse [open contributor issues](https://github.com/0xMudit/x1-chat/issues). Comment on an issue with your approach or open a draft pull request. Include steps to reproduce bugs using synthetic data.
 
 For Yuri work, run `node scripts/prepare-yuri.mjs` on Windows x64 and test on an unlocked desktop with `node scripts/test-yuri-window.cjs` and `node scripts/test-yuri-tasks.cjs`. These open temporary forms, move the pointer and interact with test controls. Keep private information out of screenshots and logs. Preserve the stop shortcut, window permissions, and confirmation checks.
@@ -98,4 +100,4 @@ Save the assistant reply every 500 ms and on stop, instead of on every token.
 
 ## Questions
 
-Open a GitHub discussion or issue. We are happy to help new contributors.
+Use [Discussions](https://github.com/0xMudit/x1-chat/discussions) for questions and proposals. For a reproducible bug, [open an issue](https://github.com/0xMudit/x1-chat/issues/new/choose). Please attach a screenshot or short video of the issue or fix when possible, with private information removed.
