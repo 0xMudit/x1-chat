@@ -1,10 +1,20 @@
-# X1 Chat · Beta 15
+# X1 Chat
 
-**Offline chat and a voice assistant for Windows.** Write a draft, ask about an image or say “Hey Yuri” to begin a voice request. No Ollama install, account or API key is required.
+**Chat with a local model. Ask Yuri to help across Windows apps.** Draft a reply, ask about an image or move text between two windows you approve. Local chat works without an account, API key or Ollama.
 
-[Windows download](https://x1-chat-0x-mudit.vercel.app/download) · [Meet Yuri](docs/yuri.md) · [Releases](https://github.com/0xMudit/x1-chat/releases) · [Contributor tasks](https://github.com/0xMudit/x1-chat/issues?q=is%3Aopen+label%3A%22help+wanted%22)
+[Windows Beta 18](https://x1-chat-0x-mudit.vercel.app/download) · [Android beta](https://x1-chat-0x-mudit.vercel.app/download#android) · [Build from source](#build-from-source-on-windows-x64) · [Roadmap](https://x1-chat-0x-mudit.vercel.app/roadmap) · [Discussions](https://github.com/0xMudit/x1-chat/discussions)
+
+[![Watch Hey Yuri, a 30-second Windows demo](website/public/yuri-poster.jpg)](https://x1-chat-0x-mudit.vercel.app/#watch-yuri)
+
+[Watch Yuri in 30 seconds](https://x1-chat-0x-mudit.vercel.app/#watch-yuri) · [Read the captions](website/public/yuri.en.vtt) · [Try the Windows shortcuts](#yuri-shortcuts) · [Read the Yuri guide](docs/yuri.md)
 
 X1 Chat runs locally on Windows. First launch downloads about 615 MiB for Qwen3.5 0.8B and image support. Existing installations reuse both files through the built-in updater. Chat history stays in a local SQLite database.
+
+## Make your first contribution
+
+Start with [a screen reader label for Yuri](https://github.com/0xMudit/x1-chat/issues/331), [a hint for file attachments](https://github.com/0xMudit/x1-chat/issues/536) or [a model catalog example](https://github.com/0xMudit/x1-chat/issues/465). Check the issue for recent activity and leave a short comment with your plan. The core tests run without a model or microphone.
+
+[Find a first issue by topic](https://x1-chat-0x-mudit.vercel.app/contributors#start) · [Set up your fork](CONTRIBUTING.md) · [Ask for guidance](https://github.com/0xMudit/x1-chat/discussions/categories/q-a)
 
 ## What’s new in Beta 18
 
@@ -13,6 +23,9 @@ Windows shows a native sunset loader while X1 checks local files and opens your 
 The server starts alongside model verification. CPU mode defers GPU discovery until needed, and a verified saved model can start directly when enough memory is available. The Beta 17 update reuses the existing model files. Text attachments now show their file size and support UTF-16 with a byte order mark.
 
 Building the Windows runtime with `npm run prepare:engine` requires Rust and Cargo for Windows x64. Run `node scripts/build-loader.cjs` to rebuild only the native loader.
+
+<details>
+<summary>Earlier Windows releases · Betas 9–17</summary>
 
 ## What’s new in Beta 17
 
@@ -84,6 +97,8 @@ Windows updates reuse matching GPU, speech and browser files from Beta 16. The u
 - Attach WebP images to ask the local model about them. X1 Chat converts them on your PC.
 
 Automatic checks still run at startup and every 30 minutes. A verified download installs on normal exit or when you choose to restart. Both model files stay on your PC.
+
+</details>
 
 ## Yuri shortcuts
 
@@ -162,7 +177,7 @@ This beta uses Qwen3.5 0.8B Heretic Uncensored. It can generate incorrect or exp
 
 ### Build from source on Windows x64
 
-Use Node.js 22.12+ and npm. First launch needs internet for about 615 MiB of model files. To prepare offline, put the two original starter files from the [model catalog](desktop/models.json) in the model folder. X1 checks their SHA-256 hashes before loading.
+Install Node.js 22.12+ with npm and the Windows x64 Rust toolchain with Cargo. First launch needs internet for about 615 MiB of model files. To prepare offline, put the two original starter files from the [model catalog](desktop/models.json) in the model folder. X1 checks their SHA-256 hashes before loading.
 
     npm ci
     npm run prepare:engine
@@ -309,13 +324,28 @@ Unit tests (`*.test.ts`) live alongside the code in `app/api/`, `components/`, `
 
 ## Roadmap
 
-[Browse contributor tasks](https://github.com/0xMudit/x1-chat/issues) or try the [Windows compatibility checklist](docs/windows-compatibility.md). Historical stories are in [`docs/stories/`](docs/stories/). Open stories include user accounts, real token counting, chat search, file chat, tool use, branching, auto titles, local-first sync, and native performance work.
-
-Each story has acceptance criteria and implementation notes. Pick one and follow [CONTRIBUTING.md](CONTRIBUTING.md).
+Follow [the public roadmap](https://x1-chat-0x-mudit.vercel.app/roadmap) for Windows performance, Yuri permissions, document previews and Android setup. macOS, Linux and iOS are in planning. [Suggest an idea](https://github.com/0xMudit/x1-chat/discussions/categories/ideas) or try the [Windows compatibility checklist](docs/windows-compatibility.md).
 
 ## Contributing
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) before you open a pull request.
+
+Thanks to the people who build X1 Chat.
+
+<p>
+<a href="https://github.com/Mudityadev"><img src="https://avatars.githubusercontent.com/u/147902558?s=88" width="44" height="44" alt="@Mudityadev"></a>
+<a href="https://github.com/aaqilmohamedkt"><img src="https://avatars.githubusercontent.com/u/301678182?s=88" width="44" height="44" alt="@aaqilmohamedkt"></a>
+<a href="https://github.com/0xMudit"><img src="https://avatars.githubusercontent.com/u/290255401?s=88" width="44" height="44" alt="@0xMudit"></a>
+<a href="https://github.com/shi1720"><img src="https://avatars.githubusercontent.com/u/162955781?s=88" width="44" height="44" alt="@shi1720"></a>
+<a href="https://github.com/MikeiasYuri"><img src="https://avatars.githubusercontent.com/u/89169609?s=88" width="44" height="44" alt="@MikeiasYuri"></a>
+<a href="https://github.com/hdphuc201"><img src="https://avatars.githubusercontent.com/u/83865270?s=88" width="44" height="44" alt="@hdphuc201"></a>
+<a href="https://github.com/raghav8218"><img src="https://avatars.githubusercontent.com/u/173666295?s=88" width="44" height="44" alt="@raghav8218"></a>
+<a href="https://github.com/F-MED"><img src="https://avatars.githubusercontent.com/u/128859134?s=88" width="44" height="44" alt="@F-MED"></a>
+<a href="https://github.com/piyushkumarr16"><img src="https://avatars.githubusercontent.com/u/96583126?s=88" width="44" height="44" alt="@piyushkumarr16"></a>
+<a href="https://github.com/Vuap12"><img src="https://avatars.githubusercontent.com/u/180910092?s=88" width="44" height="44" alt="@Vuap12"></a>
+</p>
+
+[Meet the contributors and print a certificate](https://x1-chat-0x-mudit.vercel.app/contributors#people) · [See this week’s merges](https://x1-chat-0x-mudit.vercel.app/contributors#week) · [Full contributor history](https://github.com/0xMudit/x1-chat/graphs/contributors)
 
 ## License
 

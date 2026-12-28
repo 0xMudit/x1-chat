@@ -10,7 +10,7 @@ const features = [
   { icon: LockKeyhole, title: "Keep your own history", text: "Search and pin conversations on your computer. Export any chat as Markdown or JSON whenever you want." },
 ];
 const questions = [
-  ["What’s new in Beta 17?", "Smaller updates for Windows. X1 checks the GPU, speech and browser files already installed on your PC and reuses matching files. Starting with Beta 17, the updater also shows download speed and estimated time remaining."],
+  ["What’s new in Windows Beta 18?", "A native Rust loader shows startup progress while X1 checks your model and prepares the chat server. Existing installations can update without downloading the model again."],
   ["Can I switch chats during a reply?", "Yes. A reply keeps running when you switch chats. Other local replies wait their turn. Drag chats into categories and give each category its own instructions."],
   ["How do I try a plugin?", "Open Plugins, enable Microsoft Learn and type @Learn What is DNS? in chat. Review the destination and message before sending. Microsoft Learn, Cloudflare Docs and DeepWiki work without an API key. Other services may require an access token. Plugins use the internet."],
   ["Can I use my GPU?", "Automatic mode tries a compatible Vulkan GPU and checks that it can generate text. If the driver fails the test, X1 switches to CPU. Check the active processor in the model picker."],
@@ -43,6 +43,13 @@ export default async function Home() {
         <a href="/download" className="quiet-link setup-guide">Installation guide &amp; checksums <ArrowUpRight size={16}/></a>
       </section>
       <DemoVideo />
+      <aside className="join-strip">
+        <div><div className="kicker">Open source · MIT</div>
+          <h2>What would you teach <em>Yuri?</em></h2>
+          <p>Pick a first issue, meet the people building X1 or share an idea on GitHub.</p>
+        </div>
+        <div><a href="/contributors">Start contributing →</a><a href="/roadmap">Explore the roadmap →</a><a href={REPO+"/discussions"}>Join Discussions ↗</a></div>
+      </aside>
       <section className="phone-strip">
         <div>
           <div className="kicker">Android beta</div>
@@ -56,7 +63,8 @@ export default async function Home() {
         <div>
           <div className="kicker">Meet Yuri</div>
           <h2>Just say <em>“Hey Yuri”.</em></h2>
-          <p>Start a browser task in Chat, then ask Yuri to pick up where you left off. Review each interaction and save your notes with the page address.</p>
+          <p>On Windows, enable Hey Yuri, say the wake phrase and wait for Listening. Try “Switch to light mode.” For tasks across apps, choose the windows you trust first.</p>
+          <a className="quiet-link" href="#watch-yuri">Watch Yuri in 30 seconds ↑</a>
           <a className="quiet-link" href={REPO + "/blob/main/docs/browsers.md"}>Explore browser workflows <ArrowUpRight size={16}/></a>
         </div>
         <div className="voice-demo">
