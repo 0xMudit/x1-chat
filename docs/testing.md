@@ -42,6 +42,14 @@ Root unit tests use **Vitest** (`vitest.config.ts`) and run in the `node` enviro
 - **Library** — In [the validation suite](../lib/validate.test.ts), add a malformed ID case using `expect(isUuid('short')).toBe(false)`. Keep pure helpers independent of the database and UI.
 - **Component** — Start a DOM test with `// @vitest-environment jsdom` on the first line. Mount the component inside React’s `act`, then unmount and restore any stubs in teardown.
 
+## Markdown code scrolling
+
+In one reply, show two fenced code blocks, one with a long line and one
+with a short line. Narrow the chat until only the long line needs horizontal
+scrolling. Check that only that block shows **↔ Scroll**, Tab to it and use
+the arrow keys. Copy the code and check that the full line is unchanged.
+Widen the chat until both lines fit and check that the hint disappears.
+
 ## Sidebar keyboard check
 
 In a disposable workspace, save two chats and give one a long title that mixes
