@@ -14,5 +14,7 @@ npm-debug.log*
 *.log
 
 runtime/
+native/startup/target/
+native/startup/valley.bgrx
 
 public/offline/

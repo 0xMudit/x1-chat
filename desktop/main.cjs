@@ -6,6 +6,8 @@ const net = require('node:net')
 const path = require('node:path')
 const fs = require('node:fs')
 const { initUpdater } = require('./updater.cjs')
+const { randomBytes } = require('node:crypto')
+const { initialModel, nativeLoader } = require('./startup.cjs')
 
 const trayLaunch = process.platform==='win32' && process.argv.includes('--tray')
 const isDev = !app.isPackaged
@@ -14,7 +16,11 @@ const serverDir = isDev ? path.join(projectRoot, '.next', 'standalone') : projec
 const serverScript = path.join(serverDir, 'server.js')
 const { launchEngine } = require('./engine.cjs')
 let engine, mainWindow, serverProcess, splash, splashState = null
-const {starter,catalog,available,download}=require('./model-library.cjs')
+let loader, loaderVisible=false, opening=true
+const {starter,catalog,download}=require('./model-library.cjs')
+const root = isDev ? projectRoot : process.resourcesPath
+const runtime = isDev ? path.join(root, 'runtime', 'win-x64') : path.join(root, 'engine')
+const smoke=process.env.X1_DESKTOP_SMOKE
 let quitting = false
 const selection=()=>path.join(app.getPath('userData'),'selected-model.txt')
 function log(...args) { console.log('[x1]', ...args) }
@@ -41,7 +47,8 @@ function waitForServer(url, timeoutMs) {
       })
       req.on('error', () => {
         if (Date.now() - started > timeoutMs) resolve(false)
-        else setTimeout(attempt, 300)
+        else if (quitting) resolve(false)
+        else setTimeout(attempt, Math.min(220, 35+(Date.now()-started)/12))
       })
       req.setTimeout(2000, () => req.destroy())
     }
@@ -51,7 +58,7 @@ function waitForServer(url, timeoutMs) {
 
 // ── Local server ──
 
-async function startServer() {
+async function startServer(connection) {
   if (!fs.existsSync(serverScript)) {
     throw new Error(`Server build not found at ${serverScript}. Run "npm run build" first.`)
   }
@@ -62,7 +69,9 @@ async function startServer() {
   fs.mkdirSync(dataDir, { recursive: true })
   const dbPath = process.env.X1_DB_PATH || path.join(dataDir, 'x1chat.db')
 
-  const port = await getFreePort()
+  let port = await getFreePort()
+  for(let i=0;port===connection.port && i<4;i++)port=await getFreePort()
+  if(quitting || port===connection.port)throw Error('Unable to allocate a local server port. Please restart X1 Chat.')
   const url = `http://127.0.0.1:${port}`
 
   serverProcess = spawn(process.execPath, [serverScript], {
@@ -74,9 +83,9 @@ async function startServer() {
       PORT: String(port),
       ELECTRON_RUN_AS_NODE: '1',
       X1_DB_PATH: dbPath,
-      X1_ENGINE_URL: engine.url,
+      X1_ENGINE_URL: 'http://127.0.0.1:'+connection.port,
       X1_ACTIVE_MODEL: selection(),
-      X1_ENGINE_KEY: engine.key,
+      X1_ENGINE_KEY: connection.key,
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
@@ -94,7 +103,7 @@ async function startServer() {
 
 // ── Window ──
 
-function createWindow(url) {
+async function createWindow(url) {
   mainWindow = new BrowserWindow({
     show: false,
     width: 1280,
@@ -115,20 +124,13 @@ function createWindow(url) {
 
   // Keep the restore size, but start maximized on the first visible launch.
   // Maximizing a hidden window can show it, so defer that step for --tray.
-  if (!process.env.X1_DESKTOP_SMOKE) {
-    if (trayLaunch) mainWindow.once('show', () => mainWindow?.maximize())
-    else {
-      mainWindow.maximize()
-      mainWindow.show()
-    }
-  }
+  if (trayLaunch) mainWindow.once('show', () => mainWindow?.maximize())
   initUpdater(mainWindow)
   mainWindow.setMaxListeners(32)
   const yuri = require('./yuri.cjs').attachYuri(mainWindow, url, engine)
   if(yuri) {
     require('./resident.cjs').resident(mainWindow,url,yuri,path.join(projectRoot,'public/icons/icon-192.png'))
   }
-  mainWindow.loadURL(url)
   mainWindow.webContents.setWindowOpenHandler(({ url: target }) => {
     if (/^https?:\/\//i.test(target)) void require('./browsers.cjs').link(mainWindow,dialog,target)
     return { action: 'deny' }
@@ -143,8 +145,10 @@ function createWindow(url) {
     mainWindow = null
   })
 
-  if (process.env.X1_DESKTOP_SMOKE) {
-    mainWindow.webContents.once('did-finish-load', () => {
+  await mainWindow.loadURL(url)
+  if(quitting || !mainWindow)return
+  if (smoke) {
+      if(smoke==='loader' && !loaderVisible)throw Error('Native startup window was not shown')
       log('smoke ok')
       mainWindow.webContents
         .executeJavaScript('typeof window.x1Updater === "object" && typeof window.yuri?.connections === "function" && typeof window.yuri?.toolRequest === "function" ? "updater-bridge-ok" : "missing"')
@@ -152,12 +156,15 @@ function createWindow(url) {
         .catch(() => log('bridge check failed'))
       const wait = process.env.X1_DESKTOP_SMOKE === 'update' ? 4000 : 1800
       setTimeout(() => app.quit(), wait)
-    })
+  } else if (!trayLaunch || restoreRequested) {
+    mainWindow.maximize()
+    mainWindow.show()
   }
 }
 
 function updateSplash(label, progress) {
   splashState = { label, progress }
+  loader?.update(label,progress)
   if (!splash || splash.isDestroyed()) return
   const determinate = typeof progress === 'number' && Number.isFinite(progress)
   splash.setProgressBar(determinate ? progress : 2)
@@ -169,20 +176,8 @@ function updateSplash(label, progress) {
   ).catch(() => {})
 }
 
-if (!app.requestSingleInstanceLock()) {
-  app.quit()
-} else {
-  app.on('second-instance', () => {
-    const win = mainWindow || splash
-    if (!win || win.isDestroyed()) return
-    if (win.isMinimized()) win.restore()
-    win.show()
-    win.focus()
-  })
-  app.whenReady().then(async () => {
-    try {
-      app.setAppUserModelId('com.x1chat.desktop')
-      if (!trayLaunch && !process.env.X1_DESKTOP_SMOKE) {
+function fallbackSplash(){
+        if (!opening || quitting || splash) return
         splash = new BrowserWindow({
           width: 440, height: 254, resizable: false, autoHideMenuBar: true,
           title: 'X1 Chat', backgroundColor: '#191817', icon: path.join(projectRoot, 'public/icons/icon-192.png'),
@@ -198,17 +193,47 @@ if (!app.requestSingleInstanceLock()) {
         splash.webContents.once('did-finish-load', () => {
           if (splashState) updateSplash(splashState.label, splashState.progress)
         })
-        splash.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html))
-      }
-      const root = isDev ? projectRoot : process.resourcesPath
-      const runtime = isDev ? path.join(root, 'runtime', 'win-x64') : path.join(root, 'engine')
+        splash.once('closed',()=>{if(opening && !quitting)app.quit()})
+        splash.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html)).catch(()=>{})
+}
+
+let restoreRequested=false
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+} else {
+  if (!trayLaunch && (!smoke || smoke==='loader')) {
+    const fallback=()=>{loaderVisible=false;void app.whenReady().then(fallbackSplash)}
+    if(process.platform==='win32'){
+      loader=nativeLoader({runtime, cancel:()=>app.quit(), fallback,
+        visible:()=>{loaderVisible=true;log('native loader ready')}})
+    }else fallback()
+  }
+  app.on('second-instance', () => {
+    restoreRequested=true
+    if(opening)loader?.focus()
+    const win = opening?splash:mainWindow
+    if (!win || win.isDestroyed()) return
+    if (win.isMinimized()) win.restore()
+    win.show()
+    win.focus()
+  })
+  app.whenReady().then(async () => {
+    try {
+      app.setAppUserModelId('com.x1chat.desktop')
       const base=path.join(root,'model')
       const {validFile}=require('./release.cjs')
       updateSplash('Verifying local model…')
-      if(!(await Promise.all(starter.files.map(spec=>validFile(path.join(base,spec.name),spec)))).every(Boolean)){
+      const selected=fs.existsSync(selection())?fs.readFileSync(selection(),'utf8').trim():''
+      const saved=catalog.find(m=>m.id===selected)
+      const storage=path.join(app.getPath('userData'),'models')
+      const plan=initialModel({starter,saved,storage,free:require('node:os').freemem(),validFile})
+      async function prepareStarter(){
+        updateSplash('Checking the starter model…')
+        if((await Promise.all(starter.files.map(spec=>validFile(path.join(base,spec.name),spec)))).every(Boolean))return
+        if(quitting)throw Error('Closing')
         let last=0
         await download(base,starter,{progress:(received,total,stage='Downloading')=>{
-          if(!splash || splash.isDestroyed() || Date.now()-last<220 && received!==total)return
+          if(quitting || Date.now()-last<220 && received!==total)return
           last=Date.now()
           const percent=Math.floor(received*100/total)
           const label=stage+' Qwen 0.8B · '+percent+'% of '+Math.ceil(total/1048576)+' MiB'
@@ -217,7 +242,6 @@ if (!app.requestSingleInstanceLock()) {
       }
       const port = await getFreePort()
       if (quitting) return
-      updateSplash('Initializing local AI engine…')
       let config={}
       try{
         const {mode,idle}=JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'performance.json'),'utf8'))
@@ -227,7 +251,14 @@ if (!app.requestSingleInstanceLock()) {
       const prefs=path.join(app.getPath('userData'),'processor.txt')
       let mode='auto',fallback=false
       try{mode=fs.readFileSync(prefs,'utf8')}catch{}
-      const devices=await acceleration.probe(runtime)
+      // Prepare the server concurrently, but keep its window hidden until inference is ready.
+      const key=randomBytes(32).toString('hex')
+      const server=startServer({port,key}).then(url=>({url}),error=>({error}))
+      let discovery=mode==='cpu'?null:acceleration.probe(runtime)
+      const initial=await plan
+      if(initial===starter)await prepareStarter()
+      let devices=discovery?await discovery:[]
+      if(quitting)return
       if(!['auto','cpu',...devices.map(d=>d.id)].includes(mode))mode='auto'
       const stopWorker=async child=>{
         if(!child.pid||child.exitCode!==null||child.signalCode!==null)return
@@ -250,7 +281,19 @@ if (!app.requestSingleInstanceLock()) {
             }})
         }finally{starting=undefined}
       }
-      async function boot(){engine=await load(starter,base)}
+      async function boot(){
+        if(quitting)throw Error('Closing')
+        if(initial!==starter){
+          updateSplash('Loading '+initial.id+'…')
+          try{engine=await load(initial,storage,key);return}
+          catch(error){
+            if(quitting)throw error
+            await prepareStarter()
+          }
+        }
+        updateSplash('Loading '+starter.id+'…')
+        engine=await load(starter,base,key)
+      }
       try{await boot()}catch(e){
         engine?.child.kill()
         if(quitting)return
@@ -275,9 +318,12 @@ if (!app.requestSingleInstanceLock()) {
         }
       })
       let switching=false
-      engine.id=starter.id
       const original=engine.key
-      engine.hardware=()=>({devices,mode,fallback,backend:engine.backend,sample:engine.sample})
+      engine.hardware=async()=>{
+        discovery??=acceleration.probe(runtime)
+        devices=await discovery
+        return {devices,mode,fallback,backend:engine.backend,sample:engine.sample}
+      }
       engine.processor=value=>{
         if(!['auto','cpu',...devices.map(d=>d.id)].includes(value))throw Error('Invalid processor')
         fs.writeFileSync(prefs,value)
@@ -311,24 +357,20 @@ if (!app.requestSingleInstanceLock()) {
         }finally{switching=false}
       }
       monitor({...engine})
-      const selected=fs.existsSync(selection())?fs.readFileSync(selection(),'utf8'):''
-      const saved=catalog.find(m=>m.id===selected)
-      const storage=path.join(app.getPath('userData'),'models')
-      if(saved && saved!==starter && await available(storage,saved)){
-        const enough=require('node:os').freemem()>saved.files[0].bytes+1.5*1024**3
-        if(enough && await require('./release.cjs').validFile(path.join(storage,saved.files[0].name),saved.files[0]))
-          await engine.switchTo(saved,storage).catch(()=>{})
-      }
       if(quitting)return
       if(engine.child.exitCode!==null)throw Error('The model did not start. Please restart X1 Chat.')
-      fs.writeFileSync(selection(),engine.id)
-      const url = await startServer()
+      if(selected!==engine.id)fs.writeFileSync(selection(),engine.id)
+      updateSplash('Opening your workspace…')
+      const {url,error}=await server
+      if(error)throw error
       if (quitting) return
-      createWindow(url)
+      await createWindow(url)
+      opening=false
+      loader?.close()
       splash?.destroy()
       splash = null
     } catch (err) {
-      if(process.env.X1_DESKTOP_SMOKE){console.error(err.message);app.exit(1);return}
+      if(smoke){console.error(err.message);process.exitCode=1;app.quit();return}
       if (!quitting) dialog.showErrorBox('X1 Chat could not start', err.message)
       app.quit()
     }
@@ -336,6 +378,7 @@ if (!app.requestSingleInstanceLock()) {
   app.on('window-all-closed', () => app.quit())
   app.on('before-quit', () => {
     quitting = true
+    loader?.close()
     serverProcess?.kill()
     engine?.child.kill()
   })

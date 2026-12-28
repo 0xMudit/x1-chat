@@ -122,7 +122,7 @@ function attachModels({register,app,root,win,active,switchTo,engine}){
     phase=value
     if(!win.isDestroyed())win.webContents.send('yuri:model-progress',value)
   }
-  register('model-library',async()=>({...await state(),phase,hardware:engine.hardware()}))
+  register('model-library',async()=>({...await state(),phase,hardware:await engine.hardware()}))
   register('model-manage',async input=>{
     if(!win.isFocused()||controller)return {error:'Return to X1 and wait for the current operation.'}
     controller=new AbortController()

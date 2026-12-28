@@ -6,7 +6,7 @@ const { setTimeout: delay } = require('node:timers/promises')
 
 function launchEngine(root, runtime, port, config={}) {
   const prefix = path.join(root, 'model', 'Qwen3.5-0.8B-Heretic-Uncensored.')
-  for (const suffix of ['Q4_K_M.gguf', 'mmproj-Q8_0.gguf']) {
+  if (!config.file) for (const suffix of ['Q4_K_M.gguf', 'mmproj-Q8_0.gguf']) {
     if (!fs.existsSync(prefix + suffix)) {
       throw new Error('The built-in model is missing. Reopen X1 Chat while online to restore the missing files. Your chats are stored separately.')
     }
@@ -29,7 +29,8 @@ function launchEngine(root, runtime, port, config={}) {
   child.once('error', e => { failure = e })
   child.once('exit', code => { failure = new Error('Local model stopped (' + code + '). ' + log.replaceAll(key, '[key]')) })
   async function ready() {
-    const deadline = Date.now() + 120000
+    const started=Date.now()
+    const deadline = started + 120000
     while (Date.now() < deadline) {
       if (failure) throw failure
       try {
@@ -38,7 +39,7 @@ function launchEngine(root, runtime, port, config={}) {
         })
         if (res.ok && (await res.json()).status === 'ok') return
       } catch { /* still loading */ }
-      await delay(250)
+      await delay(Math.min(200, 40+(Date.now()-started)/15))
     }
     throw new Error('The built-in model took too long to load. Close other apps and restart X1 Chat.')
   }
