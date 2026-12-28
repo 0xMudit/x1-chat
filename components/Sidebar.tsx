@@ -39,6 +39,7 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
   } = useStore()
 
   const [search, setSearch] = useState('')
+  const searchInputRef = useRef<HTMLInputElement>(null)
   const [dragging,setDragging]=useState('')
   const replies=useStore(s=>s.replies)
   const finishDrop=()=>{setDragging('');setSearch('')}
@@ -62,9 +63,11 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
     grouped.get(name)!.push(chat)
   }
   const q = search.trim().toLowerCase()
+  const quotedPhrase = q.match(/^"([^"]+)"$/)?.[1]
 
   function filter(list: Chat[]) {
     if (!q || !expanded('tools')) return list
+    if (quotedPhrase) return list.filter(c => (c.title || '').toLowerCase().includes(quotedPhrase))
     return list.filter(c =>
       (desk.folders[c.id] || '').toLowerCase().includes(q) ||
       (c.title || '').toLowerCase().includes(q) ||
@@ -137,9 +140,11 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
         )}
         <button
           onClick={() => { setActiveId(c.id); onClose() }}
-          className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1.5 py-2 text-left text-[13px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring/60 disabled:pointer-events-none disabled:opacity-50"
+          className="group/chat flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1.5 py-2 text-left text-[13px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring/60 disabled:pointer-events-none disabled:opacity-50"
         >
-          <span className="truncate">{c.title || 'New chat'}</span>
+          <span className="truncate group-focus-visible/chat:whitespace-normal group-focus-visible/chat:[overflow-wrap:anywhere]">
+            {c.title || 'New chat'}
+          </span>
           {replies[c.id]&&<span className="reply-state" data-state={replies[c.id]} title={replies[c.id]==='queued'?'Queued':'Replying'} aria-label={replies[c.id]==='queued'?'Queued':'Replying'}/>}
           {c.pinned && <Pin className="h-3 w-3 shrink-0 text-primary/80" />}
         </button>
@@ -244,6 +249,7 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
           <div className="relative mx-[10px]">
             <Search size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
             <Input
+              ref={searchInputRef}
               type="search"
               placeholder="Search chats"
               value={search}
@@ -271,7 +277,14 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
               })}
             </div>
             {q && expanded('tools') ? <>
-              <div className="group-heading"><button type="button" onClick={() => setSearch('')}>Clear search<X size={14}/></button></div>
+              <div className="group-heading">
+                <button type="button" onClick={() => {
+                  setSearch('')
+                  searchInputRef.current?.focus()
+                }}>
+                  Clear search<X size={14} aria-hidden="true"/>
+                </button>
+              </div>
               {renderChatList(savedChats) || <p className="px-3 text-xs text-muted-foreground">No matching chats</p>}
             </> : <>
               <ChatDestination name="" dragging={dragging} finish={finishDrop}>
