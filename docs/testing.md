@@ -55,6 +55,12 @@ returns to one line.
 In a disposable workspace, search for one of two saved chats. Tab to **Clear
 search** and press Enter. The full list should return, and the caret should be
 in **Search chats** so you can type another query immediately.
+## Exact phrase search
+
+Save chats titled `Red bicycle notes` and `Red folding bicycle notes`. Search
+for `"red bicycle"` in the sidebar. Only `Red bicycle notes` should appear.
+Search for `folding` without quotes to confirm ordinary search still finds the
+second title.
 
 ## Website tests
 

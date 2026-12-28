@@ -63,9 +63,11 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
     grouped.get(name)!.push(chat)
   }
   const q = search.trim().toLowerCase()
+  const quotedPhrase = q.match(/^"([^"]+)"$/)?.[1]
 
   function filter(list: Chat[]) {
     if (!q || !expanded('tools')) return list
+    if (quotedPhrase) return list.filter(c => (c.title || '').toLowerCase().includes(quotedPhrase))
     return list.filter(c =>
       (desk.folders[c.id] || '').toLowerCase().includes(q) ||
       (c.title || '').toLowerCase().includes(q) ||
