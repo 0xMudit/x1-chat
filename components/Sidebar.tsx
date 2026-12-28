@@ -137,9 +137,11 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
         )}
         <button
           onClick={() => { setActiveId(c.id); onClose() }}
-          className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1.5 py-2 text-left text-[13px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring/60 disabled:pointer-events-none disabled:opacity-50"
+          className="group/chat flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1.5 py-2 text-left text-[13px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring/60 disabled:pointer-events-none disabled:opacity-50"
         >
-          <span className="truncate">{c.title || 'New chat'}</span>
+          <span className="truncate group-focus-visible/chat:whitespace-normal group-focus-visible/chat:[overflow-wrap:anywhere]">
+            {c.title || 'New chat'}
+          </span>
           {replies[c.id]&&<span className="reply-state" data-state={replies[c.id]} title={replies[c.id]==='queued'?'Queued':'Replying'} aria-label={replies[c.id]==='queued'?'Queued':'Replying'}/>}
           {c.pinned && <Pin className="h-3 w-3 shrink-0 text-primary/80" />}
         </button>
