@@ -29,18 +29,25 @@ Root unit tests use **Vitest** (`vitest.config.ts`) and run in the `node` enviro
 ## Adding a new test
 
 1. Place root tests beside the file you are changing using the `*.test.ts` suffix (Vitest picks them up automatically via `include: ['**/*.test.ts']` in `vitest.config.ts`).
-2. Keep tests deterministic and offline: use synthetic IDs/data, temporary SQLite paths for database tests, and avoid real network calls.
+2. Keep tests deterministic and offline. Use synthetic data and never include real credentials. Stub network calls and the model engine.
 3. Run a single file while iterating:
 
    ```bash
    npx vitest run lib/validate.test.ts
    ```
 
+### Examples
+
+- **Route** — In [the chats suite](../app/api/chats/route.test.ts), create a chat and call the list handler. Assert that the returned ID matches the new chat. Use a fresh temporary `X1_DB_PATH` per test, close the database before switching paths, then close and remove the fixture in teardown. To simulate an offline engine, follow [the chat route tests](../app/api/chat/route.test.ts) and stub the engine request with `vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')))`. Restore globals after each test.
+- **Library** — In [the validation suite](../lib/validate.test.ts), add a malformed ID case using `expect(isUuid('short')).toBe(false)`. Keep pure helpers independent of the database and UI.
+- **Component** — Start a DOM test with `// @vitest-environment jsdom` on the first line. Mount the component inside React’s `act`, then unmount and restore any stubs in teardown.
+
 ## Website tests
 
-`website/tests/android.cjs` transpiles `website/lib/android.ts` with `typescript` and runs 12 release feed assertions. From the repository root (or inside `website/` with dependencies installed):
+[The Android feed suite](../website/tests/android.cjs) transpiles `website/lib/android.ts` with TypeScript. For example, pass a synthetic draft release to `selectAndroid` and assert that the result matches the fallback. Run these commands from the repository root. Inside `website/`, use `node tests/android.cjs` instead.
 
 ```bash
+npm ci --prefix website
 node website/tests/android.cjs
 ```
 
@@ -50,8 +57,9 @@ On Windows x64 with an installed English speech recognizer:
 
 - **Voice regressions** (synthetic WAV files, no microphone recording):
 
-  ```bash
-  X1_TEST_SPEECH=1 npm test -- --maxWorkers=2
+  ```powershell
+  $env:X1_TEST_SPEECH = '1'
+  try { npm test -- --maxWorkers=2 } finally { Remove-Item Env:X1_TEST_SPEECH }
   ```
 
 - **Yuri scripts**:

@@ -279,7 +279,7 @@ docs/                  Guides, screenshots, compatibility checklist, and stories
 public/                Icons and web manifest
 ```
 
-Unit tests (`*.test.ts`) live alongside the code in `app/api/`, `components/`, `lib/`, and `desktop/` (see `vitest.config.ts`). Standalone website tests live under `website/tests/`.
+Unit tests (`*.test.ts`) live alongside the code in `app/api/`, `components/`, `lib/`, and `desktop/`. See the [testing guide](docs/testing.md) for examples and separate website checks.
 
 ## API routes
 
@@ -287,7 +287,7 @@ Unit tests (`*.test.ts`) live alongside the code in `app/api/`, `components/`, `
 | --- | --- |
 | `POST /api/chat` | Stream a reply from llama.cpp |
 | `GET /api/models` | List llama.cpp models |
-| `POST /api/stop` | Stop generation |
+| `POST /api/stop` | Acknowledge a stop request. The client cancels the active stream. |
 | `POST /api/preload` | Load a model into RAM/VRAM at startup and keep it loaded |
 | `GET /api/modelinfo` | Model details |
 | `GET /api/health` | Health check (app and llama.cpp) |
@@ -295,8 +295,9 @@ Unit tests (`*.test.ts`) live alongside the code in `app/api/`, `components/`, `
 | `GET, PUT, DELETE /api/chats/[id]` | Read, update and delete a chat |
 | `GET, POST, PUT /api/chats/[id]/messages` | List, add and update messages |
 | `PUT /api/chats/[id]/messages/[messageId]` | Update a single message by ID |
-| `PUT /api/preferences` | Save user preferences |
-| `PUT, POST /api/workspace` | Update or mutate workspace state (categories, projects, settings) |
+| `GET, PUT /api/preferences` | Read and save user preferences |
+| `GET, PUT /api/workspace` | Read and save local workspace state |
+| `POST /api/workspace` | Restore validated chats from a backup |
 
 ## Roadmap
 
