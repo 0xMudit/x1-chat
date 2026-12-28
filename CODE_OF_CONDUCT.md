@@ -24,6 +24,12 @@ Examples of unacceptable behavior include:
 - Publishing others' private information, such as a physical or email address, without their explicit permission
 - Other conduct which could reasonably be considered inappropriate in a professional setting
 
+## Sharing screenshots and videos in X1 Chat
+
+When reporting a software issue or submitting a fix, please attach a screenshot or short video if possible. A written description is equally welcome. Respect anyone who cannot share a recording.
+
+Use sample data and hide private chats, credentials, notifications and personal details. Ask permission before sharing anyone else's content, image or voice. Keep conduct reports and security concerns out of public issues.
+
 ## Enforcement Responsibilities
 
 Community leaders are responsible for clarifying and enforcing our standards of acceptable behavior and will take appropriate and fair corrective action in response to any behavior that they deem inappropriate, threatening, offensive, or harmful.
