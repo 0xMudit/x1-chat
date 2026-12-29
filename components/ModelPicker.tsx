@@ -1,6 +1,7 @@
 'use client'
 import { useCallback, useEffect, useState } from 'react'
 import { Check, ChevronDown, Cpu, Download } from 'lucide-react'
+import {useApi,selectApi} from '@/lib/api-models'
 import { useStore } from '@/store'
 import { Button } from './ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from './ui/dialog'
@@ -17,6 +18,9 @@ export type Library = {
 const size = (n: number) => n < 1024 ** 3 ? Math.round(n / 1048576) + ' MiB' : (n / 1024 ** 3).toFixed(1) + ' GiB'
 
 export function ModelPicker() {
+  const {items,selected}=useApi()
+  const temporary=useStore(s=>s.activeId?.startsWith('temp-'))
+  const api=temporary?undefined:selected
   const { selectedModel, setSelectedModel, generating } = useStore()
   const [open, setOpen] = useState(false)
   const [info, setInfo] = useState<Library>()
@@ -52,7 +56,7 @@ export function ModelPicker() {
       const result = await window.yuri.selectModel(id)
       if (result.id) setSelectedModel(result.id)
       if (result.error) setError(result.error)
-      else setOpen(false)
+      else {selectApi(); setOpen(false)}
     } catch { setError('Could not switch models. Reopen X1 Chat to try again.') }
     finally {
       useStore.setState({ changingModel: false })
@@ -70,19 +74,30 @@ export function ModelPicker() {
     }catch{setError('Check your local model and try again.')}
     finally{setBusy(false)}
   }
-  if (!info && !error) return null
+  if (!info && !error && !items.length) return null
   const hw=info?.hardware
   const percent = progress ? Math.floor(progress.received * 100 / progress.total) : 0
   const machine = info?.machine
   return <>
     <button type="button" className="model-picker" aria-label="Choose model" aria-haspopup="dialog"
       title={progress ? progress.stage + ' ' + progress.id : 'Choose model'} onClick={() => { setOpen(true); void refresh() }}>
-      <Cpu size={16} /><span>{progress ? progress.stage + ' ' + percent + '%' : selectedModel}</span><ChevronDown size={13} />
+      <Cpu size={16} /><span>{progress ? progress.stage + ' ' + percent + '%' : api?.model||selectedModel}</span><ChevronDown size={13} />
     </button>
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="max-h-[90dvh] max-w-[600px] overflow-y-auto">
-        <DialogTitle>Local models</DialogTitle>
-        <DialogDescription>Choose a model for chat and Yuri. Downloads come from Hugging Face and stay on this PC.</DialogDescription>
+        <DialogTitle>Choose model</DialogTitle>
+        <DialogDescription>Yuri uses the local model. API models are available for text chats.</DialogDescription>
+        <div className="grid gap-2 rounded-xl border p-3 text-sm">
+          <div className="flex items-center justify-between gap-3"><strong>API models</strong>
+            <Button size="sm" variant="outline" onClick={()=>{setOpen(false);window.dispatchEvent(new Event('x1-api'))}}>Manage APIs</Button></div>
+          {temporary?<p>Temporary chats only use local models.</p>:<>
+            <p className="text-xs text-muted-foreground">API models send text and selected skill instructions to the provider. Charges may apply.</p>
+            {items.map(m=><Button key={m.id} variant="outline" disabled={generating || busy || !!progress || api?.id===m.id}
+              onClick={()=>{selectApi(m);setOpen(false)}}><span className="truncate">{m.host} · {m.model}</span>{api?.id===m.id&&<Check/>}</Button>)}
+          </>}
+          {api && <Button variant="outline" disabled={generating} onClick={()=>{selectApi();setOpen(false)}}>Use local model</Button>}
+        </div>
+        <strong>Local models</strong>
         {machine && <div className="rounded-xl bg-secondary/60 p-3 text-[13px] leading-relaxed">
           <strong>{size(machine.total)} RAM · {size(machine.free)} available · {machine.cores} CPU threads</strong>
           <p className="text-muted-foreground">{size(machine.disk)} free disk space · Graphics · {machine.gpu}</p>

@@ -10,6 +10,10 @@ type Result<T> = Promise<T | {error:string}>
 declare global {
   interface Window {
     yuri?: {
+      terminal(command:string):Promise<string>
+      apiModels(input:import('@/lib/api-models').ApiInput):Promise<{items?:import('@/lib/api-models').ApiModel[];error?:string}>
+      apiChat(arg:{id:string;request:string;messages:{role:string;content:string}[]}):Promise<{text?:string;error?:string}>
+      apiCancel(request:string):Promise<void>
       modelLibrary():Promise<import('./ModelPicker').Library>
       manageModel(input:{op:string;id?:string}):Promise<{error?:string}>
       language(value?:string):Promise<{language:string;error?:string}>
@@ -19,11 +23,11 @@ declare global {
       cancelModel():Promise<void>
       onModelProgress(cb:(value:import('./ModelPicker').ModelProgress|null)=>void):()=>void
       connections(input:{op:string;service?:string;kind?:string;url?:string;token?:string;tool?:string;field?:string;clientId?:string;enabled?:boolean;fixed?:Record<string,string>}):Promise<{
-        items?:{service:string;kind:string;host:string;tool?:string;field?:string;enabled?:boolean}[]
+        items?:{service:string;kind:string;host:string;tool?:string;field?:string;enabled?:boolean;autoRead?:boolean}[]
         tools?:{name:string;fields:string[];required:string[]}[]
         error?:string
       }>
-      toolRequest(text:string):Promise<{reply:string;content?:string}|undefined>
+      toolRequest(text:string,savedChat?:boolean):Promise<{reply:string;content?:string}|undefined>
       cancelTool():Promise<void>
       synthesize(data:{text:string;speed:number;mix:number}):Promise<Float32Array>
       silence():Promise<void>

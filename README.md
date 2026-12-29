@@ -2,7 +2,7 @@
 
 **Chat with a local model. Ask Yuri to help across Windows apps.** Draft a reply, ask about an image or move text between two windows you approve. Local chat works without an account, API key or Ollama.
 
-[Windows Beta 20](https://x1-chat-0x-mudit.vercel.app/download) · [Android beta](https://x1-chat-0x-mudit.vercel.app/download#android) · [Build from source](#build-from-source-on-windows-x64) · [Roadmap](https://x1-chat-0x-mudit.vercel.app/roadmap) · [Discussions](https://github.com/0xMudit/x1-chat/discussions)
+[Windows Beta 21](https://x1-chat-0x-mudit.vercel.app/download) · [Android beta](https://x1-chat-0x-mudit.vercel.app/download#android) · [Build from source](#build-from-source-on-windows-x64) · [Roadmap](https://x1-chat-0x-mudit.vercel.app/roadmap) · [Discussions](https://github.com/0xMudit/x1-chat/discussions)
 
 [![Watch Hey Yuri, a 30-second Windows demo](website/public/yuri-poster.jpg)](https://x1-chat-0x-mudit.vercel.app/#watch-yuri)
 
@@ -15,6 +15,15 @@ X1 Chat runs locally on Windows. First launch downloads about 615 MiB for Qwen3.
 Start with [a screen reader label for Yuri](https://github.com/0xMudit/x1-chat/issues/331), [a hint for file attachments](https://github.com/0xMudit/x1-chat/issues/536) or [a model catalog example](https://github.com/0xMudit/x1-chat/issues/465). Check the issue for recent activity and leave a short comment with your plan. The core tests run without a model or microphone.
 
 [Find a first issue by topic](https://x1-chat-0x-mudit.vercel.app/contributors#start) · [Set up your fork](CONTRIBUTING.md) · [Ask for guidance](https://github.com/0xMudit/x1-chat/discussions/categories/q-a)
+
+## What’s new in Beta 21
+
+- Choose one of **100 skills** from the sparkle button, or save your own in Settings → Skills. Try `/flashcards Explain photosynthesis`. Use `/cmd open` to pick a folder for local file commands.
+- Click **Talk to Yuri** to start listening. Say “stop Yuri” to finish. Manage voice, shortcuts and sharing in **Settings → Yuri**.
+- Keep local Qwen or add an optional text API in **Settings → API models**. OpenAI, Claude and compatible endpoints receive your prompt, skill instructions and recent exchanges with that API. Keys stay in memory for this session. Provider charges may apply.
+- Review or clear learned suggestions in Settings → Chat. Remember specific [plugin lookup approvals](docs/plugins.md) and read formatted results. When the next verified update is ready, choose **Update** or **Later**.
+
+[Read the skills, API and local commands guide](docs/personal-chat.md)
 
 ## What’s new in Beta 20
 

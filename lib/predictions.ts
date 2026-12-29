@@ -1,4 +1,4 @@
-import type {Memory} from './memory'
+import { rankedMatches, type PromptContext, type PromptExample, type Match } from './prompt-history'
 
 // Synchronous and bounded. Never read the transcript or send keystrokes to a provider.
 const prompts = [
@@ -40,22 +40,20 @@ const continuations = [
   'machine learning', 'artificial intelligence', 'web development', 'data structures and algorithms'
 ]
 const words = Array.from(new Set([...prompts,...continuations,...search].flatMap(p=>p.match(/[a-z]{5,}/gi)||[])))
-export type Prediction = {text:string;recent:boolean}
-export function predict(raw:string, online:boolean, memories:Memory[]=[]):Prediction[]{
+export type Prediction = {text:string;recent:boolean;label?:Match['label']}
+export function predict(raw:string, online:boolean, history:PromptExample[]=[],context:PromptContext={}):Prediction[]{
   if(raw.length>160 || /[\r\n@<>]|https?:|\b(?:password|secret|token|otp|pin)\b/i.test(raw))return []
-  const input=raw.trimStart().toLowerCase()
+  const prefix=raw.trimStart().replace(/ +/g,' ')
+  const input=prefix.toLowerCase()
   if(input.trim().length<2)return []
   const found=new Map<string,Prediction>()
-  function add(text:string,recent=false){
+  function add(text:string,label?:Match['label']){
     const key=text.toLowerCase()
     if(found.size<4 && key.startsWith(input) && key.trimEnd()!==input.trimEnd() && !found.has(key)){
-      found.set(key,{text:raw+text.slice(input.length),recent})
+      found.set(key,{text:raw+text.slice(prefix.length),recent:!!label,label})
     }
   }
-  if(!online)for(const m of memories){
-    if(m.key==='Question' && !m.chat.startsWith('temp-') && m.text.length<=140 &&
-      !/[\n\r@<>]|https?:|\d{5}|\b(password|otp|token|secret|pin|passcode|credentials|card|phone|email|key|address)\b/i.test(m.text))add(m.text,true)
-  }
+  if(!online)for(const match of rankedMatches(input,history,context))add(match.text,match.label)
   for(const phrase of online?search:prompts)add(phrase)
   if(found.size<4){
     const parts=input.split(' ')

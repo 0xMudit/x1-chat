@@ -8,8 +8,9 @@ import metadata from '../package.json'
 const {version}=metadata
 
 const releases=[
-  [version,'Faster navigation and prompt suggestions','Find chats with Ctrl+F even when Tools is collapsed. Type two characters for local suggestions, use Tab to complete, or Esc to dismiss. Change suggestions in Settings → Chat. Review searches and Yuri actions in the new dialogs.'],
-  ['2.0.2-beta.19','Personal memory and online search','Use Memory on the home screen to review, edit or pause what X1 remembers on this PC. Temporary chats skip memory. Use Search for a topic or news, or ask about today’s weather in your city. Review what goes online before sharing.'],
+  [version,'Skills, one-click Yuri and optional APIs','Choose the sparkle beside the model for 100 skills, or create your own. Talk to Yuri starts listening immediately. Find voice controls and optional API models in Settings. Type /cmd open for local file commands. Review learned suggestions in Settings → Chat.'],
+  ['2.0.2-beta.20','Faster navigation and prompt suggestions','Find chats with Ctrl+F even when Tools is collapsed. Type two characters for local suggestions, use Tab to complete, or Esc to dismiss. Change suggestions in Settings → Chat. Review searches and Yuri actions in the new dialogs.'],
+  ['2.0.2-beta.19','Personal memory and online search','Use Memory on the home screen to review, edit or pause what X1 remembers on this PC. Temporary chats skip memory. Type “Search online” for a topic or news, or ask about today’s weather in your city. Review what goes online before sharing.'],
   ['2.0.2-beta.18','A faster start','Watch the native startup window while X1 checks model files and prepares your workspace. Text attachments now show their size and support UTF-16.'],
   ['2.0.2-beta.17','Smaller Windows updates','X1 reuses matching files from your installation to reduce downloads. Future updates show transfer speed and estimated time remaining. Quit normally or choose Restart to update when the download finishes.'],
   ['2.0.2-beta.16','Plugins and background replies','Open Plugins in the sidebar, enable a service and type @ in chat. Review each request before it leaves your PC. Drag chats into categories and set instructions from the category menu. Switch chats while replies finish or scroll up and use the down arrow to catch up.'],

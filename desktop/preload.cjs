@@ -53,8 +53,12 @@ if (process.platform === 'win32') {
       ipcRenderer.on('yuri:model-progress',fn)
       return ()=>ipcRenderer.removeListener('yuri:model-progress',fn)
     },
+    terminal:command=>ipcRenderer.invoke('yuri:terminal',command),
+    apiModels:input=>ipcRenderer.invoke('yuri:api-models',input),
+    apiChat:input=>ipcRenderer.invoke('yuri:api-chat',input),
+    apiCancel:id=>ipcRenderer.invoke('yuri:api-cancel',id),
     connections:request=>ipcRenderer.invoke('yuri:connections',request),
-    toolRequest:text=>ipcRenderer.invoke('yuri:tool-request',text),
+    toolRequest:(text,savedChat)=>ipcRenderer.invoke('yuri:tool-request',savedChat===true?{text,source:'saved-chat'}:text),
     cancelTool:()=>ipcRenderer.invoke('yuri:tool-cancel'),
     cancelWeb:()=>ipcRenderer.invoke('yuri:web-cancel'),
     onWeb:callback=>{

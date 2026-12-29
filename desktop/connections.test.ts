@@ -44,6 +44,7 @@ it('discovers presets, checks required fields, and gates @mentions by approval a
     if(method==='tools/call')calls.push(params)
     const result:unknown=method==='initialize'?{protocolVersion:'2025-06-18'}:
       method==='tools/list'?{tools:[
+        {name:'notion-search',inputSchema:{properties:{query:{type:'string'}}}},
         {name:'microsoft_docs_search',inputSchema:{properties:{query:{type:'string'}}}},
         {name:'ask',inputSchema:{properties:{question:{type:'string'},repo:{type:'string'},constructor:{type:'string'}},required:['repo','question']}}
       ]}:{content:[{type:'text',text:'example result'}]}
@@ -69,7 +70,7 @@ it('discovers presets, checks required fields, and gates @mentions by approval a
     expect(await ask('me@learn.com')).toBeUndefined()
     expect(request).not.toHaveBeenCalled()
     const custom={service:'MyWiki',kind:'mcp',url:'https://test.example/mcp',token:'example-secret',field:'question',tool:'ask'}
-    expect(await connect({...custom,op:'discover'})).toMatchObject({tools:[{}, {fields:['question','repo']}]})
+    expect(await connect({...custom,op:'discover'})).toMatchObject({tools:[{},{}, {fields:['question','repo']}]})
     expect(await connect({...custom,op:'save'})).toHaveProperty('error')
     const saved=await connect({...custom,op:'save',fixed:{repo:'owner/project'}})
     expect(JSON.stringify(saved)).not.toContain(custom.token)
@@ -79,6 +80,44 @@ it('discovers presets, checks required fields, and gates @mentions by approval a
     await ask('@MyWiki test')
     expect(calls[1]).toEqual({name:'ask',arguments:{repo:'owner/project',question:'test'}})
     expect(JSON.stringify(review.mock.calls)).toContain('owner/project')
+    const notion={op:'save',service:'Notion',kind:'mcp',url:'https://mcp.notion.com/mcp',tool:'notion-search',field:'query',token:'sample'}
+    const chat=(text:string)=>ask({text,source:'saved-chat'})
+    await connect(notion)
+    review.mockClear()
+    await chat('@Notion run once')
+    review.mockResolvedValueOnce({response:2})
+    await chat('@Notion remember')
+    expect(review).toHaveBeenCalledTimes(2)
+    expect(JSON.stringify(review.mock.calls)).toContain('Always allow')
+    expect(await connect({op:'list'})).toMatchObject({items:expect.arrayContaining([expect.objectContaining({service:'Notion',autoRead:true})])})
+    review.mockClear()
+    expect(await chat('@notion: design')).toHaveProperty('content')
+    expect(review).not.toHaveBeenCalled()
+    await ask('@Notion voice or temporary')
+    await chat('Look up @Notion some text')
+    await chat('search Notion for sprint')
+    expect(review).toHaveBeenCalledTimes(3)
+    await connect({op:'revoke', service:'Notion'})
+    review.mockResolvedValueOnce({response:2})
+    await chat('@Notion allow again')
+    expect(review).toHaveBeenCalledTimes(4)
+    await connect({op:'toggle',service:'Notion',enabled:false})
+    await connect({op:'toggle',service:'Notion',enabled:true})
+    review.mockResolvedValueOnce({response:2})
+    await chat('@Notion after disabling')
+    expect(review).toHaveBeenCalledTimes(5)
+    await connect({...notion,url:'https://other.example/mcp',approvedRead:true})
+    review.mockClear()
+    review.mockResolvedValueOnce({response:2})
+    expect(await chat('@Notion untrusted')).toMatchObject({reply:expect.stringContaining('Cancelled')})
+    expect(JSON.stringify(review.mock.calls)).not.toContain('Always allow')
+    await connect({service:'Discord',op:'save',kind:'direct',token:'https://discord.com/api/webhooks/1234567890123/abcdefghijklmnop'})
+    review.mockClear()
+    review.mockResolvedValue({response:0})
+    await chat('@Discord first')
+    await chat('@Discord second')
+    expect(review).toHaveBeenCalledTimes(2)
+    expect(JSON.stringify(review.mock.calls)).not.toContain('Always allow')
   } finally {vi.unstubAllGlobals();await rm(dir,{recursive:true,force:true})}
 })
 

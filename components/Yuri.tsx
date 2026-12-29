@@ -1,4 +1,5 @@
 'use client'
+import { PluginResult } from './PluginResult'
 import { requestText } from '@/lib/dialogs'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -12,7 +13,6 @@ import {quiet,say,chime} from '@/lib/voice'
 import { ArrowUp, AudioLines, Layers, Mic, Monitor, RefreshCw, Square, Volume2, VolumeX } from 'lucide-react'
 import Image from 'next/image'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { useStore } from '@/store'
 import { ask, readPlan, type Step, type Target, type DesktopPrefs, type SharedApp, type Turn, type View } from './yuri-model'
 
@@ -33,6 +33,7 @@ export function Yuri({home=false}:{home?:boolean}) {
   const [remaining,setRemaining]=useState(0)
   useEffect(()=>{void window.yuri?.device(desk.device)},[desk.device])
   const [enabled,setEnabled]=useState(false)
+  const [panel,setPanel]=useState<HTMLElement|null>(null)
   const [open,setOpen]=useState(false)
   const [phase,setPhase]=useState<keyof typeof phases>('idle')
   const [input,setInput]=useState('')
@@ -150,6 +151,7 @@ export function Yuri({home=false}:{home?:boolean}) {
     const current=()=>turn===active.current
     const abort=new AbortController()
     controller.current=abort
+    setOpen(true)
     setPhase('working')
     setHint('')
     const read=async(token?:string)=>{
@@ -363,16 +365,16 @@ export function Yuri({home=false}:{home?:boolean}) {
     setLive(enabled)
   },value=>draft.current(value)),[])
   useEffect(()=>{
-    if(!open)return
+    if(!open && !panel && !live)return
     const message=webStatus||taskStatus||hint||((interactive||phase==='talking') && reply)
       ||(phase==='idle'&&!live?'Type a request or start voice.':phases[phase])
     const voice=drafting?'Paused':waiting?'Hey Yuri':phase==='listening'?'Listening':phase==='starting'?'Warming up':''
     void window.yuri?.dockStatus({voice,message,locked:!interactive||!!steps||!!windows||review,review:review||!!steps})
-  },[open,phase,reply,hint,steps,windows,review,interactive,taskStatus,webStatus,live,drafting,waiting])
+  },[open,panel,phase,reply,hint,steps,windows,review,interactive,taskStatus,webStatus,live,drafting,waiting])
   const listen=useRef(()=>{})
   useEffect(()=>{listen.current=()=>void handle()})
   useEffect(()=>{
-    if(!open || !live || drafting || busy || review || steps || windows || input) return
+    if(!live || drafting || busy || review || steps || windows || input) return
     const timer=setTimeout(()=>listen.current(),500)
     return ()=>clearTimeout(timer)
   },[open,live,drafting,busy,review,steps,windows,input])
@@ -383,6 +385,23 @@ export function Yuri({home=false}:{home?:boolean}) {
     if(activation==='voice' && !busy && !live && !windows && !review && !steps && !input)listen.current()
     else document.querySelector<HTMLInputElement>('[aria-label="Request for Yuri"]')?.focus()
   },[activation,open,busy,live,windows,review,steps,input])
+  useEffect(()=>{
+    const sync=()=>setPanel(document.getElementById('yuri-settings'))
+    sync()
+    window.addEventListener('x1-yuri-settings',sync)
+    return ()=>window.removeEventListener('x1-yuri-settings',sync)
+  },[])
+  useEffect(()=>{
+    if(!open)return
+    const escape=(e:KeyboardEvent)=>{
+      if(e.key==='Escape' && !document.querySelector('[role="dialog"],[role="alertdialog"]')){
+        stop()
+        setOpen(false)
+      }
+    }
+    window.addEventListener('keydown',escape)
+    return ()=>window.removeEventListener('keydown',escape)
+  },[open,stop])
   if(!enabled) return null
   function pauseVoice() {
     active.current++
@@ -393,17 +412,50 @@ export function Yuri({home=false}:{home?:boolean}) {
   }
   const session=busy || live || !!view || !!apps.length
   const locked=busy || !!steps || !!windows
+  const inlineSlot=triggerSlot?.closest('form')?.parentElement?.querySelector('#yuri-inline')
+  function toggle(){
+    if(session || steps || windows){
+      stop()
+      setOpen(false)
+      return
+    }
+    setOpen(true)
+    setInput('')
+    setReview(false)
+    setReply('')
+    setRequest('')
+    void handle(undefined,'live')
+  }
+  const label=session?'Stop Yuri':'Talk to Yuri'
   const trigger=<Button type="button" variant="ghost" size="sm"
-    className="yuri-trigger"
-    title="Talk to Yuri (Ctrl+Shift+Y)" aria-label="Talk to Yuri" onClick={()=>setOpen(true)}>
-    <AudioLines size={18}/><span>Talk to Yuri</span>
+    className="yuri-trigger" aria-pressed={session}
+    title={label} aria-label={label} onClick={toggle}>
+    {session?<Square size={15} fill="currentColor"/>:<AudioLines size={18}/>}<span>{session?'Stop Yuri':'Talk to Yuri'}</span>
   </Button>
-  return (
-    <Dialog open={open} onOpenChange={value=>{if(!value)stop();setOpen(value)}}>
-      {triggerSlot && createPortal(trigger,triggerSlot)}
-      <DialogContent data-yuri-panel="" className="max-h-[90vh] overflow-y-auto max-w-[560px] grid-cols-[minmax(0,1fr)] gap-3">
+  return <>
+    {triggerSlot && createPortal(trigger,triggerSlot)}
+    {inlineSlot && open && !panel && createPortal(
+      <div className="mx-auto mb-2 max-w-[740px] rounded-2xl border bg-secondary/60 p-3 text-sm">
+        <div className="flex items-center gap-2">
+          <AudioLines size={16} className="text-primary" />
+          <strong role="status" className="flex-1">{busy?phases[phase]:review?'Check transcript':live?'Voice on':'Yuri'}</strong>
+          <button type="button" className="text-xs text-muted-foreground underline" onClick={()=>window.dispatchEvent(new Event('x1-yuri'))}>Yuri settings</button>
+          <button type="button" className="px-1" onClick={()=>{stop();setOpen(false)}}>{session?'Stop':'Close'}</button>
+        </div>
+        {request && <p className="mt-1 truncate text-muted-foreground">{request}</p>}
+        {(hint||reply||webStatus||taskStatus) && <p className="mt-1 max-h-24 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere]" aria-live="polite">{hint||webStatus||taskStatus||reply}</p>}
+        {(steps||windows) && <button type="button" className="text-primary" onClick={()=>window.dispatchEvent(new Event('x1-yuri'))}>Review in Yuri settings</button>}
+        {(review || (!live && !busy && !hint && !reply)) && !windows && !steps &&
+          <form className="mt-2 flex items-center gap-2" onSubmit={e=>{e.preventDefault();if(input.trim())void handle(input)}}>
+            <input className="min-w-0 flex-1 rounded-lg border bg-background p-2" value={input} onChange={e=>setInput(e.target.value)}
+              aria-label="Request for Yuri" placeholder="Type a request…" maxLength={1000}/>
+            <Button size="sm" type="submit" disabled={!input.trim()}>Run</Button>
+            {live && <Button type="button" size="sm" variant="ghost" onClick={()=>{setReview(false);setHint('');setInput('')}}>Skip</Button>}
+          </form>}
+      </div>,inlineSlot)}
+    {panel && createPortal(<div data-yuri-panel="" className="grid grid-cols-[minmax(0,1fr)] gap-3 py-4">
         <div className="flex items-center justify-between pr-8">
-          <DialogTitle className="flex items-center gap-2"><AudioLines className="text-primary" size={21}/>Yuri</DialogTitle>
+          <h3 className="flex items-center gap-2"><AudioLines className="text-primary" size={21}/>Yuri</h3>
           <Button variant="ghost" size="sm" className="ml-auto" disabled={!interactive||!!windows||!!steps||review||!!input||(busy&&!live)}
             onClick={async()=>{const result=await window.yuri?.background();if(result&&'error' in result)setHint(result.error)}}>
             Run in background
@@ -422,7 +474,7 @@ export function Yuri({home=false}:{home?:boolean}) {
           <div className="flex-1">
             <strong role="status" className="text-sm">{busy?phases[phase]:steps?'Review task':review?'Paused':live?'Voice on':phases.idle}
               {phase==='running' && ' '+progress+' of '+steps?.length}</strong>
-            <DialogDescription className="text-xs">{session?'Esc stops Yuri in X1 Chat':'English · Windows speech on this PC'}</DialogDescription>
+            <p className="text-xs">{session?'Esc stops Yuri in X1 Chat':'English · Windows speech on this PC'}</p>
           </div>
           {session && <Button size="sm" variant="outline" onClick={()=>stop('Stopped.')}>Stop all</Button>}
         </div>
@@ -513,7 +565,7 @@ export function Yuri({home=false}:{home?:boolean}) {
           </div>
         </div>}
         {webStatus&&<div className="flex items-center gap-2 rounded-lg border p-2 text-sm"><span role="status" className="min-w-0 flex-1 truncate">{webStatus}</span><Button size="sm" variant="outline" onClick={()=>void window.yuri?.cancelWeb()}>Stop task</Button></div>}
-        {webResult&&<details className="rounded-xl border p-3 text-xs"><summary>Tool results and steps</summary><div className="mt-2 max-h-64 overflow-y-auto whitespace-pre-wrap break-words">{webResult}</div></details>}
+        {webResult&&<details className="rounded-xl border p-3 text-xs"><summary>Tool results and steps</summary><div className="mt-2 max-h-64 overflow-y-auto whitespace-pre-wrap break-words">{webResult.includes(" returned a result.\n\n~~~text\n")?<PluginResult content={webResult}/>:webResult}</div></details>}
         {!steps && !windows && <form className="flex items-center gap-1 rounded-xl border bg-background px-2 py-1.5 focus-within:border-primary"
           onSubmit={e=>{e.preventDefault();if(input.trim())void handle(input)}}>
           <input value={input} disabled={busy} maxLength={1000} onChange={e=>setInput(e.target.value)}
@@ -553,7 +605,6 @@ export function Yuri({home=false}:{home?:boolean}) {
             'Hey Yuri uses the microphone locally. Say “Hey Yuri”, wait for Listening, then ask a question. Choose Run in background to keep the controls nearby.'}
           {' '}Continuous voice listens between replies. Sessions last up to 30 minutes. Ctrl+Alt+Y stops voice and sharing.
         </p>
-      </DialogContent>
-    </Dialog>
-  )
+      </div>,panel)}
+    </>
 }

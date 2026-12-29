@@ -6,6 +6,7 @@ import {
   ArrowDown, Check, Copy, RotateCcw,
 } from 'lucide-react'
 import { useStore } from '@/store'
+import { PluginResult } from './PluginResult'
 import { MarkdownContent } from './MarkdownContent'
 import type { Message } from '@/types'
 import { X1Mark } from './X1Mark'
@@ -81,7 +82,7 @@ function AssistantMessage({ msg, isLast, onRegenerate }: { msg: Message; isLast:
         {isPending ? (
           state==='queued'?<span role="status" className="text-sm text-muted-foreground">Queued · waiting for the previous reply</span>:<TypingDots />
         ) : (
-          <MarkdownContent content={msg.content} streaming={isStreaming} />
+          isStreaming ? <MarkdownContent content={msg.content} streaming /> : <PluginResult content={msg.content}/>
         )}
 
         {msg.stopped && (

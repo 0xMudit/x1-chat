@@ -87,10 +87,10 @@ jobs:
           node scripts/check-models.cjs "$env:LOCALAPPDATA/Programs/x1-chat"
           if ($LASTEXITCODE) { throw 'Packaged startup or model inference failed' }
           # Read the previous signed update as data only. Never run it or fetch the model for patch creation.
-          $base = "https://github.com/0xMudit/x1-chat/releases/download/v2.0.2-beta.19"
+          $base = "https://github.com/0xMudit/x1-chat/releases/download/v2.0.2-beta.20"
           $prior = Join-Path $env:RUNNER_TEMP 'previous-update'
           New-Item -ItemType Directory -Force -Path $prior | Out-Null
-          foreach ($asset in 'X1-Chat-Update-2.0.2-beta.19.exe','x1-win-x64-v1.json') {
+          foreach ($asset in 'X1-Chat-Update-2.0.2-beta.20.exe','x1-win-x64-v1.json') {
             curl.exe --proto '=https' --proto-redir '=https' -fsSL --retry 3 -o "$prior/$asset" "$base/$asset"
             if ($LASTEXITCODE) { throw 'Baseline download failed' }
           }
@@ -123,12 +123,14 @@ jobs:
           if ($files.Count -ne 5) { throw 'Missing release assets' }
           $assets = @($files.FullName)
           $notes = @'
-          ## Beta 20 · Navigation, prompt suggestions and dialogs
+          ## Beta 21 · Skills, optional API chat and one-click Yuri
 
-          - Keep New chat and Search within reach while the sidebar scrolls. Press Ctrl+F to search titles, categories and messages. Enter opens the first result and Escape clears your filter.
-          - Start typing to see local suggestions. Tab completes your draft, arrows select an option and Escape dismisses the list. Suggestions can include recent questions when memory is on. Temporary chats skip them. Turn suggestions off under Settings → Chat.
-          - Review searches, file changes and Yuri actions in redesigned dialogs. Windows still handles file and folder selection.
-          - Beta 19 users can download a small patch. If local app files differ, the fallback download also excludes your model.
+          - Choose from 100 skills or save your own in Settings → Skills. Try `/flashcards Explain photosynthesis`.
+          - Click Talk to Yuri to start listening. Stop in chat or say “stop Yuri”. Microphone, voice, sharing and shortcut controls are in Settings → Yuri.
+          - Local Qwen is still the default. Add OpenAI, Claude or compatible HTTPS endpoints in Settings → API models. API chat shares text and selected skill instructions with the provider. Usage charges may apply. Keys last until you remove the connection or quit.
+          - Type `/cmd open` to pick a Windows folder. List, find or read files and review new files and folders before creating them.
+          - Learn phrasing from short local prompts. Manage or clear suggestions in Settings → Chat. Start an @mention to remember supported lookup approvals. Plugin results now wrap, with titles and links.
+          - Beta 20 users can download a small patch. The fallback package also excludes your model. Starting in Beta 21, choose Update or Later when an update is ready.
 
           Existing Windows beta installations download a signed update in the background and reuse both local Qwen files. Quit normally to apply it, or choose Restart to update.
 

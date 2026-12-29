@@ -68,7 +68,7 @@ export function Connections() {
       if(op==='signin')setStatus('Complete sign-in in your browser. This expires after three minutes.')
       const result = await window.yuri.connections(
         op==='toggle' ? {op, service, enabled} :
-        op==='preset'||op==='remove' ? {op, service} :
+        op==='preset'||op==='remove'||op==='revoke' ? {op, service} :
         { op, service, kind, token:op==='signin'?secret:token, url, tool, field, clientId, fixed:op==='save'?fixed:undefined })
       if (result.error) { setStatus(result.error); return }
       if (result.tools) {
@@ -80,7 +80,7 @@ export function Connections() {
         setItems(result.items)
         window.dispatchEvent(new Event('x1-plugins-changed'))
         if(op!=='toggle')edit()
-        setStatus(op === 'remove' ? 'Connection removed from this PC.' : op==='toggle'?'@'+service+(enabled?' enabled.':' disabled.'):'Saved. Type @'+service+' in chat to use it.')
+        setStatus(op==='revoke'?'Approval cleared. The next request will ask again.':op === 'remove' ? 'Connection removed from this PC.' : op==='toggle'?'@'+service+(enabled?' enabled.':' disabled.'):'Saved. Type @'+service+' in chat to use it.')
       }
     } catch { setStatus('Could not reach X1 Chat for Windows.') }
     finally { setBusy(false) }
@@ -93,7 +93,7 @@ export function Connections() {
       <h3>Plugins</h3>
       <Button variant="outline" disabled={!desktop||busy} onClick={()=>edit(adding?'':':new')}><Plus size={15}/>Add MCP plugin</Button>
     </div>
-    <p>Type @ in a message to choose an enabled plugin. Review the destination and text before each request.</p>
+    <p>Start a message with @ to choose a plugin. You can remember approval for supported lookups in saved chats. Other tools and temporary chats always ask.</p>
     <p>Use a service credential or a trusted MCP server. Credentials are encrypted on this Windows account. Only enter them here. Tool results in saved chats stay in chat history.</p>
     {!desktop && <p role="status" className="pref-help">Open the Windows desktop app to manage connections.</p>}
     {!active && <p role="status" className="pref-help">{busy?'Checking the plugin…':status}</p>}
@@ -130,6 +130,9 @@ export function Connections() {
             <strong>{presets.find(p=>p.service===id && new URL(p.url).host===item?.host)?.name ?? name}</strong>
             <p>{item ? item.host + (item.tool ? ' · ' + item.tool : ' · Credential saved') : credential ? 'Direct API or MCP' : 'Optional MCP server'}</p>
             {item && <p>@{id} · {item.enabled===false?'Disabled':'Enabled'}</p>}
+            {item?.autoRead && <div className="flex flex-wrap items-center gap-2 text-sm">Lookups allowed on this PC
+              <Button variant="outline" size="sm" disabled={busy} onClick={()=>submit('revoke',id)}>Ask every time</Button>
+            </div>}
           </div>
           <div className="flex items-center gap-3">
           {item && <Switch aria-label={'Enable '+name} checked={item.enabled!==false} disabled={busy}
