@@ -1,6 +1,6 @@
 # Memory and search
 
-## Skills and commands in the Windows development build
+## Skills and commands in Windows Beta 21
 
 Use the sparkle button beside the model name. Search 100 built-in skills by domain or choose **New skill**. A skill is a set of instructions applied to one message. Choose **Use** and add your task, for example `/flashcards How do plants make food?`. Manage personal skills under **Settings → Skills**. Skills cannot grant permissions or run terminal commands.
 

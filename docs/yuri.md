@@ -4,7 +4,7 @@ Yuri is the voice and computer-control assistant in [X1 Chat](https://x1-chat-0x
 
 ## Your first request
 
-In the Windows development build, click **Talk to Yuri** for immediate listening. Use **Stop Yuri**, say “stop Yuri” or press **Ctrl+Alt+Y** to end the session. Check uncertain transcripts inline.
+In Windows Beta 21, click **Talk to Yuri** for immediate listening. Use **Stop Yuri**, say “stop Yuri” or press **Ctrl+Alt+Y** to end the session. Check uncertain transcripts inline.
 
 For a wake phrase instead, follow these steps.
 
