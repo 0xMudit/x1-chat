@@ -62,7 +62,7 @@ it('separates provider protocols and never sends keys in a message body',async()
       expect(new Headers(opts.headers).get('Authorization')).toBe('Bearer test-placeholder')
       return Response.json({choices:[{message:{content:'Hello'}}]})
     })
-    expect(result.text).toBe('Hello')
+    expect(result).toEqual({text:'Hello'})
     expect(await providers.complete(c,messages,undefined,async()=>new Response(null,{status:429}))).toHaveProperty('error')
   }
   for(const url of ['file:///d','http://example.org','https://username@example.org','https://example.org/?token=x'])
