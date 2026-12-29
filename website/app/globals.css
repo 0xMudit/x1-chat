@@ -59,6 +59,23 @@ a {
   background: rgba(22, 115, 255, 0.2);
 }
 
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 16px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: #ffffff;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.skip-link:focus-visible {
+  top: 16px;
+}
+
 a:focus-visible,
 summary:focus-visible {
   outline: 2px solid var(--blue);

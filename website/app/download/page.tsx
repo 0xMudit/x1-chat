@@ -10,7 +10,7 @@ export const metadata = { title: "Download for Android and Windows", alternates:
 export default async function DownloadPage() {
   const [release, android] = await Promise.all([getLatestRelease(), getAndroid()]);
   return (
-    <main className="launch download-launch">
+    <main id="main-content" tabIndex={-1} className="launch download-launch">
       <section className="download-hero">
         <div className="valley-print" />
         <div className="download-copy">
