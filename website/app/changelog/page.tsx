@@ -95,7 +95,9 @@ export default async function ChangelogPage() {
   const [releases, beta] = await Promise.all([getReleases(), getLatestRelease()]);
   if (!releases.some(item => item.tag_name === "v" + beta.version)) {
     releases.unshift({ tag_name: "v" + beta.version, name: "Windows public beta", published_at: "",
-      body: beta.version === "2.0.2-beta.21"
+      body: beta.version === "2.0.2-beta.22"
+        ? "Windows Beta 22 adds in-chat prompt history with ↑ and ↓, nine provider presets, a searchable model list and custom HTTPS endpoints. Local Qwen is the default. The startup window shows the running version, and a small origami bird greets you in new chats. Existing installations keep downloaded models."
+        : beta.version === "2.0.2-beta.21"
         ? "Windows Beta 21 adds 100 skills, a custom skill editor, one-click Yuri and optional text APIs. Use /cmd open for local folder tasks. Review learned suggestions in Settings → Chat and plugin approvals in Settings → Connections. Existing installs keep downloaded models."
         : beta.version === "2.0.2-beta.20"
         ? "Windows Beta 20 adds local prompt suggestions, persistent sidebar search and redesigned dialogs. Press Tab to complete a draft or Ctrl+F to find a chat. Existing installations keep downloaded models."

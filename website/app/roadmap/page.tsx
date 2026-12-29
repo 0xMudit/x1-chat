@@ -71,14 +71,14 @@ export default function Roadmap() {
         <div className="kicker">Released</div>
         <h2>Available today.</h2>
         <div className="release-grid">
-          <a href={REPO + "/releases/tag/v2.0.2-beta.21"}>
+          <a href={REPO + "/releases/tag/v2.0.2-beta.22"}>
             <span>
               <CheckCircle2 size={18} />
-              Windows · Beta 21
+              Windows · Beta 22
             </span>
-            <h3>100 skills and one-click Yuri</h3>
+            <h3>Prompt history and more models</h3>
             <p>
-              Create a skill, start voice from chat and run file commands in a folder you choose. Keep local Qwen or bring your own API key.
+              Use ↑ and ↓ to revisit your prompts. Keep local Qwen or browse models from nine providers and custom endpoints.
             </p>
             <strong>Release notes ↗</strong>
           </a>
