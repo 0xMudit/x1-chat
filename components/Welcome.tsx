@@ -43,7 +43,7 @@ export function Welcome(){
         <p className="text-xs font-medium text-muted-foreground">X1 Chat · v{version}</p>
         <DialogTitle className="text-2xl">{intro?'Welcome to X1 Chat':'What’s new'}</DialogTitle>
       </div>
-      <DialogDescription>{intro?'Your model is ready on this PC. Start with a question, a picture, or a voice request.':'Recent changes to the Windows beta'}</DialogDescription>
+      <DialogDescription>{intro?'Connect to the internet for the first download (model and image support), additional models and updates. Once the model is on this PC, you can chat offline.':'Recent changes to the Windows beta'}</DialogDescription>
       {intro?<div className="space-y-4 text-sm">
         <div className="flex gap-3"><MessagesSquare className="shrink-0 text-primary" size={19}/><div><strong>Ask a question</strong><p className="text-muted-foreground">Type in the message box or choose a quick start. Enter sends your message. Shift+Enter adds a line.</p></div></div>
         <div className="flex gap-3"><ImagePlus className="shrink-0 text-primary" size={19}/><div><strong>Try a picture</strong><p className="text-muted-foreground">Attach an image and ask what’s in it. Check important answers for mistakes.</p></div></div>
