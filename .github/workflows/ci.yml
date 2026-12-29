@@ -28,6 +28,9 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Test contributor welcomes without API access
+        run: python3 .github/scripts/test_welcome.py
+
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
