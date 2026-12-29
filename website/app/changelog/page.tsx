@@ -119,7 +119,7 @@ export default async function ChangelogPage() {
       html_url: beta.releaseUrl });
   }
   return (
-    <main>
+    <main id="main-content" tabIndex={-1}>
       <section className="section" style={{ paddingTop: 48 }}>
         <div className="container">
           <div className="section-head">

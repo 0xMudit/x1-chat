@@ -194,7 +194,7 @@ export default function BlogPostPage({
   };
 
   return (
-    <main className="launch blog">
+    <main id="main-content" tabIndex={-1} className="launch blog">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

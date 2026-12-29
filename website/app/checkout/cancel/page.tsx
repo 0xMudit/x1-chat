@@ -8,7 +8,7 @@ export const metadata = {
 
 export default function CheckoutCancelPage() {
   return (
-    <main>
+    <main id="main-content" tabIndex={-1}>
       <section className="section" style={{ paddingTop: 80, textAlign: "center" }}>
         <div className="container" style={{ maxWidth: 560 }}>
           <h2>Checkout canceled</h2>

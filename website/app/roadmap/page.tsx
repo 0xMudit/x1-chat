@@ -43,7 +43,7 @@ function TrackList({ platforms }: { platforms: boolean }) {
 }
 export default function Roadmap() {
   return (
-    <main className="community">
+    <main id="main-content" tabIndex={-1} className="community">
       <section className="community-hero roadmap-hero">
         <div className="kicker">X1 Chat / Public roadmap</div>
         <h1>

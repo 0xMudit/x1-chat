@@ -21,7 +21,7 @@ export default async function Contributors() {
     timeZone: "UTC",
   });
   return (
-    <main className="community">
+    <main id="main-content" tabIndex={-1} className="community">
       <section className="community-hero">
         <div className="kicker">X1 Chat / Contributors</div>
         <h1>
