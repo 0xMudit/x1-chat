@@ -1,5 +1,7 @@
+import type { Memory } from './memory'
 import {create} from 'zustand'
 export const defaults={
+ memoryOn:true, memories:[] as Memory[], autoWeather:false, quoteIndex:-1,
  categories:[] as string[], collapsedGroups:[] as string[],
  drafts:{} as Record<string,string>,folders:{} as Record<string,string>,pins:{} as Record<string,boolean>,notes:{} as Record<string,string>,
  voice:'Yuri',speed:1,device:'',chime:true,barge:false, font:16, calm:false, contrast:false, flows:{} as Record<string,string>, templates:[] as string[],prompts:{} as Record<string,string>,mode:'Balanced',idle:0
@@ -7,7 +9,14 @@ export const defaults={
 export type Desk=typeof defaults
 export const useDesk=create<Desk>(()=>({...defaults}))
 let queued=Promise.resolve(),ready=false,timer:ReturnType<typeof setTimeout>
-export async function fetchDesk(){
+let opening: Promise<void> | undefined
+export function fetchDesk(){
+ return opening ??= loadDesk().catch(e=>{opening=undefined;throw e})
+}
+export function nextQuote(index:number) {
+ return Number.isInteger(index)&&index>=0&&index<999 ? index+1 : 0
+}
+async function loadDesk(){
  const r=await fetch('/api/workspace')
  if(!r.ok)throw Error('Settings unavailable')
  const v=await r.json()
@@ -17,7 +26,11 @@ export async function fetchDesk(){
  }
  init.categories=categoryNames(init)
  init.collapsedGroups=init.collapsedGroups.filter(key=>typeof key==='string')
+ init.memories=init.memories.filter(m=>m && typeof m.text==='string' && m.text.length<=240 &&
+   typeof m.key==='string' && typeof m.chat==='string' && !m.chat.startsWith('temp-')).slice(0,24)
+ init.quoteIndex=nextQuote(init.quoteIndex)
  useDesk.setState(init);ready=true
+ saveDesk({})
 }
 export function saveDesk(patch:Partial<Desk>,delay=0){
  useDesk.setState(patch)
@@ -44,7 +57,7 @@ export function forget(id:string){
  const d=useDesk.getState(),folders={...d.folders},pins={...d.pins},drafts={...d.drafts}
  delete folders[id];delete drafts[id]
  for(const k in pins)if(k.startsWith(id+'/'))delete pins[k]
- saveDesk({folders,pins,drafts})
+ saveDesk({folders,pins,drafts,memories:d.memories.filter(m=>m.chat!==id)})
 }
 
 // Existing Workspace labels and new empty categories share one name list.

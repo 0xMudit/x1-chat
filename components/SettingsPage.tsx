@@ -77,6 +77,32 @@ function updateChat(change: Partial<Settings>) {
   setSettings({ ...settings, ...change })
 }
 
+function Personalization() {
+  const { memoryOn, memories, autoWeather } = useDesk()
+  return <>
+    <h3>Personalization</h3>
+    <Toggle title="Local memory" value={memoryOn} change={memoryOn=>saveDesk({memoryOn})}
+      hint="Remember preferences and up to eight recent questions across saved chats on this device. Temporary chats never use memory."/>
+    <p className="pref-help">Try “I prefer short answers” or “Remember that I study physics”. Keep sensitive details out of memory. Turning memory off pauses learning and recall.</p>
+    {!!memories.length && <details className="py-3"><summary className="cursor-pointer">Review memory ({memories.length})</summary>
+      {memories.map((item,i)=><div key={i} className="flex items-center gap-2 py-1">
+        <span className="w-20 text-xs text-muted-foreground">{item.key}</span>
+        <Input aria-label={'Edit memory '+(i+1)} maxLength={240} value={item.text} onChange={e=>saveDesk({
+          memories:memories.map((m,n)=>n===i?{...m,text:e.target.value}:m)
+        },150)}/>
+        <Button size="sm" variant="ghost" onClick={()=>saveDesk({memories:memories.filter((_,n)=>n!==i)})}>Forget</Button>
+      </div>)}
+      <Button size="sm" variant="outline" className="mt-3" onClick={()=>{
+        if(confirm('Clear local memory? Your original chats will stay on this device.'))saveDesk({memories:[]})
+      }}>Clear memory</Button>
+    </details>}
+    <h3>Search online</h3>
+    <Toggle title="Automatic weather" value={autoWeather} change={autoWeather=>saveDesk({autoWeather})}
+      hint="Send the city in weather questions to Open-Meteo without asking each time. Temporary chats still ask."/>
+    <p className="pref-help">Use the globe to search Wikipedia or Google News. For broader web results, connect Brave Search in Connections and use @Brave.</p>
+  </>
+}
+
 function Chat() {
   const settings = useStore(s => s.settings)
   const prompts = useDesk(s => s.prompts)
@@ -122,6 +148,7 @@ function Chat() {
       placeholder="For example, give a short answer first, then explain the details."
       onChange={e => { setDraft(e.target.value); setNotice('') }} onBlur={savePrompt} />
     <p className="pref-help" role="status">{notice || (system.length > 8000 ? 'Presets can contain up to 8,000 characters.' : 'These instructions apply to all chats. Leave blank to use the default behavior.')}</p>
+    <Personalization />
     <h3>Conversations</h3>
     <Toggle title="Auto-generate chat titles" hint="Name a new chat from its first message." value={settings.autoTitle} change={autoTitle => updateChat({ autoTitle })} />
     <Toggle title="Show performance stats" hint="Show token counts and generation speed." value={settings.showPerf} change={showPerf => updateChat({ showPerf })} />

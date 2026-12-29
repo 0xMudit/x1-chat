@@ -6,6 +6,8 @@ import {
   PenLine, SearchCode, Shuffle,
 } from 'lucide-react'
 import { useStore } from '@/store'
+import quotes from '@/lib/quotes.json'
+import { useDesk } from '@/lib/workspace'
 import { Horizon } from './Horizon'
 
 const starts = [
@@ -21,13 +23,16 @@ const starts = [
 
 export function HomeWorkspace({ children }: { children: ReactNode }) {
   const [offset, setOffset] = useState(0)
+  const quoteIndex = useDesk(d=>d.quoteIndex)
   const temporary = useStore(s => s.activeId?.startsWith('temp-'))
   const category = useStore(s => !s.activeId && s.pendingCategory)
   return (
     <div className="home-scroll">
       <section className="home-content" aria-labelledby="welcome-title">
         <Horizon />
-        <h1 id="welcome-title" className="max-w-full break-words">{temporary ? 'Temporary chat' : category || 'What’s on your mind?'}</h1>
+        <h1 id="welcome-title" className={'max-w-full break-words'+(!temporary && !category ? ' opening-quote' : '')}>
+          {temporary ? 'Temporary chat' : category || quotes[quoteIndex] || ' '}
+        </h1>
         {category && <p className="temporary-note">New chat in this category</p>}
         {temporary && <p className="temporary-note">Messages disappear when you leave this chat.</p>}
         {children}
@@ -46,7 +51,7 @@ export function HomeWorkspace({ children }: { children: ReactNode }) {
           </button>
         </div>
       </section>
-      <p className="home-privacy"><Lock size={13} aria-hidden="true" />Chats stay on this device</p>
+      <p className="home-privacy"><Lock size={13} aria-hidden="true" />Chats stay local · Online searches share your query</p>
     </div>
   )
 }
