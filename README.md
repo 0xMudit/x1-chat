@@ -2,7 +2,7 @@
 
 **Chat with a local model. Ask Yuri to help across Windows apps.** Draft a reply, ask about an image or move text between two windows you approve. Local chat works without an account, API key or Ollama.
 
-[Windows Beta 18](https://x1-chat-0x-mudit.vercel.app/download) · [Android beta](https://x1-chat-0x-mudit.vercel.app/download#android) · [Build from source](#build-from-source-on-windows-x64) · [Roadmap](https://x1-chat-0x-mudit.vercel.app/roadmap) · [Discussions](https://github.com/0xMudit/x1-chat/discussions)
+[Windows Beta 19](https://x1-chat-0x-mudit.vercel.app/download) · [Android beta](https://x1-chat-0x-mudit.vercel.app/download#android) · [Build from source](#build-from-source-on-windows-x64) · [Roadmap](https://x1-chat-0x-mudit.vercel.app/roadmap) · [Discussions](https://github.com/0xMudit/x1-chat/discussions)
 
 [![Watch Hey Yuri, a 30-second Windows demo](website/public/yuri-poster.jpg)](https://x1-chat-0x-mudit.vercel.app/#watch-yuri)
 
@@ -15,6 +15,14 @@ X1 Chat runs locally on Windows. First launch downloads about 615 MiB for Qwen3.
 Start with [a screen reader label for Yuri](https://github.com/0xMudit/x1-chat/issues/331), [a hint for file attachments](https://github.com/0xMudit/x1-chat/issues/536) or [a model catalog example](https://github.com/0xMudit/x1-chat/issues/465). Check the issue for recent activity and leave a short comment with your plan. The core tests run without a model or microphone.
 
 [Find a first issue by topic](https://x1-chat-0x-mudit.vercel.app/contributors#start) · [Set up your fork](CONTRIBUTING.md) · [Ask for guidance](https://github.com/0xMudit/x1-chat/discussions/categories/q-a)
+
+## What’s new in Beta 19
+
+Start a chat from the sunset workspace or choose an editable quick start. Memory is on by default in saved chats. Select **Memory** to review, correct, pause or clear entries. People sharing a desktop profile share this memory. Temporary chats skip it.
+
+Use **Search** for linked Wikipedia extracts or Google News headlines. Ask “What’s the weather in Jabalpur today?” for a city forecast. Review the destination and query before sharing. Optional automatic weather is off by default.
+
+[Memory and search guide](docs/personal-chat.md) · [Desktop feature stories](docs/desktop-feature-stories.md)
 
 ## What’s new in Beta 18
 

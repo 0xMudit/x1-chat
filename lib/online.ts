@@ -23,11 +23,12 @@ export function lookupRequest(input: string): Lookup | undefined {
   const weather = /^(?:(?:what(?:['’]s| is)|how(?:['’]s| is)|tell me|show me|check|get|can you (?:check|tell me)) )?(?:the )?(?:(?:today(?:['’]s)?|current|live) )?(?:weather|temperature|forecast)(?: forecast)?(?: like)?(?: today)?(?: (?:in|for|at))?(?: (.+))?$/iu.exec(q)
   if (weather && !/[\r\n]/.test(q) && !/\b(tomorrow|yesterday|next|last|week|history|why|how|does|mean|app|report for next)\b/i.test(q)) {
     const city = (weather[1] || '').replace(/ (?:today|right now|now|please)$/i,'').trim()
+    if (!city || /^(?:near me|here|(?:in )?my city|in|at|for)$/i.test(city)) return {kind:'weather',query:''}
+    if (city.split(/\s+/).length>6 || /\b(secret|email|token|account|phone|pin|credentials|key|otp|passcode|ssn|please|send|save|open|use|tell|with)\b/i.test(city)) return
     if(city && !/\b(in|at|for)\s+/i.test(q) && !/^weather /i.test(q)) return
     if(/^(is|was|will|should|seems|looks|forecasting|data|changes|patterns|reports?|update|information|station|model|balloon|conditions?)\b/i.test(city)) return
     if (/^[\p{L}\p{M} .,'’-]{1,65}$/u.test(city) && !/\b(?:and|then|my|me|address|password|home|here|near|code)\b/i.test(city))
       return { kind:'weather', query:/^jbp$/i.test(city) ? 'Jabalpur' : city }
-    if (!city || /^(?:near me|here|in my city)$/i.test(city)) return { kind:'weather', query:'' }
   }
   if (!explicit) return
   return { kind: /\b(news|headlines|latest|today|recent)\b/i.test(q) ? 'news' : 'reference', query:q }

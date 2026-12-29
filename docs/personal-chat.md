@@ -1,4 +1,4 @@
-# Memory, search and opening quotes
+# Memory and search
 
 ## Local memory
 
@@ -12,14 +12,10 @@ People sharing the same desktop profile share its local memory. Avoid sensitive 
 
 ## Search online
 
-- Ask “What is today’s weather in JBP?” to look up Jabalpur, India. Check the displayed location and local time. For ambiguous names, try a full city name.
+- Ask “What is today’s weather in JBP?” to look up Jabalpur, India. Check the displayed location and local time. For ambiguous names, add a country or region after a comma, such as “Paris, France”.
 - Use the globe for one message, or type “Search online: photosynthesis” for linked Wikipedia extracts. Try “Search online: Jabalpur news” for Google News headlines.
 - For wider web results, enable the existing Brave Search connection in **Settings → Connections** and use @Brave.
 
 Review the destination and query before sending. Only the search phrase or city goes to the search provider, along with ordinary connection information such as the IP address. A weather lookup also sends the resolved coordinates to Open-Meteo. In **Settings → Chat**, automatic weather lets saved chats skip the confirmation for city lookups. Temporary chats always ask. Search results in saved chats remain in their history.
 
 The keyless weather endpoint is for [non-commercial use under the Open-Meteo terms](https://open-meteo.com/en/terms). Review the provider agreement before commercial distribution.
-
-## Opening quotes
-
-An offline collection of 1,000 original, template-based lines replaces the default heading. The first launch shows entry one. Each new app session or full reload advances once, returning to one after 1,000. Creating additional chats in the same session leaves the quote unchanged. Category and temporary chat headings still show their original context.

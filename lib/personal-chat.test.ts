@@ -1,8 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { defaults, forget, nextQuote, useDesk } from './workspace'
+import { defaults, forget, useDesk } from './workspace'
 import { learn, memoryContext, recall, remember } from './memory'
 import { localHistory, lookupRequest } from './online'
-import quotes from './quotes.json'
 import { POST } from '@/app/api/lookup/route'
 
 afterEach(()=>{
@@ -10,22 +9,10 @@ afterEach(()=>{
   vi.unstubAllGlobals()
 })
 
-it('advances through 1,000 unique offline quotes and restarts',()=>{
-  const seen=new Set<string>()
-  let i=-1
-  for(let n=0;n<1000;n++){
-    i=nextQuote(i)
-    seen.add(quotes[i])
-  }
-  expect(i).toBe(999)
-  expect(quotes.length).toBe(1000)
-  expect(seen.size).toBe(1000)
-  expect(nextQuote(i)).toBe(0)
-})
-
 it('remembers corrections across chats and removes the source when deleted',()=>{
   remember('a','My name is Jay.')
   remember('a','Call me Mira')
+  remember('a','I prefer detailed answers.')
   remember('a','I prefer short answers.')
   remember('a','How do I grow roses?')
   const context=memoryContext('b','Watering roses',800)
@@ -34,6 +21,7 @@ it('remembers corrections across chats and removes the source when deleted',()=>
   expect(recall('b','What is my name?')).toBe('Your name is Mira.')
   expect(context).not.toContain('Jay')
   expect(context).toContain('short answers')
+  expect(context).not.toContain('detailed answers')
   expect(context).toContain('roses')
   expect(memoryContext('b','Clouds',800)).not.toContain('roses')
   expect(recall('b','What did I ask earlier?')).toContain('roses')
@@ -76,7 +64,8 @@ it('detects weather and explicit searches without redirecting ordinary chat or t
     expect(lookupRequest(text)).toEqual({kind:'weather',query:'Jabalpur'})
   expect(lookupRequest('Search online: photosynthesis')).toEqual({kind:'reference',query:'photosynthesis'})
   expect(lookupRequest('Search online for space news')?.kind).toBe('news')
-  for(const text of ['Explain weather patterns','Weather is good today','Weather station','What is weather forecasting?','Open Brave and search Paris','@Notion weather','Weather in Delhi tomorrow','weather in London and send my notes'])
+  expect(lookupRequest('Weather in my city')).toEqual({kind:'weather',query:''})
+  for(const text of ['Weather in Paris using secret token','Explain weather patterns','Weather is good today','Weather station','What is weather forecasting?','Open Brave and search Paris','@Notion weather','Weather in Delhi tomorrow','weather in London and send my notes'])
     expect(lookupRequest(text)).toBeUndefined()
 })
 
@@ -88,11 +77,11 @@ function request(query:string,origin='http://localhost'){
 
 it('sends only the city and forecast parameters and cites weather data',async()=>{
   const get=vi.fn()
-    .mockResolvedValueOnce(Response.json({results:[{name:'Jabalpur',country:'India',latitude:23.1,longitude:79.9}]}))
+    .mockResolvedValueOnce(Response.json({results:[{name:'Jabalpur',country:'Other',latitude:0,longitude:0},{name:'Jabalpur',country:'India',latitude:23.1,longitude:79.9}]}))
     .mockResolvedValueOnce(Response.json({current:{temperature_2m:20,weather_code:2,relative_humidity_2m:55,time:'2026-12-29T12:00'},
       daily:{temperature_2m_min:[14],temperature_2m_max:[23],precipitation_probability_max:[0]}}))
   vi.stubGlobal('fetch',get)
-  const {answer}=await (await POST(request('Jabalpur'))).json()
+  const {answer}=await (await POST(request('Jabalpur, India'))).json()
   for(const phrase of ['Jabalpur, India','20°C','partly cloudy','0%','Open-Meteo','12:00'])expect(answer).toContain(phrase)
   expect(new URL(get.mock.calls[0][0]).searchParams.get('name')).toBe('Jabalpur')
   expect(new URL(get.mock.calls[1][0]).hostname).toBe('api.open-meteo.com')

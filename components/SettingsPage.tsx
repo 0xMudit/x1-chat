@@ -100,7 +100,7 @@ function Personalization() {
     </div>
     <h3>Search online</h3>
     <Toggle title="Automatic weather" value={autoWeather} change={autoWeather=>saveDesk({autoWeather})}
-      hint="Send the city in weather questions to Open-Meteo without asking each time. Temporary chats still ask."/>
+      hint="For personal, non-commercial use. Send the city to Open-Meteo without asking each time. Temporary chats still ask."/>
     <p className="pref-help">Use the globe to search Wikipedia or Google News. For broader web results, connect Brave Search in Connections and use @Brave.</p>
   </>
 }

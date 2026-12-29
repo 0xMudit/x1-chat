@@ -14,7 +14,10 @@ export function learn(text: string, chat: string, existing: Memory[]): Memory[] 
     : /^(?:i prefer|i like|i usually|my favorite|my favourite|i work as|i am learning|i study|i use) /i.test(plain) || plain !== value ? 'Preference'
     : /^(?:why|how|what|when|which|who|where|explain|help me|tell me|can you|could you)\b/i.test(value) || value.endsWith('?') ? 'Question' : ''
   if (!key || !plain.trim()) return existing
+  // Prefer a new, explicit answer-length preference over an older opposite one.
+  const lengthPreference = /^i prefer (?:short|concise|brief|long|detailed) (?:answers|replies|responses)[.!]?$/i
   const next = [{ chat, key, text: plain }, ...existing.filter(m =>
+    !(lengthPreference.test(plain) && lengthPreference.test(m.text)) &&
     m.text.toLowerCase() !== plain.toLowerCase() && (m.key !== key || ['Question', 'Preference'].includes(key)))]
   let questions = 0
   return next.filter(m => m.key !== 'Question' || ++questions <= 8).slice(0, 24)

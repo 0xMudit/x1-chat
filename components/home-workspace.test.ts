@@ -30,11 +30,11 @@ afterEach(() => {
 
 it('shows the current memory state and keeps private and category headings distinct', () => {
   const onMemory = vi.fn()
-  useDesk.setState({ memoryOn: true, quoteIndex: 0 })
+  useDesk.setState({ memoryOn: true })
   act(() => root.render(createElement(HomeWorkspace, { onMemory }, null)))
   const memory = () => host.querySelector<HTMLButtonElement>('[title="Manage local memory"]')
   const heading = () => host.querySelector('h1')!.textContent
-  expect(heading()).toContain('Every long walk')
+  expect(heading()).toBe('What’s on your mind?')
   expect(memory()?.textContent).toBe('Memory on')
   act(() => memory()!.click())
   expect(onMemory).toHaveBeenCalledOnce()

@@ -6,7 +6,6 @@ import {
   PenLine, SearchCode, Shuffle,
 } from 'lucide-react'
 import { useStore } from '@/store'
-import quotes from '@/lib/quotes.json'
 import { useDesk } from '@/lib/workspace'
 
 const starts = [
@@ -23,7 +22,6 @@ const starts = [
 export function HomeWorkspace({ children, onMemory }: { children?: ReactNode; onMemory?: () => void }) {
   const memoryOn = useDesk(d => d.memoryOn)
   const [offset, setOffset] = useState(0)
-  const quoteIndex = useDesk(d=>d.quoteIndex)
   const temporary = useStore(s => s.activeId?.startsWith('temp-'))
   const category = useStore(s => !s.activeId && s.pendingCategory)
   return (
@@ -31,8 +29,8 @@ export function HomeWorkspace({ children, onMemory }: { children?: ReactNode; on
       <section className="home-content" aria-labelledby="welcome-title">
         <div className="valley-intro">
           <div className="valley-copy">
-            <h1 id="welcome-title" className={!temporary && !category ? 'opening-quote' : ''}>
-              {temporary ? 'Temporary chat' : category || quotes[quoteIndex] || ' '}
+            <h1 id="welcome-title">
+              {temporary ? 'Temporary chat' : category || 'What’s on your mind?'}
             </h1>
             {category && <p>New chat in this category</p>}
             {temporary && <p>Memory is off. Messages disappear when you leave.</p>}

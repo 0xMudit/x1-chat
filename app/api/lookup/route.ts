@@ -25,9 +25,15 @@ async function search({kind,query}: Lookup, signal: AbortSignal) {
     return response
   }
   if (kind === 'weather') {
-    const city = (await (await get('https://geocoding-api.open-meteo.com/v1/search',
-      {name:query,count:'1',language:'en'})).json()).results?.[0]
-    if (!city) return {answer:'I couldn’t find that city. Try the full city name.'}
+    const [name,...region] = query.split(',').map(s=>s.trim().toLowerCase()).filter(Boolean)
+    if (!name) return {answer:'Which city would you like to check?'}
+    type City = {name:string;admin1?:string;country?:string;country_code?:string;latitude:number;longitude:number}
+    const matches: City[] = (await (await get('https://geocoding-api.open-meteo.com/v1/search',
+      {name:query.split(',')[0].trim(),count:'10',language:'en'})).json()).results || []
+    const city = matches.find(place=>region.every(part=>
+      [place.admin1,place.country,place.country_code].some(label=>label?.toLowerCase()===part)))
+    if (!city) return {answer:'I couldn’t find that city. Try the city followed by a comma and its country, such as Paris, France.'}
+    if (!Number.isFinite(city.latitude) || !Number.isFinite(city.longitude)) throw Error()
     const forecast = await (await get('https://api.open-meteo.com/v1/forecast', {
       latitude:String(city.latitude), longitude:String(city.longitude), timezone:'auto', forecast_days:'1',
       current:'temperature_2m,weather_code,relative_humidity_2m',daily:'temperature_2m_min,temperature_2m_max,precipitation_probability_max'

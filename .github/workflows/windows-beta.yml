@@ -87,10 +87,10 @@ jobs:
           node scripts/check-models.cjs "$env:LOCALAPPDATA/Programs/x1-chat"
           if ($LASTEXITCODE) { throw 'Packaged startup or model inference failed' }
           # Read the previous signed update as data only. Never run it or fetch the model for patch creation.
-          $base = "https://github.com/0xMudit/x1-chat/releases/download/v2.0.2-beta.17"
+          $base = "https://github.com/0xMudit/x1-chat/releases/download/v2.0.2-beta.18"
           $prior = Join-Path $env:RUNNER_TEMP 'previous-update'
           New-Item -ItemType Directory -Force -Path $prior | Out-Null
-          foreach ($asset in 'X1-Chat-Update-2.0.2-beta.17.exe','x1-win-x64-v1.json') {
+          foreach ($asset in 'X1-Chat-Update-2.0.2-beta.18.exe','x1-win-x64-v1.json') {
             curl.exe --proto '=https' --proto-redir '=https' -fsSL --retry 3 -o "$prior/$asset" "$base/$asset"
             if ($LASTEXITCODE) { throw 'Baseline download failed' }
           }
@@ -123,12 +123,12 @@ jobs:
           if ($files.Count -ne 5) { throw 'Missing release assets' }
           $assets = @($files.FullName)
           $notes = @'
-          ## Beta 18 · Faster Windows startup
+          ## Beta 19 · Personal memory and online search
 
-          - A native Rust loader shows the sunset and live startup stages, then opens X1 Chat maximized. Press Esc to cancel startup.
-          - The local server starts alongside model checks. CPU mode defers graphics detection, and a verified saved model can load directly when memory allows.
-          - Text attachments now support UTF-16 with a byte order mark and show the original file size.
-          - Windows Beta 17 can reuse matching files with a signed patch. If those files differ, the app-only fallback also keeps the existing local model.
+          - Open to a simple sunset workspace with a fixed heading, editable quick starts and visible Search and Yuri controls.
+          - Local memory is on by default for saved chats. Review, edit, pause or clear it in Settings → Chat. People sharing a Windows profile share memory. Temporary chats skip it.
+          - Ask about today’s weather in a city, or search Wikipedia and Google News. Review the query before sending it. Automatic weather is optional. Weather data by [Open-Meteo](https://open-meteo.com/) and [GeoNames](https://www.geonames.org/), for personal non-commercial use.
+          - Windows Beta 18 reuses matching installation files. Both the signed patch and the app-only fallback preserve local models.
 
           ### Included from earlier betas
 

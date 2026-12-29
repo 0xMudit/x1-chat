@@ -1,19 +1,19 @@
 # X1 Chat desktop feature stories
 
-These stories describe the Windows desktop experience. **Local** means implemented on the personal chat branch and awaiting release. **Existing** covers behavior documented for the desktop app through Beta 18. Each row gives the user goal and a way to check it. Android has a separate build and release process.
+These stories describe the Windows desktop experience. **Beta 19** identifies the desktop changes in this release. **Existing** covers behavior documented for the desktop app through Beta 18. Each row gives the user goal and a way to check it. Android has a separate build and release process.
 
-## Local · Home and navigation
+## Beta 19 · Home and navigation
 
 | ID | As a desktop user, I want to… | Acceptance check |
 | --- | --- | --- |
-| H1 | Open to a quiet landscape and a short thought | The sunset, readable quote and message box appear together in both themes without downloading art. |
-| H2 | See a different thought each time I open the app | A fresh workspace opens at quote 1. Each launch or full reload advances once. Quote 1 follows 1,000. A new chat keeps the current quote. |
-| H3 | Know whether I am in a category or temporary chat | The category name or temporary chat notice replaces the quote. |
+| H1 | Open a simple home screen | Show “What’s on your mind?” beside the offline landscape in both themes. |
+| H2 | Return to a familiar workspace | Restarting or reloading keeps the same heading and requires no online lookup. |
+| H3 | Know whether I am in a category or temporary chat | The category name or temporary chat notice replaces the greeting. |
 | H4 | Choose a starter without sending it immediately | Four editable prompts appear. Shuffle switches to four more. Selecting a prompt fills the composer. |
 | H5 | See what X1 remembers without losing a draft | Memory on or off opens the Chat settings directly. Back to chat preserves the draft. Temporary chats hide the shortcut. |
 | H6 | Use the same controls in smaller windows | The cards change to two columns and compact buttons retain accessible names. |
 
-## Local · Personalization and privacy
+## Beta 19 · Personalization and privacy
 
 | ID | As a desktop user, I want to… | Acceptance check |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ These stories describe the Windows desktop experience. **Local** means implement
 
 Memory uses recognized phrases and local context. It does not retrain the model. Filtering common sensitive values is best effort. [Examples and limits](personal-chat.md)
 
-## Local · Online search
+## Beta 19 · Online search
 
 | ID | As a desktop user, I want to… | Acceptance check |
 | --- | --- | --- |

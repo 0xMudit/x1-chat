@@ -124,15 +124,6 @@
   font-size:clamp(1.45rem,3.8cqi,1.95rem); line-height:1.22; font-weight:600;
   letter-spacing:-.025em; text-wrap:balance;
 }
-#welcome-title.opening-quote {
-  font-family:Georgia, 'Times New Roman', serif;
-  font-size:clamp(1.22rem,3.55cqi,1.75rem); line-height:1.29;
-  font-style:italic; letter-spacing:-.012em; font-weight:400;
-}
-.opening-quote::before {
-  display:block; content:'“'; height:.44em; font-size:2.1em; line-height:.9;
-  font-weight:700; margin-left:-.07em; color:#ffac80;
-}
 .home-composer { position:relative; margin-top:-16px }
 .home-composer:has(> :first-child:not(form)) { margin-top:12px }
 .home-composer > * { max-width:100% }
