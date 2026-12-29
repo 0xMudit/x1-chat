@@ -71,15 +71,15 @@ export default function Roadmap() {
         <div className="kicker">Released</div>
         <h2>Available today.</h2>
         <div className="release-grid">
-          <a href={REPO + "/releases/tag/v2.0.2-beta.18"}>
+          <a href={REPO + "/releases/tag/v2.0.2-beta.19"}>
             <span>
               <CheckCircle2 size={18} />
-              Windows · Beta 18
+              Windows · Beta 19
             </span>
-            <h3>Native startup window</h3>
+            <h3>Local memory and online search</h3>
             <p>
-              See startup progress while X1 checks local files and prepares the
-              server. Existing installations reuse their model files.
+              Review saved preferences, pause memory or start a temporary chat.
+              Look up a city forecast, reference article or headline when you need it.
             </p>
             <strong>Release notes ↗</strong>
           </a>

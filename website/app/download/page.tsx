@@ -35,7 +35,7 @@ export default async function DownloadPage() {
             <h2>Windows</h2>
             <small>Windows 10 / 11 x64 · v{release.version}</small>
             <a className="pill secondary-os" href={release.downloadUrl}><ArrowDownToLine size={18}/>Download .exe · {release.sizeLabel}</a>
-            <p>Open the installer and stay online for the first launch. The starter model and vision files need another 615 MiB.</p>
+            <p>New installation? Stay online for the first launch to get the 615 MiB starter model and vision files. Existing users can update inside X1.</p>
             <a className="quiet-link" href={"/changelog#v" + release.version}>Windows release notes <ArrowUpRight size={15} /></a>
           </article>
         </div>
@@ -53,6 +53,7 @@ export default async function DownloadPage() {
       <section className="upgrade-beta" aria-labelledby="existing-install">
         <div>
           <h2 id="existing-install">Updating on Windows</h2>
+          <p>Coming from Beta 18? Keep your installation. Beta 19 can reuse matching files on your PC. If they differ, X1 downloads the app-only update and keeps your model.</p>
           <p>Beta 4 and later download updates in the background and keep your Qwen model. Leave the app running while online, then choose <strong>Restart to update</strong> or quit X1 Chat from the tray.</p>
           <p>In Beta 14 or later, open the three dots beside Settings and choose <strong>Check for updates</strong> to check immediately.</p>
           <p>On Beta 3, close X1 Chat and run this one-time upgrade. It keeps your local model and chats. If the model is missing, use the full installer above.</p>
