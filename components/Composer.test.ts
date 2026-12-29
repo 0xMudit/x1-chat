@@ -58,3 +58,89 @@ it.each([
     vi.unstubAllGlobals()
   }
 })
+
+it('keeps a reviewed document when a later document cannot be read', async () => {
+  vi.stubGlobal('React', React)
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  const host = document.createElement('div')
+  const root = createRoot(host)
+  try {
+    act(() => root.render(createElement(TooltipProvider, null, createElement(Composer, { onSubmit: vi.fn(), onStop: vi.fn() }))))
+    const input = host.querySelector<HTMLInputElement>('#image-upload')!
+    const attach = async (files: NodeFile[]) => {
+      Object.defineProperty(input, 'files', { value: files, configurable: true })
+      await act(async () => { input.dispatchEvent(new Event('change', { bubbles: true })) })
+    }
+    await attach([new NodeFile(['Reviewed content'], 'good.txt')])
+    expect(host.querySelector('summary')?.textContent).toContain('good.txt')
+    await attach([new NodeFile([''], 'empty.txt')])
+    expect(host.querySelector('summary')?.textContent).toContain('good.txt')
+    expect(host.textContent).toContain('empty.txt: No readable text')
+    expect(host.textContent).toContain('Reviewed content')
+    await attach([new NodeFile(['replacement'], 'new.txt')])
+    expect(host.querySelector('summary')?.textContent).toContain('new.txt')
+    expect(host.textContent).not.toContain('No readable text')
+  } finally {
+    act(() => root.unmount())
+    vi.unstubAllGlobals()
+  }
+})
+
+it('processes one document and images in a batch, reporting each rejected document', async () => {
+  vi.stubGlobal('React', React)
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  vi.stubGlobal('FileReader', class {
+    result = 'data:image/png;base64,AA=='
+    onload?: () => void
+    readAsDataURL() { this.onload?.() }
+  })
+  const host = document.createElement('div')
+  const root = createRoot(host)
+  try {
+    act(() => root.render(createElement(TooltipProvider, null, createElement(Composer, { onSubmit: vi.fn(), onStop: vi.fn() }))))
+    const input = host.querySelector<HTMLInputElement>('#image-upload')!
+    const files = [new NodeFile(['first'], 'first.txt'), new NodeFile(['second'], 'second.txt'), new File([], 'photo.png', { type: 'image/png' })]
+    Object.defineProperty(input, 'files', { value: files })
+    await act(async () => { input.dispatchEvent(new Event('change', { bubbles: true })) })
+    expect(host.querySelector('summary')?.textContent).toContain('first.txt')
+    expect(host.textContent).toContain('second.txt: attach one document at a time.')
+    expect(host.querySelector('[aria-label="Remove photo.png"]')).not.toBeNull()
+    expect(host.textContent).not.toContain('Reading files locally')
+  } finally {
+    act(() => root.unmount())
+    vi.unstubAllGlobals()
+  }
+})
+
+it('keeps the batch busy and rejects overlapping selections until all files finish', async () => {
+  vi.stubGlobal('React', React)
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  let finishImage: (() => void) | undefined
+  vi.stubGlobal('FileReader', class {
+    result = 'data:image/png;base64,AA=='
+    onload?: () => void
+    readAsDataURL() { finishImage = () => this.onload?.() }
+  })
+  const host = document.createElement('div')
+  const root = createRoot(host)
+  try {
+    act(() => root.render(createElement(TooltipProvider, null, createElement(Composer, { onSubmit: vi.fn(), onStop: vi.fn() }))))
+    const input = host.querySelector<HTMLInputElement>('#image-upload')!
+    Object.defineProperty(input, 'files', { configurable: true, value: [new NodeFile(['first'], 'first.txt'), new File([], 'photo.png', { type: 'image/png' })] })
+    await act(async () => { input.dispatchEvent(new Event('change', { bubbles: true })); await new Promise(resolve => setTimeout(resolve, 0)) })
+    expect(host.querySelector('summary')?.textContent).toContain('first.txt')
+    expect(host.textContent).toContain('Reading files locally')
+    expect(host.querySelector<HTMLButtonElement>('[aria-label="Send message"]')?.disabled).toBe(true)
+    Object.defineProperty(input, 'files', { configurable: true, value: [new NodeFile(['other'], 'other.txt')] })
+    await act(async () => { input.dispatchEvent(new Event('change', { bubbles: true })) })
+    expect(host.textContent).toContain('Wait for the current files')
+    expect(host.textContent).toContain('Reading files locally')
+    await act(async () => { finishImage?.() })
+    expect(host.textContent).not.toContain('Reading files locally')
+    expect(host.querySelector('summary')?.textContent).toContain('first.txt')
+    expect(host.querySelector('[aria-label="Remove photo.png"]')).not.toBeNull()
+  } finally {
+    act(() => root.unmount())
+    vi.unstubAllGlobals()
+  }
+})

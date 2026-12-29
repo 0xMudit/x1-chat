@@ -80,6 +80,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
   const predictions=usePredictions(textareaRef,searching,!!activeId?.startsWith('temp-'),!!plugins.panel || !!source || !!attachments.length)
   const [editing,edit]=useState(-1)
   const [loading,load]=useState(false)
+  const readingFiles = useRef(false)
   const pendingCategory=useStore(s=>s.pendingCategory)
   const key=activeId||(pendingCategory?'folder:'+pendingCategory:'new')
   useEffect(()=>{
@@ -139,35 +140,55 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
   }
 
   async function addImages(files: FileList | File[]) {
-    const next = [...attachments]
-    let error = ''
-    for (const f of Array.from(files)) {
-      if(/\.(txt|md|csv|pdf|log)$/i.test(f.name)){
-       load(true);setSource(undefined)
-       try{setSource({ ...await extract(f), size: f.size })}catch(e){error=(e as Error).message}finally{load(false)}
-       continue
-      }
-      if (!ALLOWED_IMAGE_TYPES.includes(f.type)) {
-        error = `${f.name}: choose PDF, TXT, Markdown, CSV or an image.`
-        continue
-      }
-      if (f.size > MAX_IMAGE_BYTES) {
-        error = `${f.name}: image is larger than 5 MB.`
-        continue
-      }
-      if (next.length >= MAX_IMAGES) {
-        error = `You can attach at most ${MAX_IMAGES} images.`
-        break
-      }
-      try {
-        const dataUrl = await readImage(f)
-        next.push({ dataUrl, name: f.name })
-      } catch {
-        error = `${f.name}: could not read the file.`
-      }
+    if (readingFiles.current) {
+      setAttachError('Wait for the current files to finish reading before adding more.')
+      return
     }
-    setAttachments(next)
-    setAttachError(error)
+    readingFiles.current = true
+    load(true)
+    const next = [...attachments]
+    const errors: string[] = []
+    let sawDocument = false
+    try {
+      for (const f of Array.from(files)) {
+        if (/\.(txt|md|csv|pdf|log)$/i.test(f.name)) {
+          if (sawDocument) {
+            errors.push(`${f.name}: attach one document at a time.`)
+            continue
+          }
+          sawDocument = true
+          try {
+            setSource({ ...await extract(f), size: f.size })
+          } catch (e) {
+            errors.push(`${f.name}: ${e instanceof Error ? e.message : 'Could not read the document.'}`)
+          }
+          continue
+        }
+        if (!ALLOWED_IMAGE_TYPES.includes(f.type)) {
+          errors.push(`${f.name}: choose PDF, TXT, Markdown, CSV or an image.`)
+          continue
+        }
+        if (f.size > MAX_IMAGE_BYTES) {
+          errors.push(`${f.name}: image is larger than 5 MB.`)
+          continue
+        }
+        if (next.length >= MAX_IMAGES) {
+          errors.push(`You can attach at most ${MAX_IMAGES} images.`)
+          continue
+        }
+        try {
+          const dataUrl = await readImage(f)
+          next.push({ dataUrl, name: f.name })
+        } catch {
+          errors.push(`${f.name}: could not read the file.`)
+        }
+      }
+      setAttachments(next)
+      setAttachError(errors.join(' '))
+    } finally {
+      readingFiles.current = false
+      load(false)
+    }
   }
 
   function handleSubmit(e: React.FormEvent) {
@@ -229,7 +250,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
         </div>
       )}
 
-      {loading&&<p className="text-center text-xs" role="status">Reading document locally…</p>}
+      {loading&&<p className="text-center text-xs" role="status">Reading files locally…</p>}
       {source&&<details className="mx-auto mb-2 max-w-[772px] rounded-xl border p-2 text-xs"><summary className="cursor-pointer">
         {source.name} · {documentSize(source.size)} · {source.pages.length} {source.pages.length === 1 ? 'page' : 'pages'} · Review extracts
         <button className="float-right" onClick={()=>setSource(undefined)}>Remove</button></summary><p>These excerpts are included in your message and saved with this chat.</p><pre className="max-h-44 overflow-y-auto whitespace-pre-wrap">{evidence(source,textareaRef.current?.value||'',Math.max(350,Math.min(6200,settings.ctx*1.3)))}</pre></details>}
