@@ -10,7 +10,9 @@ const features = [
   { icon: LockKeyhole, title: "Keep your own history", text: "Search and pin conversations on your computer. Export any chat as Markdown or JSON whenever you want." },
 ];
 const questions = [
-  ["What’s new in Windows Beta 18?", "A native Rust loader shows startup progress while X1 checks your model and prepares the chat server. Existing installations can update without downloading the model again."],
+  ["What’s new in Windows Beta 19?", "Open a simpler workspace, review what X1 remembers across chats, and look up weather, topics or headlines. The update keeps your existing model files."],
+  ["How do I control memory?", "On Windows, select Memory on the home screen or open Settings → Chat. Saved chats can remember preferences and up to eight recent questions. Review, correct, pause or clear them at any time. Anyone using the same Windows profile can see these details. Temporary chats skip memory."],
+  ["What goes online when I search?", "You can review the provider and query before sending. Wikipedia receives topics and Google News receives news queries. For personal, non-commercial weather lookups, Open-Meteo receives the city and its coordinates. Automatic weather is optional. These searches do not send your full chat or local memory."],
   ["Can I switch chats during a reply?", "Yes. A reply keeps running when you switch chats. Other local replies wait their turn. Drag chats into categories and give each category its own instructions."],
   ["How do I try a plugin?", "Open Plugins, enable Microsoft Learn and type @Learn What is DNS? in chat. Review the destination and message before sending. Microsoft Learn, Cloudflare Docs and DeepWiki work without an API key. Other services may require an access token. Plugins use the internet."],
   ["Can I use my GPU?", "Automatic mode tries a compatible Vulkan GPU and checks that it can generate text. If the driver fails the test, X1 switches to CPU. Check the active processor in the model picker."],
@@ -32,9 +34,9 @@ export default async function Home() {
   return (
     <main className="launch">
       <section className="intro">
-        <a className="release-note" href="/download#android"><i />Android beta available<ArrowUpRight size={14} /></a>
+        <a className="release-note" href="#windows"><i />Windows Beta 19 is here<ArrowUpRight size={14} /></a>
         <h1>Your AI. <em>On device.</em></h1>
-        <p>Write a draft, talk to Yuri or ask about a photo. Chat offline on your phone or PC after one model download.</p>
+        <p>Chat offline on your PC or Android phone after one model download. On Windows, X1 can remember your preferences and look things up when you ask.</p>
         <PlatformHint/>
         <div className="launch-actions">
           <a className="pill" href="/download/android"><ArrowDownToLine size={20}/> Android APK</a>
@@ -43,6 +45,24 @@ export default async function Home() {
         <a href="/download" className="quiet-link setup-guide">Installation guide &amp; checksums <ArrowUpRight size={16}/></a>
       </section>
       <DemoVideo />
+      <section className="voice-tour" id="windows" aria-labelledby="windows-title">
+        <div>
+          <div className="kicker">Windows · Beta 19</div>
+          <h2 id="windows-title">Pick up where <em>you left off.</em></h2>
+          <p>Tell X1 how you like to work. Your preferences stay in your Windows profile. Use Memory to review or clear them, or choose Temporary chat to skip them.</p>
+          <a className="quiet-link" href={release.downloadUrl}><ArrowDownToLine size={17}/> Download for Windows · {release.sizeLabel}</a>
+          <a className="quiet-link" href={"/changelog#v"+release.version}>Read the release notes <ArrowUpRight size={15}/></a>
+        </div>
+        <div className="windows-examples">
+          <h3>Try these in chat</h3>
+          <dl>
+            <div><dt>Remember a preference</dt><dd>“I prefer short answers.”</dd></div>
+            <div><dt>Review local memory</dt><dd>“What do you remember about me?”</dd></div>
+            <div><dt>Check the forecast</dt><dd>“What’s the weather in Jabalpur today?”</dd></div>
+          </dl>
+          <p>Search shows the provider and query before sharing. Weather requires internet access.</p>
+        </div>
+      </section>
       <aside className="join-strip">
         <div><div className="kicker">Open source · MIT</div>
           <h2>What would you teach <em>Yuri?</em></h2>

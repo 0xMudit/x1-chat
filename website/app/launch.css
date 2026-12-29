@@ -116,6 +116,8 @@ body{background:radial-gradient(ellipse 52vw 460px at 50% 0,#35232a7d,transparen
 .voice-tour em{color:var(--ember);white-space:nowrap}
 .voice-tour p{margin:20px 0}
 .voice-tour .quiet-link{color:var(--ember)}
+#windows .quiet-link {padding-block:8px;max-width:100%}
+#windows .quiet-link + .quiet-link {margin-top:3px}
 .voice-demo,.launch-grid article,.verify-file{border:1px solid var(--edge);background:linear-gradient(140deg,#1b1c25,#12131a);padding:clamp(22px,3vw,38px);border-radius:22px}
 .voice-demo{background:radial-gradient(ellipse 80% 70% at 50% 0,#64382e63,transparent),var(--soft)}
 .voice-demo dl{margin:24px 0 0}
@@ -137,6 +139,14 @@ body{background:radial-gradient(ellipse 52vw 460px at 50% 0,#35232a7d,transparen
 .launch .secondary-os {background:transparent;box-shadow:none;border:1px solid var(--line-strong);color:var(--text)}
 .launch .secondary-os:hover {background:#ffffff0a;border-color:var(--ember)}
 .setup-guide {margin:20px auto 0}
+.windows-examples {padding:clamp(22px,3vw,38px);border:1px solid var(--edge);border-radius:24px;background:var(--soft)}
+.windows-examples h3 {font-size:1.12rem;font-weight:600;margin:0 0 4px}
+.windows-examples dl {margin:0}
+.windows-examples dl div {padding:16px 0;border-bottom:1px solid var(--edge)}
+.windows-examples dt {font-size:.8rem;color:var(--ember);margin-bottom:6px}
+.windows-examples dd {margin:0;font:italic 1.23rem/1.35 Georgia,serif;color:var(--text)}
+.windows-examples p {font-size:.84rem;margin:16px 0 0}
+#windows {scroll-margin-top:1rem}
 .phone-strip {display:flex;align-items:center;justify-content:space-between;gap:32px;margin:64px auto 0;padding:clamp(24px,5vw,62px);border-radius:26px;background:radial-gradient(ellipse at top right,#46271f,transparent 68%),var(--soft);border:1px solid var(--edge)}
 .phone-strip p {max-width:52ch;margin:16px 0 22px}
 .phone-strip img,.device-pair img {display:block;background:white;border-radius:12px}
