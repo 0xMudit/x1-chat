@@ -143,6 +143,8 @@ function prompt(request,views) {
 
 function workspace({apps,invoke=native,launch,confirm,progress,model}) {
   let active=1, running=false,paused=false,resume
+  let saved, expiry
+  function clearSaved(){clearTimeout(expiry); saved=undefined}
   function pause(value){
     if(!running||typeof value!=='boolean')return false
     paused=value
@@ -164,10 +166,11 @@ function workspace({apps,invoke=native,launch,confirm,progress,model}) {
   const revoked=new Set()
   function remove(index){
     if(running||!Number.isInteger(index)||!apps[index-1])return false
+    clearSaved()
     revoked.add(index);labels.delete(index);apps[index-1]={title:'Removed '+index}
     return true
   }
-  function stop(){controller.abort();labels.clear()}
+  function stop(){clearSaved();controller.abort();labels.clear()}
   function commands(){
     const phrases=[]
     apps.forEach((_,i)=>{
@@ -183,17 +186,23 @@ function workspace({apps,invoke=native,launch,confirm,progress,model}) {
         }
       })
     })
-    return [...new Set(['cancel task',...phrases])].slice(0,200)
+    return [...new Set(['cancel task','resume task',...phrases])].slice(0,200)
   }
   async function run(request) {
     if(running)throw Error('A task is already running.')
     if(typeof request!=='string'||!request.trim()||request.length>1000||/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/.test(request))
       throw Error('Use a short, single-line request.')
+    const resumeTask=/^resume (?:the )?task[.!]?$/i.test(request.trim())
+    const prior=resumeTask?saved:undefined
+    clearSaved()
+    if(resumeTask && (!prior||Date.now()>prior.until))return {log:[],active,error:'No unfinished task. Check the window and give a new instruction.'}
     running=true
     const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(150000)])
     const check=()=>signal.throwIfAborted()
-    const log=[]
-    let memory='', generated=false, proposed=false
+    const log=prior?.log.slice()||[]
+    let memory=prior?.memory||'',generated=prior?.generated||false,proposed=prior?.proposed||false
+    let plan, canResume=false
+    const writes=prior?.writes.slice()||[]
     const call=async q=>{check();const r=await invoke(q,signal);check();return r}
     async function inspect(index,photo=false){
       if(revoked.has(index))throw Error('That window was removed. Share it again to continue.')
@@ -225,8 +234,17 @@ function workspace({apps,invoke=native,launch,confirm,progress,model}) {
     }
     try{
       check()
-      let plan=parseTask(request,apps,active)
-      if(plan) validatePlan(plan,apps,request)
+      plan=prior?.plan||parseTask(request,apps,active)
+      if(prior){
+        const remaining=plan.slice(log.length)
+        await approve('Resume from step '+(log.length+1)+'? Completed steps will not be repeated.\n'+remaining.map(s=>'App '+s.app+' · '+s.op+' '+s.target+(s.text?' ← '+JSON.stringify(s.text):'')).join('\n'))
+        for(const write of writes){
+          const view=await inspect(write.app)
+          const field=view.controls.find(c=>c.key===write.key)
+          if(!field || (await call({...apps[write.app-1],op:'read',key:field.key,task:true})).text!==write.value)
+            throw Error('A completed field changed. Check the windows before starting again.')
+        }
+      }else if(plan) validatePlan(plan,apps,request)
       else{
         progress({message:'Planning across shared apps…',log})
         const views=[]
@@ -238,12 +256,24 @@ function workspace({apps,invoke=native,launch,confirm,progress,model}) {
         const preview=plan.map(s=>'App '+s.app+' · '+s.op+' '+JSON.stringify(s.target)+(s.text?' ← '+JSON.stringify(s.text):'')).join('\n')
         await approve('Check the local model’s proposed actions.\n'+preview)
       }
+      const start=log.length
       for(const [index,step] of plan.entries()){
+        if(index<start)continue
+        canResume=true
         await checkpoint(signal)
         const app=apps[step.app-1]
         const label='App '+step.app+' · '+step.op+(step.target?' '+step.target:'')
         progress({message:label,index:index+1,total:plan.length,log:[...log]})
-        let view=await inspect(step.app,step.op==='describe')
+        let view
+        // Retry a stale read only. Never replay a launch, click or keystroke.
+        const existing=!!app.handle
+        try{view=await inspect(step.app,step.op==='describe')}
+        catch(err){
+          if(!existing||revoked.has(step.app)||!/(busy|stale|temporar|timed out|focus|not responding)/i.test(err.message))throw err
+          progress({message:'Rechecking app '+step.app+'…',log:[...log]})
+          await wait(450,undefined,{signal})
+          view=await inspect(step.app,step.op==='describe')
+        }
         const send=(op,c,text)=>call({...app,op,key:c?.key,text,task:true,activate:true})
         if(step.op==='focus') await send('focus')
         else if(step.op==='describe'){
@@ -269,17 +299,21 @@ function workspace({apps,invoke=native,launch,confirm,progress,model}) {
           }else if(step.op==='write'||step.op==='paste'){
             const value=step.op==='write'?step.text:memory
             if(!plain(value))throw Error('Only single lines up to 500 characters can be entered.')
-            if(step.op==='paste' && (generated||proposed))await approve('Write to '+app.title+' → '+control.name+'?\n'+JSON.stringify(value))
+            if(step.op==='paste' && (generated||proposed||prior))await approve('Write to '+app.title+' → '+control.name+'?\n'+JSON.stringify(value))
+            canResume=false
             await send('write',control,value)
+            writes.push({app:step.app,key:control.key,value})
           }else if(step.op==='click'){
             const calc=app.inbox==='Calculator' && /^(?:zero|one|two|three|four|five|six|seven|eight|nine|plus|minus|multiply by|divide by|equals|decimal separator|clear|[0-9])$/i.test(control.name)
             if(!calc&&!control.editable && !proposed)await approve('Click '+JSON.stringify(control.name)+' in '+app.title+'?\nThis may submit information or change the app.')
+            canResume=false
             await send('invoke',control)
           }else if(step.op==='move')await send('move',control)
         }
         check()
         active=step.app
         log.push(label)
+        canResume=false
       }
       const count=new Set(plan.map(s=>s.app)).size
       const report='Finished '+log.length+(log.length===1?' step':' steps')+' across '+count+(count===1?' app window.':' app windows.')
@@ -287,6 +321,12 @@ function workspace({apps,invoke=native,launch,confirm,progress,model}) {
     }catch(e){
       if(controller.signal.aborted)throw e
       const reason=signal.aborted?'The task timed out.':e.message
+      if(canResume&&plan&&!/cancel|denied|removed|refused/i.test(reason)){
+        saved={plan,log:log.slice(),memory,generated,proposed,writes,until:Date.now()+300000}
+        expiry=setTimeout(clearSaved,300000)
+        expiry.unref?.()
+        return {log,active,resumable:true,error:reason+' Stopped before step '+(log.length+1)+'. Fix the window, then say “resume task” within five minutes.'}
+      }
       return {log,active,error:reason+' Stopped after '+log.length+' completed steps. Check for partial changes.'}
     }finally{running=false;paused=false}
   }

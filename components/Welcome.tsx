@@ -8,7 +8,8 @@ import metadata from '../package.json'
 const {version}=metadata
 
 const releases=[
-  [version,'Recall prompts and explore API models','Press ↑ in an empty prompt box to recall your last question. Use ↓ to return to your draft. Settings → API models now lets you browse models from nine providers or use a custom HTTPS endpoint. The startup window shows your version.'],
+  [version,'Dawn','Open Commands with Ctrl+K, save a prompt, or edit a reply in Canvas. Attach up to four documents for local comparison. Try /research and a topic to review online sources. Yuri can resume interrupted tasks in shared windows. API answers can stream as they arrive.'],
+  ['2.0.2-beta.22','Recall prompts and explore API models','Press ↑ in an empty prompt box to recall your last question. Use ↓ to return to your draft. Settings → API models now lets you browse models from nine providers or use a custom HTTPS endpoint. The startup window shows your version.'],
   ['2.0.2-beta.21','Skills, one-click Yuri and optional APIs','Choose the sparkle beside the model for 100 skills, or create your own. Talk to Yuri starts listening immediately. Find voice controls and optional API models in Settings. Type /cmd open for local file commands. Review learned suggestions in Settings → Chat.'],
   ['2.0.2-beta.20','Faster navigation and prompt suggestions','Find chats with Ctrl+F even when Tools is collapsed. Type two characters for local suggestions, use Tab to complete, or Esc to dismiss. Change suggestions in Settings → Chat. Review searches and Yuri actions in the new dialogs.'],
   ['2.0.2-beta.19','Personal memory and online search','Use Memory on the home screen to review, edit or pause what X1 remembers on this PC. Temporary chats skip memory. Type “Search online” for a topic or news, or ask about today’s weather in your city. Review what goes online before sharing.'],

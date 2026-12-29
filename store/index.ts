@@ -404,8 +404,12 @@ export const useStore = create<Store>((set, get) => ({
         createdAt: c.created_at ? new Date(c.created_at).getTime() : Date.now(),
       }))
 
-      // Load messages for each chat
-      for (const chat of formattedChats) {
+      const prefsRequest = apiCall('/api/preferences').catch(() => ({}))
+      // Limit concurrent reads to avoid flooding the local server with large image histories.
+      let cursor = 0, failures = 0
+      async function loadMessages(){
+        while(cursor < formattedChats.length){
+          const chat = formattedChats[cursor++]
         try {
           const msgs = await apiCall(`/api/chats/${chat.id}/messages`)
           chat.messages = msgs.map((m: any) => ({
@@ -417,11 +421,13 @@ export const useStore = create<Store>((set, get) => ({
             perf: m.perf,
           }))
         } catch {
-          console.error('Failed to load messages for chat:', chat.id)
+          failures++
+        }
         }
       }
-
-      const prefs = await apiCall('/api/preferences').catch(() => ({}))
+      await Promise.all(Array.from({length:Math.min(4,formattedChats.length)},loadMessages))
+      if(failures)void import('@/lib/dialogs').then(({notify})=>notify('Some chats could not load',failures+' conversation(s) could not be read. Restart X1 to retry.'))
+      const prefs = await prefsRequest
       const settings = { ...DEFAULTS, ...(prefs.settings ?? JSON.parse(localStorage.getItem('qqchat.settings') || '{}')) }
       const selectedModel = get().selectedModel || localStorage.getItem('qqchat.model') || ''
       const theme = prefs.theme ?? localStorage.getItem('qqchat.theme') ?? 'dark'

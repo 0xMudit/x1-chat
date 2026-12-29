@@ -1,6 +1,7 @@
 'use client'
 import { PluginResult } from './PluginResult'
-import { requestText } from '@/lib/dialogs'
+import {lookup,lookupRequest,providers} from '@/lib/online'
+import { requestText,confirmAction } from '@/lib/dialogs'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -53,6 +54,7 @@ export function Yuri({home=false}:{home?:boolean}) {
   const [webResult,setWebResult]=useState('')
   const [webStatus,setWebStatus]=useState('')
   useEffect(()=>window.yuri?.onWeb(s=>setWebStatus(s.finished?'':(s.total?s.index+' / '+s.total+' · ':'')+s.message)),[])
+  const [resumable,setResumable]=useState(false)
   const [taskLog,setTaskLog]=useState<string[]>([])
   const [taskStatus,setTaskStatus]=useState('')
   const [taskPaused,setTaskPaused]=useState(false)
@@ -188,6 +190,7 @@ export function Yuri({home=false}:{home?:boolean}) {
         const result=await api.startTasks(chosen)
         if(!current())return
         if('error' in result)throw Error(result.error)
+        setResumable(false)
         setApps(result.apps)
         setWindows(null)
         setChosen([])
@@ -222,14 +225,15 @@ export function Yuri({home=false}:{home?:boolean}) {
       if(!text) {
         if(wakeMode && live){
           setPhase('waking')
-          const event=await api.wake()
+          const event=await api.wake(desk.wakePhrase)
           if(!current())return
           if(event.error||event.stop){stop(event.error||'Stopped.');return}
           if(!event.awake)return
           chime()
+          text=event.command
         }
-        setPhase('starting')
-        const heard=await api.listen()
+        if(!text)setPhase('starting')
+        const heard=text?{text,review:false,error:undefined}:await api.listen()
         if(!current()) return
         if(heard.error) {stop(heard.error);return}
         if(!heard.text) {if(!live)setHint('I didn’t hear anything. Try again.');return}
@@ -251,6 +255,16 @@ export function Yuri({home=false}:{home?:boolean}) {
       setInput('')
       setPhase('working')
 
+      const research=lookupRequest(text)
+      if(!apps.length&&research?.kind==='research'){
+        if(research.query.length>240)throw Error('Use a shorter research topic.')
+        if(!await confirmAction('Research with '+providers.research+'?', 'Research', {kind:'search',label:'Deep research',detail:research.query,note:'Only your research topic is shared.'},abort.signal))return
+        const brief=await lookup(research,abort.signal)
+        if(!current())return
+        setWebResult(brief)
+        await respond('Your research brief is ready. Review the linked sources.')
+        return
+      }
       if(!apps.length && api.toolRequest){
         const result=await api.toolRequest(text)
         if(!current())return
@@ -271,9 +285,10 @@ export function Yuri({home=false}:{home?:boolean}) {
           return
         }
       }
-      if(apps.length && /^(?:task\b|automate\b|help me\b|switch to (?!light mode|dark mode)|focus |use |go to |in |on |using |open (?:calculator|notepad|app |window )|launch (?:calculator|notepad)|copy |paste|describe |summarize |what(?:'s| is) (?:on|in) (?:app|window)|read |click |press |hit |select |move |wait |enter |fill |write |type |put |draft |transfer |take .+ from |i (?:want|would like) )/i.test(command)){
+      if(apps.length && /^(?:resume (?:the )?task|task\b|automate\b|help me\b|switch to (?!light mode|dark mode)|focus |use |go to |in |on |using |open (?:calculator|notepad|app |window )|launch (?:calculator|notepad)|copy |paste|describe |summarize |what(?:'s| is) (?:on|in) (?:app|window)|read |click |press |hit |select |move |wait |enter |fill |write |type |put |draft |transfer |take .+ from |i (?:want|would like) )/i.test(command)){
         setTaskLog([])
         setTaskStatus('Checking shared apps…')
+        setResumable(false)
         setTaskRunning(true)
         setTaskPaused(false)
         const result=await api.task(text).finally(()=>{setTaskRunning(false);setTaskPaused(false)})
@@ -283,6 +298,8 @@ export function Yuri({home=false}:{home?:boolean}) {
         setTaskLog(result.log||[])
         if('error' in result)setTaskStatus('Blocked · review completed steps before retrying')
         if('error' in result){
+          setResumable(!!result.resumable)
+          if(result.resumable)setTaskStatus('Paused before a new action · review the window')
           await respond(result.error)
           return
         }
@@ -375,7 +392,7 @@ export function Yuri({home=false}:{home?:boolean}) {
   useEffect(()=>{listen.current=()=>void handle()})
   useEffect(()=>{
     if(!live || drafting || busy || review || steps || windows || input) return
-    const timer=setTimeout(()=>listen.current(),500)
+    const timer=setTimeout(()=>listen.current(),300)
     return ()=>clearTimeout(timer)
   },[open,live,drafting,busy,review,steps,windows,input])
 
@@ -438,7 +455,7 @@ export function Yuri({home=false}:{home?:boolean}) {
       <div className="mx-auto mb-2 max-w-[740px] rounded-2xl border bg-secondary/60 p-3 text-sm">
         <div className="flex items-center gap-2">
           <AudioLines size={16} className="text-primary" />
-          <strong role="status" className="flex-1">{busy?phases[phase]:review?'Check transcript':live?'Voice on':'Yuri'}</strong>
+          <strong role="status" className="flex-1">{busy?(phase==='waiting'?'Say “'+desk.wakePhrase+'”':phases[phase]):review?'Check transcript':live?'Voice on':'Yuri'}</strong>
           <button type="button" className="text-xs text-muted-foreground underline" onClick={()=>window.dispatchEvent(new Event('x1-yuri'))}>Yuri settings</button>
           <button type="button" className="px-1" onClick={()=>{stop();setOpen(false)}}>{session?'Stop':'Close'}</button>
         </div>
@@ -472,7 +489,7 @@ export function Yuri({home=false}:{home?:boolean}) {
             {busy?<Square fill="currentColor" size={16}/>:<Mic size={21}/>}
           </Button>
           <div className="flex-1">
-            <strong role="status" className="text-sm">{busy?phases[phase]:steps?'Review task':review?'Paused':live?'Voice on':phases.idle}
+            <strong role="status" className="text-sm">{busy?(phase==='waiting'?'Say “'+desk.wakePhrase+'”':phases[phase]):steps?'Review task':review?'Paused':live?'Voice on':phases.idle}
               {phase==='running' && ' '+progress+' of '+steps?.length}</strong>
             <p className="text-xs">{session?'Esc stops Yuri in X1 Chat':'English · Windows speech on this PC'}</p>
           </div>
@@ -483,7 +500,7 @@ export function Yuri({home=false}:{home?:boolean}) {
             disabled={live ? !interactive : locked||review||!!input} onClick={()=>live?pauseVoice():void handle(undefined,'live')}>
             <AudioLines size={15}/>{live?'Pause voice':'Continuous voice'}</Button>
           {!live && !apps.length && !view && <Button variant="outline" size="sm" className="flex-1" disabled={locked||review||!!input}
-            onClick={()=>void handle(undefined,'wake')}>Hey Yuri</Button>}
+            onClick={()=>void handle(undefined,'wake')}>{desk.wakePhrase}</Button>}
           {!apps.length && <Button variant="outline" className="flex-1 gap-2" size="sm" disabled={!view && (locked||review||live)}
             onClick={()=>view?stop():void handle(undefined,'choose')}><Monitor size={15}/>{view?'Stop sharing':'Share window'}</Button>}
         </div>
@@ -506,6 +523,7 @@ export function Yuri({home=false}:{home?:boolean}) {
             {taskLog.map((line,i)=><li key={i} className="truncate">✓ {line}</li>)}
           </ol>}
           {taskStatus && <p className="text-primary" role="status">{taskStatus}</p>}
+          {resumable&&!taskRunning&&<Button size="sm" variant="outline" disabled={!interactive} onClick={()=>void handle('resume task','dock')}>Review &amp; resume</Button>}
           {taskRunning && <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" variant="outline" onClick={async()=>setTaskPaused(!!await window.yuri?.pauseTask(!taskPaused))}>
               {taskPaused?'Resume task':'Pause task'}
@@ -602,7 +620,7 @@ export function Yuri({home=false}:{home?:boolean}) {
         </details>}
         <p className="text-xs leading-relaxed text-muted-foreground">
           {apps.length?'Try “Copy Message from app one to Message in app two” or “Summarize app one”. Start a more complex goal with “Task”. Yuri can fill empty fields automatically.':view?'Share Firefox, Brave or Chrome. Browser commands include scroll down, go back, and next tab. Ask “What’s on my screen?” or try “Click Message then type hello then click Apply”. Use “Task” for a suggested plan. Check every step before you approve.':
-            'Hey Yuri uses the microphone locally. Say “Hey Yuri”, wait for Listening, then ask a question. Choose Run in background to keep the controls nearby.'}
+            'Say “'+desk.wakePhrase+', open Calculator” in one breath. For a longer request, say “'+desk.wakePhrase+'” and wait for Listening. Choose Run in background to keep the controls nearby.'}
           {' '}Continuous voice listens between replies. Sessions last up to 30 minutes. Ctrl+Alt+Y stops voice and sharing.
         </p>
       </div>,panel)}

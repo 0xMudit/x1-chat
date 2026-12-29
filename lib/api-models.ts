@@ -1,6 +1,6 @@
 import {create} from 'zustand'
-export type ApiModel={id:string;provider:string;model:string;host:string}
-export type ApiInput={op:'add'|'remove'|'list'|'discover'|'select'|'discard';format?:string;auth?:string; id?:string;provider?:string;model?:string;url?:string;key?:string}
+export type ApiModel={id:string;provider:string;model:string;host:string;remember?:boolean}
+export type ApiInput={op:'add'|'remove'|'list'|'discover'|'select'|'discard';remember?:boolean;stream?:boolean;format?:string;auth?:string; id?:string;provider?:string;model?:string;url?:string;key?:string}
 export const useApi=create<{items:ApiModel[];selected?:ApiModel}>(()=>({items:[]}))
 export function selectApi(selected?:ApiModel){
   useApi.setState({selected})
@@ -35,17 +35,18 @@ export function canRetryApi(model:ApiModel,messages:Turn[]){
 export function markPair(model:ApiModel,messages:Turn[]){
   for(const turn of messages.slice(-2))origins.set(turn,model.id)
 }
-export async function askApi(model:ApiModel,messages:Turn[],signal:AbortSignal){
+export async function askApi(model:ApiModel,messages:Turn[],signal:AbortSignal,onText?:(delta:string)=>void){
   const api=window.yuri
   if(!api?.apiChat)throw Error('API models require the updated desktop app.')
   const request=crypto.randomUUID()
   const stop=()=>void api.apiCancel(request)
   signal.throwIfAborted()
+  const off=api.onApiDelta?.(e=>{if(e.request===request&&!signal.aborted)onText?.(e.delta)})
   signal.addEventListener('abort',stop,{once:true})
   try{
     const result=await api.apiChat({id:model.id,request,messages})
     signal.throwIfAborted()
     if(!result.text)throw Error(result.error||'No text returned.')
     return result.text
-  }finally{signal.removeEventListener('abort',stop)}
+  }finally{if(typeof off==='function')off();signal.removeEventListener('abort',stop)}
 }

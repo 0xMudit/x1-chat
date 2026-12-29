@@ -16,6 +16,8 @@ export function ApiModels(){
   const [auth,setAuth]=useState('bearer')
   const [key,setKey]=useState('')
   const [busy,working]=useState(false)
+  const [remember,rememberKey]=useState(false)
+  const [stream,setStream]=useState(true)
   const [manual,enterManually]=useState(false)
   const [note,status]=useState('')
   const [error,fail]=useState('')
@@ -26,7 +28,7 @@ export function ApiModels(){
   const suggested=suggestedProvider(key.trim())
   const current=provider||suggested
   const custom=current==='Compatible'
-  const input={provider:current,url:url.trim(),format,auth}
+  const input={provider:current,url:url.trim(),format,auth,remember,stream}
   let target: ReturnType<typeof endpoint> | undefined
   try{target=endpoint(input)}catch{ /* The user may still be typing a URL. */ }
   const direct=manual||!!(target&&!target.listUrl)
@@ -36,6 +38,7 @@ export function ApiModels(){
     alive.current=true
     const api=window.yuri
     if(api?.apiModels)void api.apiModels({op:'list'}).then(r=>{
+      if(alive.current&&r?.error)fail(r.error)
       if(alive.current&&r?.items)useApi.setState({items:r.items})
     }).catch(()=>{})
     return ()=>{
@@ -47,7 +50,7 @@ export function ApiModels(){
   function reset(){
     if(lookup.current)void window.yuri?.apiModels({op:'discard',id:lookup.current}).catch(()=>{})
     lookup.current=undefined
-    setKey('');setModel('');setUrl('');choose('');show(undefined)
+    rememberKey(false);setStream(true);setKey('');setModel('');setUrl('');choose('');show(undefined)
     enterManually(false);filter('');setFormat('chat');setAuth('bearer');fail('');status('')
   }
   async function change(arg:ApiInput){
@@ -85,7 +88,7 @@ export function ApiModels(){
       </div>
       {items.map(m=><div className="api-row" key={m.id}>
         <Cloud size={18}/>
-        <div className="min-w-0 flex-1 [overflow-wrap:anywhere]"><strong>{m.model}</strong><p>{m.host}</p></div>
+        <div className="min-w-0 flex-1 [overflow-wrap:anywhere]"><strong>{m.model}</strong><p>{m.host} · {m.remember?'Saved on this PC':'This session'}</p></div>
         <Button size="sm" variant="ghost" disabled={busy} onClick={()=>change({op:'remove',id:m.id})}>Remove</Button>
         <Button size="sm" disabled={selected?.id===m.id||busy} onClick={()=>selectApi(m)}>{selected?.id===m.id?'Active':'Use'}</Button>
       </div>)}
@@ -129,6 +132,10 @@ export function ApiModels(){
               </select></label>
             </div>
           </>}
+          <div className="flex flex-wrap gap-4 text-sm">
+            <span><input id="api-stream" type="checkbox" checked={stream} onChange={e=>setStream(e.target.checked)}/> <label htmlFor="api-stream" style={{display:"inline"}}>Stream replies</label></span>
+            <span><input id="api-save" type="checkbox" checked={remember} onChange={e=>rememberKey(e.target.checked)}/> <label htmlFor="api-save" style={{display:"inline"}}>Remember key on this PC</label></span>
+          </div>
           {direct && <label>Model ID<Input required maxLength={200} placeholder="Model ID from your API provider" value={model} onChange={e=>setModel(e.target.value)}/></label>}
           {target && <p className="api-target">{direct?'Chat endpoint':'Model list'} · <bdi>{direct?target.url:target.listUrl}</bdi></p>}
           {custom && url && !target && <p role="alert">Enter an HTTPS URL without credentials, query parameters or fragments.</p>}
@@ -141,7 +148,7 @@ export function ApiModels(){
       </form>}
       {error && <p role="alert">{error}</p>}
     </div>
-    <p>X1 keeps connected keys in memory until you remove the model or fully quit the app. Closing to the tray keeps it running.</p>
+    <p>By default, keys last until you quit. Remembered keys are encrypted for this Windows user. Remove the connection to forget it. Disable streaming for providers that require a single response.</p>
     <p>API chat sends your text, selected skill and up to five recent exchanges with that model. Charges may apply. Temporary chats and Yuri use the local model.</p>
   </div>
 }

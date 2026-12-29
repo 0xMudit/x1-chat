@@ -124,13 +124,13 @@ jobs:
           if ($files.Count -ne 5) { throw 'Missing release assets' }
           $assets = @($files.FullName)
           $notes = @'
-          ## Beta 22 · Prompt history and more model choices
+          ## Beta 23 · Dawn
 
-          - Press ↑ in the empty prompt box to recall messages from the current chat. Press ↓ to return to your draft. Edit before sending. Suggestions and plugin menus keep their arrow keys.
-          - Open Settings → API models, paste a key and review the provider. X1 can suggest a service from a recognizable key prefix. Find models and search the list, or enter a model ID manually.
-          - Choose from nine providers or connect a custom HTTPS endpoint using Chat Completions, Messages or Responses. API chat shares text and skill instructions with the selected provider, which may charge for usage. Keys stay in memory for this session. Local Qwen remains the default.
-          - A small origami bird welcomes you on the new chat screen. The startup window shows the app logo and running version.
-          - Beta 21 users get a smaller patch when the installed files match. The fallback update also excludes model files.
+          - Start with a sunrise and open Commands with Ctrl+K for dictation, a saved prompt library, Canvas and export.
+          - Compare up to four documents within the local context window. Pick a suggested follow-up to edit, or type /research and a topic for a source brief. You review the online query first.
+          - Yuri shows task progress, retries a busy window scan once and can resume eligible interrupted tasks with your approval. Try “Hey Yuri open Calculator” with wake listening enabled.
+          - Stream supported API replies and optionally save connections with Windows encryption. Local Qwen remains the default. API providers receive chat text and may charge for usage.
+          - Beta 22 users get a smaller patch when the installed files match. The fallback update also excludes model files.
 
           Existing Windows beta installations download a signed update in the background and reuse both local Qwen files. Quit normally to apply it, or choose Restart to update.
 

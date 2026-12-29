@@ -1,9 +1,12 @@
 'use client'
+import {nextQuestions} from '@/lib/dawn'
+import {quiet,say} from '@/lib/voice'
+import {useDesk} from '@/lib/workspace'
 import { notify } from '@/lib/dialogs'
 import Image from 'next/image'
 import { useLayoutEffect, useRef, useState } from 'react'
 import {
-  ArrowDown, Check, Copy, ImageOff, RotateCcw,
+  ArrowDown, Check, Copy, ImageOff, RotateCcw, Volume2, Square, PenLine,
 } from 'lucide-react'
 import { useStore } from '@/store'
 import { IMAGE_DATA_URL_RE } from '@/lib/validate'
@@ -96,6 +99,8 @@ function AssistantMessage({ msg, isLast, onRegenerate }: { msg: Message; isLast:
   const generating = !!state
   const isPending = isLast && generating && !msg.content
   const isStreaming = isLast && generating && !!msg.content
+  const [reading,setReading]=useState(false)
+  const suggestions=useDesk(d=>d.suggestions)
   const [copied, setCopied] = useState(false)
 
   async function copyText() {
@@ -143,6 +148,14 @@ function AssistantMessage({ msg, isLast, onRegenerate }: { msg: Message; isLast:
               </TooltipTrigger>
               <TooltipContent>{copied ? 'Copied' : 'Copy'}</TooltipContent>
             </Tooltip>
+            <Button variant="ghost" size="icon-sm" aria-label="Open in Canvas" title="Open in Canvas" onClick={()=>window.dispatchEvent(new CustomEvent('x1-canvas',{detail:msg.content}))}><PenLine size={15}/></Button>
+            <Button variant="ghost" size="icon-sm" aria-label={reading?'Stop reading':'Read aloud'} title={reading?'Stop reading':'Read aloud'} onClick={async()=>{
+              quiet()
+              if(reading){setReading(false);return}
+              setReading(true)
+              try{if(!await say(msg.content))void notify('Voice unavailable','Check Settings → Yuri for speech options.')}
+              finally{setReading(false)}
+            }}>{reading?<Square size={14}/>:<Volume2 size={15}/>}</Button>
             {isLast && (
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -170,6 +183,9 @@ function AssistantMessage({ msg, isLast, onRegenerate }: { msg: Message; isLast:
             )}
           </div>
         )}
+        {suggestions && isLast && !generating && !msg.stopped && <div className="flex flex-wrap gap-2" aria-label="Follow-up ideas">
+          {nextQuestions(msg.content).map(text=><button key={text} type="button" className="rounded-xl border px-3 py-2 text-left text-xs text-muted-foreground hover:bg-accent hover:text-foreground" onClick={()=>window.dispatchEvent(new CustomEvent('x1-compose',{detail:text}))}>{text}</button>)}
+        </div>}
       </div>
     </article>
   )

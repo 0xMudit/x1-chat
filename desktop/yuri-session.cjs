@@ -90,7 +90,7 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
     catch(e){return {error:e.name==='AbortError'?'Stopped.':e.message}}
   }
   let expanded=false, busy=false, status='Ready', quitting=false
-  let pending, serial=0, indicator=''
+  let pending, serial=0, indicator='', taskStep=''
   function collapse(){
     expanded=false
     emit('draft',false)
@@ -107,7 +107,7 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
   }
   function refresh(){
     if(!badge||badge.isDestroyed())return
-    const title=webCancel?'Browser task':live&&indicator?indicator:taskSpace?(live?'Voice + apps':'Apps shared'):live && sharing?'Voice + window':live?'Voice on':sharing?'Window shared':'Background'
+    const title=taskBusy&&taskStep?taskStep:webCancel?'Browser task':live&&indicator?indicator:taskSpace?(live?'Voice + apps':'Apps shared'):live && sharing?'Voice + window':live?'Voice on':sharing?'Window shared':'Background'
     const area=screen.getDisplayMatching(badge.getBounds()).workArea
     const [x,y]=badge.getPosition()
     const height=expanded?215:48
@@ -235,7 +235,11 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
       available.clear()
       taskSpace=workspace({
         apps,launch,model:(messages,signal)=>infer(engine,messages,signal),
-        progress:state=>emit('task-progress',state),
+        progress:state=>{
+          taskStep=state.index?'Step '+state.index+' of '+state.total:'Planning…'
+          refresh()
+          emit('task-progress',state)
+        },
         confirm:async(detail,signal)=>{
           if(signal.aborted)return false
           emit('task-progress',{message:'Check the Windows confirmation'})
@@ -275,6 +279,8 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
       if(guard===watcher)guard=undefined
       watcher?.cancel()
       taskBusy=false
+      taskStep=''
+      refresh()
     }
   }))
   register('browse',safe(async text=>{
