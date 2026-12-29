@@ -6,7 +6,6 @@ import { Welcome } from '@/components/Welcome'
 import { useEffect, useState, useRef } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { useStore } from '@/store'
-import { toggleGroup } from '@/lib/workspace'
 import { useGenerate } from '@/hooks/useGenerate'
 import { Sidebar } from '@/components/Sidebar'
 import { Header } from '@/components/Header'
@@ -119,10 +118,9 @@ export default function Home() {
         else setSidebarOpen(v => !v)
       } else if (e.ctrlKey && !e.shiftKey && e.key === 'f') {
         e.preventDefault()
-        toggleGroup('tools', true)
         if (window.matchMedia('(min-width: 768px)').matches) setDesktopCollapsed(false)
         else setSidebarOpen(true)
-        setTimeout(() => document.querySelector<HTMLInputElement>('input[type=search]')?.focus(), 100)
+        setTimeout(() => document.querySelector<HTMLInputElement>('#chat-sidebar input[type=search]')?.focus(), 100)
       } else if (e.ctrlKey && e.key === 'e' && !home) {
         e.preventDefault(); setShowExport(v => !v)
       } else if (e.ctrlKey && e.key === ',') {
