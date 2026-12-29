@@ -1,5 +1,6 @@
 // X1 Chat starts its own offline GGUF engine and local chat server.
-const { app, BrowserWindow, dialog } = require('electron')
+const { app, BrowserWindow, dialog: nativeDialog } = require('electron')
+const dialog = require('./popup.cjs')
 const { spawn } = require('node:child_process')
 const http = require('node:http')
 const net = require('node:net')
@@ -305,7 +306,7 @@ if (!app.requestSingleInstanceLock()) {
           if(/memory|allocat|paging file/i.test(e.message))throw Error('Windows could not allocate memory for the model. Close memory-heavy apps and restart X1 Chat.')
           throw e
         }
-        const choice=await dialog.showOpenDialog({title:'Repair X1 Chat · Choose a folder containing both original GGUF files',properties:['openDirectory']})
+        const choice=await nativeDialog.showOpenDialog({title:'Repair X1 Chat · Choose a folder containing both original GGUF files',properties:['openDirectory']})
         if(choice.canceled)throw Error('Repair cancelled. Reopen X1 Chat while online to restore the local model. Chats are stored separately.')
         await repair(dir,choice.filePaths[0])
         await boot()
@@ -313,8 +314,7 @@ if (!app.requestSingleInstanceLock()) {
       if (quitting) return
       const monitor=worker=>worker.child.once('exit',()=>{
         if (!quitting && engine.child===worker.child && !switching) {
-          dialog.showErrorBox('X1 Chat', 'The local model stopped. Please restart X1 Chat.')
-          app.quit()
+          void dialog.showMessageBox(mainWindow,{type:'error',message:'The local model stopped',detail:'Please restart X1 Chat.'}).finally(()=>app.quit())
         }
       })
       let switching=false
@@ -371,7 +371,11 @@ if (!app.requestSingleInstanceLock()) {
       splash = null
     } catch (err) {
       if(smoke){console.error(err.message);process.exitCode=1;app.quit();return}
-      if (!quitting) dialog.showErrorBox('X1 Chat could not start', err.message)
+      if (!quitting) {
+        loader?.close()
+        splash?.hide()
+        await dialog.showMessageBox(null,{type:'error',message:'X1 Chat could not start',detail:err.message})
+      }
       app.quit()
     }
   })

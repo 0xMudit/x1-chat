@@ -16,7 +16,7 @@ const DialogOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Overlay
     ref={ref}
-    className={cn("fixed inset-0 z-50 bg-black/60 backdrop-blur-sm animate-overlay-in", className)}
+    className={cn("fixed inset-0 z-50 bg-black/50 backdrop-blur-sm animate-overlay-in", className)}
     {...props}
   />
 ))
@@ -32,13 +32,13 @@ const DialogContent = React.forwardRef<
       <DialogPrimitive.Content
         ref={ref}
         className={cn(
-          "pointer-events-auto relative grid max-h-[88vh] w-full max-w-[480px] gap-3 overflow-y-auto rounded-2xl border border-border bg-popover p-5 text-popover-foreground shadow-2xl shadow-black/40 animate-pop-in focus:outline-none sm:p-6",
+          "pointer-events-auto relative grid max-h-[88vh] w-full max-w-[480px] gap-3 overflow-y-auto rounded-[22px] border border-border bg-popover p-5 text-popover-foreground shadow-2xl shadow-black/25 animate-pop-in focus:outline-none sm:p-6",
           className
         )}
         {...props}
       >
         {children}
-        <DialogPrimitive.Close className="absolute right-4 top-4 flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 disabled:pointer-events-none">
+        <DialogPrimitive.Close className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 disabled:pointer-events-none">
           <X className="h-3.5 w-3.5" />
           <span className="sr-only">Close</span>
         </DialogPrimitive.Close>
@@ -67,7 +67,7 @@ const DialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn("text-[17px] font-semibold leading-none tracking-tight", className)}
+    className={cn("text-[19px] font-semibold leading-tight tracking-tight", className)}
     {...props}
   />
 ))

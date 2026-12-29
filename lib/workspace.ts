@@ -1,7 +1,7 @@
 import type { Memory } from './memory'
 import {create} from 'zustand'
 export const defaults={
- memoryOn:true, memories:[] as Memory[], autoWeather:false,
+ suggestions:true, memoryOn:true, memories:[] as Memory[], autoWeather:false,
  categories:[] as string[], collapsedGroups:[] as string[],
  drafts:{} as Record<string,string>,folders:{} as Record<string,string>,pins:{} as Record<string,boolean>,notes:{} as Record<string,string>,
  voice:'Yuri',speed:1,device:'',chime:true,barge:false, font:16, calm:false, contrast:false, flows:{} as Record<string,string>, templates:[] as string[],prompts:{} as Record<string,string>,mode:'Balanced',idle:0

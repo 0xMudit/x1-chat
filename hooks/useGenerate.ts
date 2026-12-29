@@ -1,4 +1,5 @@
 'use client'
+import {confirmAction} from '@/lib/dialogs'
 import {isBrowserRequest} from '@/lib/web-task'
 import {assignCategory,saveDesk,useDesk} from '@/lib/workspace'
 import { useEffect, useRef } from 'react'
@@ -251,7 +252,10 @@ export function useGenerate() {
             result('Use a single search phrase of up to 240 characters.');return
           }
           const automatic = kind==='weather' && useDesk.getState().autoWeather && !chatId.startsWith('temp-')
-          if(!automatic && !window.confirm('Send this search to '+providers[kind]+'?\n\n'+query+'\n\nOnly this search is shared. Chat history and local memory stay on this device.')){
+          if(!automatic && !await confirmAction('Search with '+providers[kind]+'?', 'Search', {
+            kind:'search', label:'Online search', detail:query,
+            note:'Only this search is shared. Chat history and local memory stay on this device.'
+          },ctrl.signal)){
             if(!replace)result('Online search cancelled. Nothing was sent.')
             return
           }
@@ -259,7 +263,8 @@ export function useGenerate() {
           catch { result('I couldn’t reach '+providers[kind]+'. Check your internet connection and try again. No live answer was verified.') }
           return
         }
-        const saved = recall(chatId,input)
+        const saved = await recall(chatId,input,ctrl.signal)
+        if(ctrl.signal.aborted)return
         if(saved){result(saved);return}
       }
       if(!replace && !localOnly && !images.length && window.yuri){

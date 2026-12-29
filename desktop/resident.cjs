@@ -107,11 +107,11 @@ function resident(win,origin,session,icon,electron=require('electron'),readOnly=
        const r=await require('./yuri-actions.cjs').native({op:'selection'})
        if(locked||exiting||win.isDestroyed()||!r.text)return
        session.restore()
-       const {dialog}=require('electron')
+       const dialog=require('./popup.cjs')
        const result=await dialog.showMessageBox(win,{type:'question',title:'X1 Chat',message:'Insert the selected text as a draft?',detail:r.text.slice(0,700)+(r.text.length>700?'…':''),buttons:['Cancel','Insert'],defaultId:0,cancelId:0})
        if(result.response===1&&!locked&&!exiting)win.webContents.send('x1:selection',r.text)
      }catch{
-       if(!locked&&!exiting)void require('electron').dialog.showMessageBox(win,{message:'Select text in a supported window first.'})
+       if(!locked&&!exiting)void require('./popup.cjs').showMessageBox(win,{message:'Select text in a supported window first.'})
      }
    }))registered.push(selectionKey)
   }catch{}

@@ -18,7 +18,8 @@
     "lint": "next lint",
     "prepare:engine": "node scripts/prepare-engine.mjs && node scripts/build-loader.cjs",
     "prepare:voice": "node scripts/prepare-voice.mjs",
-    "prebuild": "npm run prepare:voice",
+    "predesktop": "node scripts/build-popup.mjs",
+    "prebuild": "node scripts/build-popup.mjs && npm run prepare:voice",
     "predev": "npm run prepare:voice"
   },
   "dependencies": {

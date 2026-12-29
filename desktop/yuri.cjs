@@ -85,7 +85,8 @@ function wakeResult(result) {
 
 function attachYuri(win, url, engine) {
   if (process.platform !== 'win32') return
-  const { app, shell, ipcMain, dialog } = require('electron')
+  const { app, shell, ipcMain } = require('electron')
+  const dialog = require('./popup.cjs')
   let running, device='', watching
   const stop = () => { watching?.cancel(); watching=undefined; running?.cancel(); running = undefined }
   const channels=[]

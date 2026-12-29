@@ -1,4 +1,5 @@
 'use client'
+import { confirmAction } from '@/lib/dialogs'
 import Image from 'next/image'
 import { useRef, useState, useEffect } from 'react'
 import { lookupRequest, providers } from '@/lib/online'
@@ -9,6 +10,7 @@ import { MAX_IMAGES } from '@/lib/validate'
 import { Button } from '@/components/ui/button'
 import {ImageTools} from './ImageTools'
 import { ModelPicker } from './ModelPicker'
+import { usePredictions } from './usePredictions'
 import { usePlugins } from './usePlugins'
 import {draft,useDesk} from '@/lib/workspace'
 import {extract,evidence,SourceFile} from '@/lib/documents'
@@ -75,15 +77,17 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
   const [hasText, setHasText] = useState(false)
 
   const [source,setSource]=useState<SourceFile & { size: number }>()
+  const predictions=usePredictions(textareaRef,searching,!!activeId?.startsWith('temp-'),!!plugins.panel || !!source || !!attachments.length)
   const [editing,edit]=useState(-1)
   const [loading,load]=useState(false)
   const pendingCategory=useStore(s=>s.pendingCategory)
   const key=activeId||(pendingCategory?'folder:'+pendingCategory:'new')
   useEffect(()=>{
-    const apply=(event:Event)=>{
+    const apply=async(event:Event)=>{
       const ta=textareaRef.current
       if(!ta)return
-      if(ta.value&&!confirm('Replace your current draft?'))return
+      if(ta.value&&!await confirmAction('Replace your draft?', 'Replace draft', {note:'Your current unsent text will be lost.',kind:'danger'}))return
+      if(textareaRef.current!==ta)return
       setSearching(false)
       ta.value=(event as CustomEvent<string>).detail
       ta.dispatchEvent(new Event('input',{bubbles:true}))
@@ -119,7 +123,8 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
 
   function handleInput(e: React.FormEvent<HTMLTextAreaElement>) {
     resize()
-    plugins.check()
+    if((e.nativeEvent as InputEvent).isComposing){plugins.close();predictions.close()}
+    else {plugins.check();predictions.check()}
     draft(key,e.currentTarget.value)
     const text = e.currentTarget.value
     setHasText(text.trim().length > 0)
@@ -180,6 +185,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
       return
     }
     plugins.close()
+    predictions.close()
     if (attachments.length && window.yuri?.modelLibrary && useStore.getState().selectedModel !== 'Qwen3.5-0.8B') {
       setAttachError('Choose Qwen3.5-0.8B to send pictures.')
       return
@@ -204,7 +210,8 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
   const usagePct = Math.min(100, Math.round((tokenCount / ctx) * 100))
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
-    if (plugins.key(e)) return
+    if (e.nativeEvent.isComposing || e.nativeEvent.keyCode===229)return
+    if (plugins.key(e) || predictions.key(e)) return
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault()
       const form = e.currentTarget.closest('form')
@@ -214,7 +221,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
 
   return (
     <div className={home?'home-composer':'thread-composer'}>
-      {plugins.panel}
+      {plugins.panel || predictions.panel}
       {attachError && (
         <div className="mx-auto mb-2 flex max-w-[772px] items-center gap-2 rounded-xl border border-destructive/25 bg-destructive/10 px-3 py-2 text-xs text-destructive">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
@@ -296,7 +303,10 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
             rows={home?2:1}
             aria-label="Message X1 Chat" placeholder={searching ? "Search online for a topic, news or weather…" : "Message X1 Chat or type @ for plugins…"}
             {...plugins.props}
-            onClick={plugins.check} onBlur={plugins.close}
+            {...predictions.props}
+            onCompositionStart={()=>{predictions.close();plugins.close()}}
+            onCompositionEnd={()=>{plugins.check();predictions.check()}}
+            onClick={()=>{plugins.check();predictions.check()}} onBlur={()=>{plugins.close();predictions.close()}}
             onKeyUp={e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key))plugins.check()}}
             onInput={handleInput}
             onKeyDown={handleKeyDown}

@@ -1,4 +1,5 @@
 'use client'
+import { confirmClearMemory } from '@/lib/dialogs'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, AudioLines, Check, Cpu, MessageSquare, Monitor, Moon, RefreshCw, Sun } from 'lucide-react'
@@ -78,10 +79,12 @@ function updateChat(change: Partial<Settings>) {
 }
 
 function Personalization() {
-  const { memoryOn, memories, autoWeather } = useDesk()
+  const { suggestions, memoryOn, memories, autoWeather } = useDesk()
   return <>
     <h3>Personalization</h3>
     <div className="pref-memory">
+    <Toggle title="Prompt suggestions" value={suggestions} change={suggestions=>saveDesk({suggestions})}
+      hint="Complete drafts with Tab. Suggestions stay on this device and can include recent questions when memory is on."/>
     <Toggle title="Local memory" value={memoryOn} change={memoryOn=>saveDesk({memoryOn})}
       hint="Use preferences and up to eight recent questions in saved chats. Temporary chats always skip memory."/>
     <p className="pref-help">{memoryOn ? 'Try “I prefer short answers”. Avoid saving sensitive details.' : 'Memory is paused. Saved items are kept until you remove them.'}</p>
@@ -93,8 +96,8 @@ function Personalization() {
         },150)}/>
         <Button size="sm" variant="ghost" aria-label={'Forget memory '+(i+1)} onClick={()=>saveDesk({memories:memories.filter((_,n)=>n!==i)})}>Forget</Button>
       </div>)}
-      <Button size="sm" variant="outline" className="mt-3" onClick={()=>{
-        if(confirm('Clear local memory? Your original chats will stay on this device.'))saveDesk({memories:[]})
+      <Button size="sm" variant="outline" className="mt-3" onClick={async()=>{
+        if(await confirmClearMemory())saveDesk({memories:[]})
       }}>Clear memory</Button>
     </details>}
     </div>

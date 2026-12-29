@@ -78,7 +78,7 @@ function attach(register,win){
   if(arg.op==='save'){
    const target=current
    return target.save(arg.key,arg.text,arg.expected,async file=>{
-    const d=await dialog.showMessageBox(win,{type:'question',buttons:['Cancel','Save reviewed change'],defaultId:0,cancelId:0,message:'Replace this file and keep a private backup?',detail:file})
+    const d=await require('./popup.cjs').showMessageBox(win,{type:'question',buttons:['Cancel','Save reviewed change'],defaultId:0,cancelId:0,message:'Replace this file and keep a private backup?',detail:file})
     return d.response===1&&target===current
    })
   }

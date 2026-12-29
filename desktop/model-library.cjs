@@ -130,7 +130,7 @@ function attachModels({register,app,root,win,active,switchTo,engine}){
       if(input?.op==='remove'){
         const item=catalog.find(m=>m.id===input.id)
         if(!item||item===starter||item.id===active())throw Error()
-        const answer=await require('electron').dialog.showMessageBox(win,{type:'question',title:'X1 Chat',
+        const answer=await require('./popup.cjs').showMessageBox(win,{type:'question',title:'X1 Chat',
           message:'Remove '+item.id+' from this PC?',detail:'This also clears any partial download. Your chats will stay.',
           buttons:['Cancel','Remove model'],cancelId:0,defaultId:0})
         if(answer.response===1)await removeModel(path.join(app.getPath('userData'),'models'),item.id,active())
