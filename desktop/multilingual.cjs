@@ -8,6 +8,14 @@ const pack={repo:'ggerganov/whisper.cpp',revision:'5359861c739e955e79d9a303bcbc7
 const names={'कैलकुलेटर':'calculator','कैल्कुलेटर':'calculator','नोटपैड':'notepad','नोट पैड':'notepad','क्रोम':'chrome','ब्रेव':'brave','फ़ायरफ़ॉक्स':'firefox','फायरफॉक्स':'firefox','सेटिंग्स':'settings','डाउनलोड्स':'downloads','पेंट':'paint'}
 function normalize(text){
   const s=text.trim().replace(/[।.!?]+$/,'').trim().toLowerCase()
+  const alias=new Map([
+    ['पीछे जाओ','go back'],['peeche jao','go back'],['wapas jao','go back'],['आगे जाओ','go forward'],['aage jao','go forward'],
+    ['अगला टैब','next tab'],['agla tab','next tab'],['pichla tab','previous tab'],['पिछला टैब','previous tab'],
+    ['नीचे स्क्रॉल करो','scroll down'],['neeche scroll karo','scroll down'],['upar scroll karo','scroll up'],['ऊपर स्क्रॉल करो','scroll up'],
+    ['dark mode lagao','dark mode'],['डार्क मोड लगाओ','dark mode'],['light mode lagao','light mode'],['लाइट मोड लगाओ','light mode'],
+    ['kaam jaari rakho','resume task'],['काम जारी रखो','resume task'],['स्क्रीन पढ़ो','read my screen'],['screen padho','read my screen']
+  ])
+  if(alias.has(s))return alias.get(s)
   const open=s.match(/^(.+?)\s+(?:खोलो|खोल दो|खोलिए|kholo|khol do|(?:open|ओपन) (?:करो|karo))$/u)
   if(open){
     const name=names[open[1]]||open[1]

@@ -11,6 +11,7 @@ import { useGenerate } from '@/hooks/useGenerate'
 import { Sidebar } from '@/components/Sidebar'
 import { Header } from '@/components/Header'
 import { MessageList } from '@/components/MessageList'
+import { ChatTools } from '@/components/ChatTools'
 import { Composer } from '@/components/Composer'
 import { SettingsPage } from '@/components/SettingsPage'
 import { ModelInfoDialog, ShortcutsDialog } from '@/components/Dialogs'
@@ -44,8 +45,7 @@ export default function Home() {
 
   // Hydrate store from localStorage then signal Header to load models
   useEffect(() => {
-    hydrate()
-    window.dispatchEvent(new Event('qq-hydrated'))
+    void hydrate().then(()=>window.dispatchEvent(new Event('qq-hydrated')))
   }, [hydrate])
 
   useEffect(() => {
@@ -108,7 +108,9 @@ export default function Home() {
       const inInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(
         (document.activeElement as HTMLElement)?.tagName ?? ''
       )
-      if (e.ctrlKey && e.key === '/') {
+      if (e.ctrlKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault(); window.dispatchEvent(new Event('x1-commands'))
+      } else if (e.ctrlKey && e.key === '/') {
         e.preventDefault(); setShowShortcuts(true)
       } else if (e.ctrlKey && e.key === 'n') {
         e.preventDefault()
@@ -195,6 +197,7 @@ export default function Home() {
 
   return (
     <TooltipProvider delayDuration={350}>
+      <ChatTools/>
       {showSettings && <SettingsPage onBack={closeSettings} start={settingsStart} />}
       <div className={cn('h-screen overflow-hidden bg-background', showSettings ? 'hidden' : 'flex')}>
         {/* Mobile sidebar overlay */}

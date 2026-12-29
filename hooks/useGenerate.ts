@@ -73,7 +73,10 @@ export function useGenerate() {
       store.replyState(chatId,'running')
       if(api){
         const messages=apiInput(api,thread.slice(0,-1),skill?.question||question,skill?.skill.instruction)
-        content=await askApi(api,messages,ctrl.signal)
+        content=await askApi(api,messages,ctrl.signal,delta=>{
+          content+=delta
+          store.updateLastAssistant(chatId,{content})
+        })
         ctrl.signal.throwIfAborted()
         store.updateLastAssistant(chatId,{content})
         const current=useStore.getState().chats.find(c=>c.id===chatId)

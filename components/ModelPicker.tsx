@@ -40,6 +40,7 @@ export function ModelPicker() {
 
   useEffect(() => {
     if (!window.yuri?.modelLibrary) return
+    if(window.yuri.apiModels)void window.yuri.apiModels({op:'list'}).then(r=>{if(r?.items)useApi.setState({items:r.items})}).catch(()=>{})
     const off = window.yuri.onModelProgress(value => {
       setProgress(value)
       useStore.setState({ changingModel: !!value })

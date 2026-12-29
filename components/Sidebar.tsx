@@ -278,7 +278,8 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
           <div className="sidebar-tools" hidden={!!q}>
           <GroupHeading label="Tools" group="tools" />
           <div hidden={!expanded('tools')}>
-          <Projects onNavigate={onClose}/>
+                      <button type="button" className="plugin-link" onClick={()=>{onClose();window.dispatchEvent(new Event('x1-commands'))}}>Commands <kbd className="ml-auto text-xs opacity-60">Ctrl K</kbd></button>
+<Projects onNavigate={onClose}/>
           <button type="button" className="plugin-link" onClick={()=>window.dispatchEvent(new Event('x1-plugins'))}><Puzzle size={17}/>Plugins</button>
           </div>
           </div>

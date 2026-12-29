@@ -81,7 +81,10 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
   const autoWeather = useDesk(d=>d.autoWeather)
   const [hasText, setHasText] = useState(false)
 
-  const [source,setSource]=useState<SourceFile & { size: number }>()
+  const [sources,setSources]=useState<(SourceFile & {size:number})[]>([])
+  const source = sources.length > 0
+  const perFile = Math.floor(Math.max(350,Math.min(6200,settings.ctx*1.3))/Math.max(sources.length,1))
+  const [dragging,setDragging]=useState(false)
   const predictions=usePredictions(textareaRef,false,!!api||!!activeId?.startsWith('temp-'),!!plugins.panel || !!source || !!attachments.length)
   const [editing,edit]=useState(-1)
   const [loading,load]=useState(false)
@@ -153,17 +156,18 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
     load(true)
     const next = [...attachments]
     const errors: string[] = []
-    let sawDocument = false
+    let count = sources.length
     try {
       for (const f of Array.from(files)) {
         if (/\.(txt|md|csv|pdf|log)$/i.test(f.name)) {
-          if (sawDocument) {
-            errors.push(`${f.name}: attach one document at a time.`)
+          if (count >= 4) {
+            errors.push(`${f.name}: attach up to four documents.`)
             continue
           }
-          sawDocument = true
           try {
-            setSource({ ...await extract(f), size: f.size })
+            const doc={...await extract(f),size:f.size}
+            setSources(prev=>[...prev,doc])
+            count++
           } catch (e) {
             errors.push(`${f.name}: ${e instanceof Error ? e.message : 'Could not read the document.'}`)
           }
@@ -218,11 +222,11 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
     }
     const images = attachments.map(a => a.dataUrl)
     if(loading)return
-    const excerpt=source?evidence(source,text,Math.max(350,Math.min(6200,settings.ctx*1.3))):''
-    const prompt=source?text+documentSeparator+source.name+'\n'+excerpt:text
+    const excerpts=sources.map((doc,i)=>'[D'+(i+1)+'] '+doc.name+'\n'+evidence(doc,text,perFile))
+    const prompt=source?text+documentSeparator+'Cite the document ID and page together, e.g. [D1 p. 2].\n'+excerpts.join('\n\n'):text
     recall.current = undefined
     onSubmit(prompt, images, !!source)
-    draft(key,'');setSource(undefined);edit(-1)
+    draft(key,'');setSources([]);edit(-1)
     ta.value = ''
     resize()
     setHasText(false)
@@ -289,9 +293,9 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
       )}
 
       {loading&&<p className="text-center text-xs" role="status">Reading files locally…</p>}
-      {source&&<details className="mx-auto mb-2 max-w-[772px] rounded-xl border p-2 text-xs"><summary className="cursor-pointer">
-        {source.name} · {documentSize(source.size)} · {source.pages.length} {source.pages.length === 1 ? 'page' : 'pages'} · Review extracts
-        <button className="float-right" onClick={()=>setSource(undefined)}>Remove</button></summary><p>These excerpts are included in your message and saved with this chat.</p><pre className="max-h-44 overflow-y-auto whitespace-pre-wrap">{evidence(source,textareaRef.current?.value||'',Math.max(350,Math.min(6200,settings.ctx*1.3)))}</pre></details>}
+      {sources.map((source,i)=><details key={i+source.name} className="mx-auto mb-2 max-w-[772px] rounded-xl border p-2 text-xs"><summary className="cursor-pointer">
+        [D{i+1}] {source.name} · {documentSize(source.size)} · {source.pages.length} {source.pages.length === 1 ? 'page' : 'pages'} · Review extracts
+        <button type="button" aria-label={'Remove document '+(i+1)} className="float-right" onClick={()=>setSources(prev=>prev.filter((_,n)=>n!==i))}>Remove</button></summary><p>These excerpts are included in your message and saved with this chat.</p><pre className="max-h-44 overflow-y-auto whitespace-pre-wrap">{evidence(source,textareaRef.current?.value||'',perFile)}</pre></details>)}
       {editing>=0&&attachments[editing]&&<ImageTools src={attachments[editing].dataUrl} close={()=>edit(-1)} change={dataUrl=>setAttachments(prev=>prev.map((a,i)=>i===editing?{...a,dataUrl}:a))}/>}
       {attachments.length > 0 && (
         <div className="mx-auto mb-2 flex max-w-[772px] flex-wrap gap-2 rounded-2xl border border-border/70 bg-card/60 p-2.5 backdrop-blur-xl">
@@ -326,10 +330,11 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
       {api && <p className="mx-auto mb-2 max-w-[740px] truncate text-center text-xs text-primary">API chat · Sending text to {api.host} · <button className="underline" onClick={()=>useApi.setState({selected:undefined})}>Switch to local</button></p>}
       <form id="chatForm" onSubmit={handleSubmit} className="mx-auto max-w-[740px]">
         <div
-          className="prompt-box"
+          className="prompt-box" style={dragging?{outline:"2px dashed hsl(var(--primary))",outlineOffset:4}:undefined}
           onClick={e=>{if(e.target===e.currentTarget) textareaRef.current?.focus()}}
-          onDragOver={e => { e.preventDefault() }}
-          onDrop={e => { e.preventDefault(); addImages(e.dataTransfer.files) }}
+          onDragOver={e => { e.preventDefault();setDragging(e.dataTransfer.types.includes("Files")) }}
+          onDragLeave={e=>{if(!(e.relatedTarget instanceof Node)||!e.currentTarget.contains(e.relatedTarget))setDragging(false)}}
+          onDrop={e => { e.preventDefault();setDragging(false); addImages(e.dataTransfer.files) }}
         >
           <Tooltip>
             <TooltipTrigger asChild>

@@ -20,34 +20,39 @@ const starts = [
   { icon: SearchCode, title: 'Review code', prompt: 'Review the code I share for correctness and suggest useful tests.' },
 ]
 
-// A folded bird and a rising star. Inline paths stay crisp at any text scale.
-function HomeEmblem() {
+// Sunrise over the water. Scope gradient IDs to this instance of the welcome screen.
+function Sunrise() {
   const id = useId()
   return (
     <svg className="home-emblem" viewBox="0 0 132 90" fill="none" aria-hidden="true" focusable="false">
       <defs>
-        <linearGradient id={id+'-wing'} x1="33" y1="13" x2="70" y2="56" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#ffe2b2"/><stop offset=".53" stopColor="#ffab75"/><stop offset="1" stopColor="#ff6946"/>
+        <linearGradient id={id+'-sun'} x2="0" y2="1">
+          <stop stopColor="#ffe99d"/>
+          <stop offset=".55" stopColor="#ffae58"/>
+          <stop offset="1" stopColor="#ff6843"/>
         </linearGradient>
-        <linearGradient id={id+'-fold'} x1="37" y1="70" x2="90" y2="38" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#c43d42"/><stop offset=".5" stopColor="#ff7855"/><stop offset="1" stopColor="#ffc889"/>
+        <radialGradient id={id+'-dawn'}>
+          <stop stopColor="#ff9c48" stopOpacity=".48"/>
+          <stop offset="1" stopColor="#ff753e" stopOpacity="0"/>
+        </radialGradient>
+        <linearGradient id={id+'-horizon'}>
+          <stop stopColor="#c94438"/>
+          <stop offset=".3" stopColor="#ff8250"/>
+          <stop offset=".5" stopColor="#ffdc84"/>
+          <stop offset=".7" stopColor="#ff8250"/>
+          <stop offset="1" stopColor="#c94438"/>
         </linearGradient>
       </defs>
-      <path d="M9 69Q35 83 76 68T123 35" stroke="currentColor" strokeOpacity=".4" strokeDasharray="1 4" strokeLinecap="round"/>
-      <path d="M39 48 69 6 73 49Z" fill="#ed6344"/>
-      <path d="M69 6 59 48 73 49Z" fill="#a8383d"/>
-      <path d="M13 51 64 43 79 59 52 62Z" fill="#fd9b66"/>
-      <path d="M13 51 52 62 60 55Z" fill="#ce4841"/>
-      <path d="M57 58 26 14 71 41 81 57Z" fill={'url(#'+id+'-wing)'}/>
-      <path d="M26 14 71 41 79 57Z" fill="#ffe4bd" opacity=".52"/>
-      <path d="M50 62 80 56 59 73Z" fill="#bc393b"/>
-      <path d="M36 76 62 51 89 33 79 58Z" fill={'url(#'+id+'-fold)'}/>
-      <path d="M36 76 71 48 89 33 62 51Z" fill="#ffdab4"/>
-      <path d="M79 58 89 33 97 35Z" fill="#ff965f"/>
-      <path d="M89 33 97 35 104 45Z" fill="#ffc485"/>
-      <path d="M106 9Q107 19 115 20Q107 21 106 31Q105 21 97 20Q105 19 106 9Z" fill="currentColor"/>
-      <circle cx="119" cy="14" r="1.8" fill="currentColor"/>
-      <path d="M14 30v8m-4-4h8" stroke="currentColor" strokeOpacity=".72" strokeLinecap="round" strokeWidth="1.6"/>
+      <ellipse cx="66" cy="46" rx="60" ry="44" fill={'url(#'+id+'-dawn)'}/>
+      <g stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+        <path d="M66 5v8 M42 11l4 7 M90 11l-4 7 M24 29l7 4 M108 29l-7 4"/>
+        <path d="M54 12l1 3 M78 12l-1 3 M35 22l2 2 M97 22l-2 2" opacity=".55" strokeWidth="1.6"/>
+      </g>
+      <path d="M36 55a30 30 0 0 1 60 0Z" fill={'url(#'+id+'-sun)'}/>
+      <path d="M9 54Q18 52 30 43T47 42L66 55 82 47Q93 38 99 42T123 55H9Z" fill="#ff9861"/>
+      <path d="M6 56Q24 45 35 48T57 56H6ZM75 56Q89 54 99 47T119 48L128 56Z" fill="#de5540"/>
+      <path d="M7 56H125M24 63H49M83 63H108M36 70H46M86 70H96" stroke={'url(#'+id+'-horizon)'} strokeWidth="2.5" strokeLinecap="round"/>
+      <path d="M47 60H84L76 63H56ZM54 66H78L73 69H59ZM60 73H72L67 76H63ZM63 80H69L66 82Z" fill={'url(#'+id+'-sun)'}/>
     </svg>
   )
 }
@@ -62,7 +67,7 @@ export function HomeWorkspace({ children, onMemory }: { children?: ReactNode; on
     <div className="home-scroll">
       <section className="home-content" aria-labelledby="welcome-title">
         <div className="home-intro">
-          <HomeEmblem />
+          <Sunrise />
           <h1 id="welcome-title">
             {temporary ? 'Temporary chat' : category || 'What’s on your mind?'}
           </h1>
