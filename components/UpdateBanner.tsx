@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { ArrowDownToLine, CircleCheck, RefreshCw, X } from 'lucide-react'
+import { Popup } from './Popup'
 import { Button } from '@/components/ui/button'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { useStore } from '@/store'
@@ -23,7 +24,7 @@ function useUpdater() {
   const ready = state.status === 'downloaded'
   const action = () => {
     const api = window.x1Updater
-    if (!api || (ready && generating)) return
+    if (!api || (ready && useStore.getState().generating)) return
     void (ready ? api.update() : api.check()).catch(() => {
       setState({status:'error',error:'Could not reach the updater. Restart X1 Chat and try again.'})
     })
@@ -65,6 +66,47 @@ export function UpdateButton({ standalone = false }: { standalone?: boolean }) {
   )
 }
 
+// Only prompt once the signed update is ready. Keep dialogs and typing uninterrupted.
+function UpdateReady({version, install, later}:{version:string; install:()=>void; later:()=>void}) {
+  const [open,setOpen]=useState(false)
+  useEffect(()=>{
+    if(open)return
+    let timer:ReturnType<typeof setTimeout>
+    const check=()=>{
+      clearTimeout(timer)
+      if(document.hidden || document.querySelector('[role="alertdialog"],[role="dialog"],[role="menu"]'))return
+      if(document.activeElement?.matches('input,textarea,[contenteditable=true]') && document.activeElement.matches(':focus') &&
+         ((document.activeElement as HTMLInputElement).value || document.activeElement.textContent)) return
+      setOpen(true)
+    }
+    const schedule=()=>{clearTimeout(timer);timer=setTimeout(check,350)}
+    const observer=new MutationObserver(schedule)
+    observer.observe(document.body,{childList:true,subtree:true})
+    document.addEventListener('visibilitychange',schedule)
+    document.addEventListener('focusin',schedule)
+    document.addEventListener('focusout',schedule)
+    document.addEventListener('input',schedule)
+    schedule()
+    return ()=>{
+      clearTimeout(timer)
+      observer.disconnect()
+      document.removeEventListener('visibilitychange',schedule)
+      document.removeEventListener('focusin',schedule)
+      document.removeEventListener('focusout',schedule)
+      document.removeEventListener('input',schedule)
+    }
+  },[open])
+  if(!open)return null
+  const beta=version.match(/-beta\.(\d+)$/)
+  return <Popup spec={{
+    kind:'update',label:'X1 Chat  ·  Software update',
+    title:(beta?'Beta '+beta[1]:'Version '+version)+' is ready',
+    detail:'Restart now to update X1 Chat. Your chats and downloaded models stay on this PC.',
+    note:'Choose Later to keep working. The update will install when you quit X1 Chat.',
+    buttons:['Later','Update']
+  }} finish={index=>index===1?install():later()}/>
+}
+
 export function UpdateBanner() {
   const {state, generating, ready, action} = useUpdater()
   const speed=state.bytesPerSecond || 0
@@ -74,13 +116,14 @@ export function UpdateBanner() {
   const id = version + '/' + status
   useEffect(() => { if (status === 'checking') setHidden('') }, [status])
   if (status === 'idle' || status === 'checking' || status === 'current' || hidden === id) return null
-  const Icon = ready ? CircleCheck : status === 'downloading' ? ArrowDownToLine : RefreshCw
+  if (ready) return !version || generating ? null : <UpdateReady key={version} version={version} install={action} later={()=>setHidden(id)}/>
+  const Icon = status === 'downloading' ? ArrowDownToLine : RefreshCw
   return (
     <aside aria-label="Software update" className="fixed right-4 top-20 z-40 w-[min(340px,calc(100vw-2rem))] rounded-2xl border bg-card p-4 text-card-foreground shadow-xl">
       <div className="flex items-center gap-2">
         <Icon className="h-4 w-4 text-primary" />
         <strong className="flex-1 text-sm" role="status">
-          {ready ? 'Update ready' : status==='paused'?'Download paused':status === 'error' ? 'Update paused' : status === 'installing' ? 'Restarting X1 Chat…' : 'Updating in the background'}
+          {status==='paused'?'Download paused':status === 'error' ? 'Update paused' : status === 'installing' ? 'Restarting X1 Chat…' : 'Updating in the background'}
         </strong>
         {status !== 'installing' && <Button variant="ghost" size="icon-sm" onClick={() => setHidden(id)} aria-label="Dismiss update"><X /></Button>}
       </div>
@@ -96,14 +139,10 @@ export function UpdateBanner() {
         </div> : <p className="mt-2 text-xs text-muted-foreground">Verifying and preparing the update…</p>}
         <progress aria-label="Download progress" className="mt-2 h-1 w-full" value={progress} max={100} />
       </>}
-      {ready && <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-        Version {version} will install when you quit. Your model and chats stay on this PC.
-        {generating && ' Finish the current reply before restarting.'}
-      </p>}
       {status === 'error' && <p className="mt-2 text-xs text-muted-foreground">{state.error}</p>}
       {status==='paused'&&<Button size="sm" onClick={action}>Resume download</Button>}
-      {(ready || status === 'error') && <div className="mt-3 flex gap-2">
-        <Button size="sm" disabled={ready && generating} onClick={action}>{ready ? 'Restart to update' : 'Retry'}</Button>
+      {status === 'error' && <div className="mt-3 flex gap-2">
+        <Button size="sm" onClick={action}>Retry</Button>
         <Button variant="ghost" size="sm" onClick={() => setHidden(id)}>Later</Button>
       </div>}
     </aside>

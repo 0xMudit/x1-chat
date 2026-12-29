@@ -1,14 +1,14 @@
 'use client'
 import { useRef, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
-import { AlertTriangle, Globe2, Info, PencilLine, ShieldCheck, Trash2, X } from 'lucide-react'
+import { AlertTriangle, ArrowDownToLine, Globe2, Info, PencilLine, ShieldCheck, Trash2, X } from 'lucide-react'
 
 export type PopupSpec = {
   title: string
   detail?: string
   note?: string
   label?: string
-  kind?: 'danger' | 'question' | 'input' | 'info' | 'search' | 'error'
+  kind?: 'danger' | 'question' | 'input' | 'info' | 'search' | 'error' | 'update'
   buttons: string[]
   placeholder?: string
 }
@@ -23,7 +23,7 @@ export function Popup({spec, finish, standalone=false}:{
   const cancel = useRef<HTMLButtonElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const {kind='question', title, buttons, detail, note, label} = spec
-  const Icon = {danger:Trash2, question:ShieldCheck, info:Info, input:PencilLine, search:Globe2, error:AlertTriangle}[kind]
+  const Icon = {danger:Trash2, question:ShieldCheck, info:Info, input:PencilLine, search:Globe2, error:AlertTriangle, update:ArrowDownToLine}[kind]
   const close = () => finish(0,'')
   const description = detail || note
   return <Dialog.Root open onOpenChange={open=>{if(!open)close()}}>

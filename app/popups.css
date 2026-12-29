@@ -50,3 +50,7 @@
 .prompt-predictions [role=option]:hover{background:hsl(var(--accent))}
 .prompt-predictions b{font-weight:600;color:hsl(var(--foreground))}
 .prompt-predictions [role=option] svg:last-child{color:hsl(var(--muted-foreground))}
+
+.x1-popup[data-kind="update"]{background:radial-gradient(ellipse at top right,color-mix(in srgb,var(--tone) 12%,transparent),transparent 56%),var(--surface)}
+.x1-popup[data-kind="update"] h2{font-size:25px;letter-spacing:-.04em}
+.x1-popup[data-kind="update"] .x1-popup-actions button{min-width:98px}
