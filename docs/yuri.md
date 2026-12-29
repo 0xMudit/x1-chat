@@ -1,10 +1,16 @@
 # Yuri on Windows
 
-Yuri is the voice and computer-control assistant in [X1 Chat](https://x1-chat-0x-mudit.vercel.app/download). Beta 8 runs English speech recognition on your Windows PC. You can type without a microphone. The model, vision projector and local engine come with the installer.
+Yuri is the voice and computer-control assistant in [X1 Chat](https://x1-chat-0x-mudit.vercel.app/download). X1 runs English speech recognition on your Windows PC. You can type without a microphone. The first launch downloads the model and vision projector.
+
+## Working across windows in Beta 23
+
+Share only windows you want Yuri to use. Review any proposed actions. The floating indicator shows the current step. Yuri can retry a temporarily busy scan once. After an eligible interruption, correct the window and say “resume task” within five minutes. Review the remaining steps. Yuri checks earlier written fields and stops if they changed. An uncertain write or click requires manual review. Stopping or removing access clears recovery information.
+
+With wake listening enabled, try “Hey Yuri open Calculator” in one breath. For longer commands, say the wake phrase first and wait for listening. The optional multilingual pack recognizes additional Hindi and Hinglish phrases such as “kaam jaari rakho” to resume.
 
 ## Your first request
 
-In Windows Beta 21, click **Talk to Yuri** for immediate listening. Use **Stop Yuri**, say “stop Yuri” or press **Ctrl+Alt+Y** to end the session. Check uncertain transcripts inline.
+Click **Talk to Yuri** for immediate listening. Use **Stop Yuri**, say “stop Yuri” or press **Ctrl+Alt+Y** to end the session. Check uncertain transcripts inline.
 
 For a wake phrase instead, follow these steps.
 

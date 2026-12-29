@@ -12,6 +12,7 @@ declare global {
     yuri?: {
       terminal(command:string):Promise<string>
       apiModels(input:import('@/lib/api-models').ApiInput):Promise<{items?:import('@/lib/api-models').ApiModel[];error?:string;id?:string;models?:string[]}>
+      onApiDelta?(fn:(event:{request:string;delta:string})=>void):()=>void
       apiChat(arg:{id:string;request:string;messages:{role:string;content:string}[]}):Promise<{text?:string;error?:string}>
       apiCancel(request:string):Promise<void>
       modelLibrary():Promise<import('./ModelPicker').Library>
@@ -42,9 +43,10 @@ declare global {
       cancelResearch():Promise<void>
       verify():Promise<boolean>
       remaining():Promise<number>
-      wake():Promise<{awake?:boolean;stop?:boolean;error?:string}>
+      wake(phrase?:string):Promise<{awake?:boolean;command?:string;stop?:boolean;error?:string}>
       desktop(value?:{change?:{index:number;keys:string};startup?:boolean;tray?:boolean}):Promise<DesktopPrefs>
       onActivate(fn:(mode:'prompt'|'voice')=>void):()=>void
+      dictate():Promise<{error?:string;text?:string}>
       listen(): Promise<{ text?: string; error?: string; review?: boolean; silence?: boolean }>
       run(text: string): Promise<{ reply?: string; question?: boolean; screen?:boolean; theme?: 'light' | 'dark' }>
       speak(text: string|{text:string;name:string;rate:number}): Promise<boolean>
@@ -61,7 +63,7 @@ declare global {
       onWeb(handler:(state:{message:string;total?:number;index?:number;finished?:boolean;log:string[]})=>void):()=>void
       browse(text:string):Result<{ok:boolean}>
       remove(index:number):Promise<boolean>
-      task(text:string):Promise<{reply:string;log:string[]}|{error:string;log?:string[]}>
+      task(text:string):Promise<{reply:string;log:string[]}|{error:string;log?:string[];resumable?:boolean}>
       onTask(handler:(status:{message:string;index?:number;total?:number;log?:string[]})=>void):()=>void
       pause(): Promise<void>
       continuous(): Result<{ok:true}>

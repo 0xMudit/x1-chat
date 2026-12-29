@@ -80,7 +80,8 @@ it('keeps a reviewed document when a later document cannot be read', async () =>
     expect(host.textContent).toContain('empty.txt: No readable text')
     expect(host.textContent).toContain('Reviewed content')
     await attach([new NodeFile(['replacement'], 'new.txt')])
-    expect(host.querySelector('summary')?.textContent).toContain('new.txt')
+    expect(host.querySelectorAll('summary')).toHaveLength(2)
+    expect(host.textContent).toContain('new.txt')
     expect(host.textContent).not.toContain('No readable text')
   } finally {
     act(() => root.unmount())
@@ -88,7 +89,7 @@ it('keeps a reviewed document when a later document cannot be read', async () =>
   }
 })
 
-it('processes one document and images in a batch, reporting each rejected document', async () => {
+it('processes multiple documents and images together', async () => {
   vi.stubGlobal('React', React)
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('FileReader', class {
@@ -105,7 +106,7 @@ it('processes one document and images in a batch, reporting each rejected docume
     Object.defineProperty(input, 'files', { value: files })
     await act(async () => { input.dispatchEvent(new Event('change', { bubbles: true })) })
     expect(host.querySelector('summary')?.textContent).toContain('first.txt')
-    expect(host.textContent).toContain('second.txt: attach one document at a time.')
+    expect(host.querySelectorAll('summary')[1].textContent).toContain('second.txt')
     expect(host.querySelector('[aria-label="Remove photo.png"]')).not.toBeNull()
     expect(host.textContent).not.toContain('Reading files locally')
   } finally {

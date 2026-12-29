@@ -81,6 +81,7 @@ export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () 
     ['Enter', 'Send message'],
     ['Shift + Enter', 'New line'],
     ['↑ / ↓', 'Browse prompts in this chat from an empty box or the start of a draft'],
+    ['Ctrl + K', 'Commands, library and Canvas'],
     ['Ctrl + /', 'This panel'],
     ['Ctrl + N', 'New chat'],
     ...(typeof window !== 'undefined' && window.yuri ? [['Ctrl + Shift + Y', 'Talk to Yuri']] : []),

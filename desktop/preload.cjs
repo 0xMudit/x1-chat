@@ -55,6 +55,11 @@ if (process.platform === 'win32') {
     },
     terminal:command=>ipcRenderer.invoke('yuri:terminal',command),
     apiModels:input=>ipcRenderer.invoke('yuri:api-models',input),
+    onApiDelta:fn=>{
+      const listen=(_,data)=>fn(data)
+      ipcRenderer.on('yuri:api-delta',listen)
+      return ()=>ipcRenderer.removeListener('yuri:api-delta',listen)
+    },
     apiChat:input=>ipcRenderer.invoke('yuri:api-chat',input),
     apiCancel:id=>ipcRenderer.invoke('yuri:api-cancel',id),
     connections:request=>ipcRenderer.invoke('yuri:connections',request),
@@ -103,13 +108,14 @@ if (process.platform === 'win32') {
     cancelResearch:()=>ipcRenderer.invoke('yuri:cancel-research'),
     verify:()=>ipcRenderer.invoke('yuri:verify'),
     remaining:()=>ipcRenderer.invoke('yuri:remaining'),
-    wake: () => ipcRenderer.invoke('yuri:wake'),
+    wake: phrase => ipcRenderer.invoke('yuri:wake',phrase),
     desktop: value => ipcRenderer.invoke('x1:desktop',value),
     onActivate: callback => {
       const fn=(_,mode)=>callback(mode)
       ipcRenderer.on('yuri:activate',fn)
       return ()=>ipcRenderer.removeListener('yuri:activate',fn)
     },
+    dictate:()=>ipcRenderer.invoke('yuri:dictate'),
     listen: () => ipcRenderer.invoke('yuri:listen'),
     run: text => ipcRenderer.invoke('yuri:run', text),
     speak: text => ipcRenderer.invoke('yuri:speak', text),

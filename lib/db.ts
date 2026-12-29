@@ -2,6 +2,7 @@
 // DB file: data/x1chat.db (override with X1_DB_PATH).
 // The API shapes match the old Neon layer so routes and client stay the same.
 
+import { isValidImageList, isValidPerf } from './validate'
 import Database from 'better-sqlite3'
 import type { Chat, Message } from '@/types'
 import path from 'path'
@@ -109,15 +110,21 @@ function mapChat(r: ChatRow): LocalChat {
   return { id: r.id, title: r.title, pinned: !!r.pinned, created_at: r.created_at }
 }
 
+function optionalJSON(raw: string | null) {
+  if (!raw) return undefined
+  try { return JSON.parse(raw) } catch { return undefined }
+}
+
 function mapMessage(r: MessageRow): LocalMessage {
+  const images = optionalJSON(r.images), perf = optionalJSON(r.perf)
   return {
     id: r.id,
     chatId: r.chat_id,
     role: r.role,
     content: r.content,
-    images: r.images ? JSON.parse(r.images) : undefined,
+    images: isValidImageList(images) ? images : undefined,
     stopped: !!r.stopped,
-    perf: r.perf ? JSON.parse(r.perf) : undefined,
+    perf: isValidPerf(perf) ? perf : undefined,
     created_at: r.created_at,
   }
 }
@@ -297,7 +304,7 @@ export function importChat(title: string, pinned: boolean, messages: Message[]):
 
 export function readPreferences() {
   const row = getDb().prepare('SELECT value FROM preferences WHERE id=1').get() as {value: string} | undefined
-  return row ? JSON.parse(row.value) : {}
+  return optionalJSON(row?.value ?? null) ?? {}
 }
 
 export function savePreferences(value: object) {

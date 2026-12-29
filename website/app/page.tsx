@@ -11,8 +11,8 @@ const features = [
   { icon: LockKeyhole, title: "Keep your own history", text: "Search and pin conversations on your computer. Export any chat as Markdown or JSON whenever you want." },
 ];
 const questions = [
-  ["What’s new in Windows Beta 21?", "Choose from 100 skills or create your own. Talk to Yuri starts listening in one click. Learn from sent prompts in Settings → Chat suggests familiar phrasing as you type. You can review or clear these examples."],
-  ["Can I use a different AI provider?", "Local Qwen is the default. In Settings → API models, add OpenAI, Claude or a compatible HTTPS endpoint. Your provider receives the current text, selected skill and up to five recent exchanges with that API model. Provider charges may apply. Keys stay in memory until you remove the connection or fully quit X1."],
+  ["What’s new in Windows Beta 22?", "Press ↑ in an empty message box to revisit your last question in this chat. Press ↓ to get your draft back. The new chat screen has a small origami bird, and the startup window now shows the version you’re opening."],
+  ["Can I use a different AI provider?", "Local Qwen is the default. Paste your key in Settings → API models. Check the provider, then choose Find models or enter a model ID. Pick from nine providers or use a custom HTTPS endpoint supporting Chat Completions, Messages or Responses. Your provider receives the current text, selected skill and up to five recent exchanges with that API model. Provider charges may apply. Keys stay in memory until you remove the connection or fully quit X1."],
   ["What can /cmd do?", "Type /cmd open to choose a Windows folder. Try /cmd dir to list files or /cmd type notes.txt to read a text file. X1 asks before creating a file or folder. Saved chats keep command output."],
   ["How do I control memory?", "On Windows, select Memory on the home screen or open Settings → Chat. Saved chats can remember preferences and up to eight recent questions. Review, correct, pause or clear them at any time. Anyone using the same Windows profile can see these details. Temporary chats skip memory."],
   ["What goes online when I search?", "You can review the provider and query before sending. Wikipedia receives topics and Google News receives news queries. For personal, non-commercial weather lookups, Open-Meteo receives the city and its coordinates. Automatic weather is optional. These searches do not send your full chat or local memory."],
@@ -37,9 +37,9 @@ export default async function Home() {
   return (
     <main id="main-content" tabIndex={-1} className="launch">
       <section className="intro">
-        <a className="release-note" href="#windows"><i />Windows Beta 21 is here<ArrowUpRight size={14} /></a>
+        <a className="release-note" href="#windows"><i />Windows Beta 22 is here<ArrowUpRight size={14} /></a>
         <h1>Your AI. <em>On device.</em></h1>
-        <p>Chat offline on your PC or Android phone after one model download. On Windows, try 100 skills, talk to Yuri or connect your own AI provider.</p>
+        <p>Chat offline on your PC or Android phone after one model download. On Windows, talk to Yuri, try 100 skills or bring your own API key and choose a model.</p>
         <PlatformHint/>
         <div className="launch-actions">
           <a className="pill" href="/download/android"><ArrowDownToLine size={20}/> Android APK</a>
@@ -50,7 +50,7 @@ export default async function Home() {
       <DemoVideo />
       <section className="voice-tour" id="windows" aria-labelledby="windows-title">
         <div>
-          <div className="kicker">Windows · Beta 21</div>
+          <div className="kicker">Windows · Beta 22</div>
           <h2 id="windows-title">100 skills. <em>Make one yours.</em></h2>
           <p>Turn notes into flashcards, review a change or draft an email. Click the sparkle beside the model to pick a skill. Save your own instructions for work you do often.</p>
           <a className="quiet-link" href={release.downloadUrl}><ArrowDownToLine size={17}/> Download for Windows · {release.sizeLabel}</a>
