@@ -95,7 +95,9 @@ export default async function ChangelogPage() {
   const [releases, beta] = await Promise.all([getReleases(), getLatestRelease()]);
   if (!releases.some(item => item.tag_name === "v" + beta.version)) {
     releases.unshift({ tag_name: "v" + beta.version, name: "Windows public beta", published_at: "",
-      body: beta.version === "2.0.2-beta.20"
+      body: beta.version === "2.0.2-beta.21"
+        ? "Windows Beta 21 adds 100 skills, a custom skill editor, one-click Yuri and optional text APIs. Use /cmd open for local folder tasks. Review learned suggestions in Settings → Chat and plugin approvals in Settings → Connections. Existing installs keep downloaded models."
+        : beta.version === "2.0.2-beta.20"
         ? "Windows Beta 20 adds local prompt suggestions, persistent sidebar search and redesigned dialogs. Press Tab to complete a draft or Ctrl+F to find a chat. Existing installations keep downloaded models."
         : beta.version === "2.0.2-beta.19"
         ? "Windows Beta 19 adds editable local memory and optional searches for reference articles, news and city forecasts. Temporary chats skip memory. The simpler home screen keeps a fixed greeting. An in-place upgrade keeps your downloaded models."
