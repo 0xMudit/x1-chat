@@ -3,9 +3,11 @@ import { notify } from '@/lib/dialogs'
 import Image from 'next/image'
 import { useLayoutEffect, useRef, useState } from 'react'
 import {
-  ArrowDown, Check, Copy, RotateCcw,
+  ArrowDown, Check, Copy, ImageOff, RotateCcw,
 } from 'lucide-react'
 import { useStore } from '@/store'
+import { IMAGE_DATA_URL_RE } from '@/lib/validate'
+import { ErrorBoundary } from './ErrorBoundary'
 import { PluginResult } from './PluginResult'
 import { MarkdownContent } from './MarkdownContent'
 import type { Message } from '@/types'
@@ -18,18 +20,52 @@ interface Props {
   onRegenerate: () => void
 }
 
+function PreviewUnavailable() {
+  return (
+    <div
+      role="status"
+      className="flex h-20 w-[200px] items-center justify-center gap-2 rounded-xl border border-border/70 bg-secondary/40 px-3 text-xs text-muted-foreground"
+    >
+      <ImageOff aria-hidden="true" className="h-4 w-4 shrink-0" />
+      <span>Preview unavailable</span>
+    </div>
+  )
+}
+
+function isValidPreviewSrc(src: unknown): src is string {
+  if (typeof src !== 'string') return false
+  const trimmed = src.trim()
+  if (!trimmed) return false
+  if (trimmed.startsWith('data:')) {
+    return IMAGE_DATA_URL_RE.test(trimmed) && trimmed.replace(IMAGE_DATA_URL_RE, '').length > 0
+  }
+  return true
+}
+
+function AttachmentPreview({ src, index }: { src: string; index: number }) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  if (!isValidPreviewSrc(src) || failedSrc === src) return <PreviewUnavailable />
+  const trimmed = src.trim()
+  const resolved = trimmed.startsWith('data:') ? trimmed : 'data:image/png;base64,' + trimmed
+  return (
+    <ErrorBoundary focusOnError={false} resetKey={src} fallback={<PreviewUnavailable />}>
+      <Image unoptimized width={200} height={160} style={{ width: 'auto', height: 'auto' }}
+        src={resolved}
+        alt={`Attached image ${index + 1}`}
+        onError={() => setFailedSrc(src)}
+        className="max-h-40 max-w-[200px] rounded-xl border border-border/70 object-cover shadow-md"
+      />
+    </ErrorBoundary>
+  )
+}
+
 function UserMessage({ msg }: { msg: Message }) {
   return (
     <article className="flex animate-msg-in flex-col items-end gap-2">
       {msg.images && msg.images.length > 0 && (
         <div className="flex flex-wrap justify-end gap-2">
           {msg.images.map((src, i) => (
-            <Image unoptimized width={200} height={160} style={{ width: "auto", height: "auto" }}
-              key={i}
-              src={src.startsWith('data:') ? src : 'data:image/png;base64,' + src}
-              alt="Attached"
-              className="max-h-40 max-w-[200px] rounded-xl border border-border/70 object-cover shadow-md"
-            />
+            <AttachmentPreview key={i} src={src} index={i} />
           ))}
         </div>
       )}

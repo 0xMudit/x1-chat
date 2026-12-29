@@ -12,6 +12,8 @@ interface ErrorBoundaryState {
 interface ErrorBoundaryProps {
   children: ReactNode
   fallback?: ReactNode
+  focusOnError?: boolean
+  resetKey?: unknown
   onError?: (error: Error, info?: string) => void
 }
 
@@ -25,9 +27,17 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    const target = this.retryButton.current ?? this.customAlert.current
-    target?.focus()
+    if (this.props.focusOnError !== false) {
+      const target = this.retryButton.current ?? this.customAlert.current
+      target?.focus()
+    }
     this.props.onError?.(error, info.componentStack ?? undefined)
+  }
+
+  componentDidUpdate(prevProps: ErrorBoundaryProps) {
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.setState(({ attempt }) => ({ hasError: false, attempt: attempt + 1 }))
+    }
   }
 
   private retry = () => {
