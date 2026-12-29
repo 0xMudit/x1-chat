@@ -11,11 +11,13 @@ const features = [
   { icon: LockKeyhole, title: "Keep your own history", text: "Search and pin conversations on your computer. Export any chat as Markdown or JSON whenever you want." },
 ];
 const questions = [
-  ["What’s new in Windows Beta 20?", "Find conversations with Ctrl+F, finish drafts with local prompt suggestions and review actions in redesigned dialogs. You can turn suggestions off in Settings → Chat."],
+  ["What’s new in Windows Beta 21?", "Choose from 100 skills or create your own. Talk to Yuri starts listening in one click. Learn from sent prompts in Settings → Chat suggests familiar phrasing as you type. You can review or clear these examples."],
+  ["Can I use a different AI provider?", "Local Qwen is the default. In Settings → API models, add OpenAI, Claude or a compatible HTTPS endpoint. Your provider receives the current text, selected skill and up to five recent exchanges with that API model. Provider charges may apply. Keys stay in memory until you remove the connection or fully quit X1."],
+  ["What can /cmd do?", "Type /cmd open to choose a Windows folder. Try /cmd dir to list files or /cmd type notes.txt to read a text file. X1 asks before creating a file or folder. Saved chats keep command output."],
   ["How do I control memory?", "On Windows, select Memory on the home screen or open Settings → Chat. Saved chats can remember preferences and up to eight recent questions. Review, correct, pause or clear them at any time. Anyone using the same Windows profile can see these details. Temporary chats skip memory."],
   ["What goes online when I search?", "You can review the provider and query before sending. Wikipedia receives topics and Google News receives news queries. For personal, non-commercial weather lookups, Open-Meteo receives the city and its coordinates. Automatic weather is optional. These searches do not send your full chat or local memory."],
   ["Can I switch chats during a reply?", "Yes. A reply keeps running when you switch chats. Other local replies wait their turn. Drag chats into categories and give each category its own instructions."],
-  ["How do I try a plugin?", "Open Plugins, enable Microsoft Learn and type @Learn What is DNS? in chat. Review the destination and message before sending. Microsoft Learn, Cloudflare Docs and DeepWiki work without an API key. Other services may require an access token. Plugins use the internet."],
+  ["How do I try a plugin?", "Open Plugins, enable Microsoft Learn and type @Learn What is DNS? in chat. You can remember approval for supported lookups in saved chats. To reset it, choose Ask every time in Settings → Connections. Microsoft Learn, Cloudflare Docs and DeepWiki work without an API key. Other services may require an access token. Plugins use the internet."],
   ["Can I use my GPU?", "Automatic mode tries a compatible Vulkan GPU and checks that it can generate text. If the driver fails the test, X1 switches to CPU. Check the active processor in the model picker."],
   ["Do I need to download the model again?", "Updating in place keeps downloaded models and chat history. On Android, install the APK over the previous public beta. Avoid uninstalling or clearing app data. On Windows Beta 4 and later, choose Restart to update."],
   ["How does Temporary chat work?", "Turn on Temporary chat to start a conversation outside your saved history. Leaving the chat clears its messages. Any files you export or changes you make in other apps stay in place."],
@@ -23,10 +25,10 @@ const questions = [
   ["Can I continue a task by voice?", "Yes. After the first task, tell Yuri “Continue browser then summarize then save notes”. Confirm the save to put a text file in Downloads. Your task window closes after ten idle minutes. During a task, press Ctrl+Alt+Y to stop."],
   ["Can I customize a workflow?", "Open Workflows in Chat or Yuri. Pick a starter, edit the steps or wording, and save a named copy. Put braces around details you want to fill in each time, like {topic}."],
   ["How do I make study notes?", "Choose Research · Save notes and enter a topic. Choose Firefox, Brave or Chrome to open Google. X1 uses English Wikipedia introductions to draft a text file with source links in Downloads. This workflow needs internet access."],
-  ["When does Yuri listen?", "You choose when to start. Hey Yuri listens locally for the phrase for up to 30 minutes. Wait for Listening before asking a question. Press Ctrl+Alt+Y to stop. Starting X1 at sign-in leaves the microphone off."],
+  ["When does Yuri listen?", "Talk to Yuri starts listening when you click it. The optional Hey Yuri mode listens locally for the phrase for up to 30 minutes. Wait for Listening before asking a question. Press Ctrl+Alt+Y to stop. Starting X1 at sign-in leaves the microphone off."],
   ["What do I need to install?", "Choose the APK for 64-bit Android 7 or newer, or the installer for Windows 10 or 11 x64. Connect to Wi-Fi to download your first model. You can then chat offline."],
   ["Is it free?", "Local chat is free and works without an account. Optional connected services can require credentials and charge for usage."],
-  ["Does anything leave my computer?", "Prompts, images and replies are processed on your PC. Chat history is saved in a local SQLite file. X1 checks GitHub for updates and downloads models from Hugging Face. A web search or a task in a connected app can send information outside your PC."],
+  ["Does anything leave my computer?", "Local chat runs on your PC. If you select an API model, text goes to that provider. Chat history is saved in a local SQLite file. X1 checks GitHub for updates and downloads models from Hugging Face. A web search or a task in a connected app can send information outside your PC."],
   ["Which model do I start with?", "On first launch X1 downloads Qwen3.5 0.8B Heretic Uncensored and its vision file. Larger text models are optional. It runs through llama.cpp. This small model can give inaccurate or explicit replies. Check important answers."],
   ["How do I send feedback?", "Open a GitHub issue with your Android or Windows version and the steps to reproduce the problem. Remove private details from logs and screenshots first."],
 ];
@@ -35,9 +37,9 @@ export default async function Home() {
   return (
     <main id="main-content" tabIndex={-1} className="launch">
       <section className="intro">
-        <a className="release-note" href="#windows"><i />Windows Beta 20 is here<ArrowUpRight size={14} /></a>
+        <a className="release-note" href="#windows"><i />Windows Beta 21 is here<ArrowUpRight size={14} /></a>
         <h1>Your AI. <em>On device.</em></h1>
-        <p>Chat offline on your PC or Android phone after one model download. On Windows, X1 can remember your preferences and look things up when you ask.</p>
+        <p>Chat offline on your PC or Android phone after one model download. On Windows, try 100 skills, talk to Yuri or connect your own AI provider.</p>
         <PlatformHint/>
         <div className="launch-actions">
           <a className="pill" href="/download/android"><ArrowDownToLine size={20}/> Android APK</a>
@@ -48,9 +50,9 @@ export default async function Home() {
       <DemoVideo />
       <section className="voice-tour" id="windows" aria-labelledby="windows-title">
         <div>
-          <div className="kicker">Windows · Beta 20</div>
-          <h2 id="windows-title">A little help <em>as you type.</em></h2>
-          <p>Type two characters and press Tab to complete a draft. Suggestions run on your PC. When memory is on, saved chats can suggest recent questions. Temporary chats skip them.</p>
+          <div className="kicker">Windows · Beta 21</div>
+          <h2 id="windows-title">100 skills. <em>Make one yours.</em></h2>
+          <p>Turn notes into flashcards, review a change or draft an email. Click the sparkle beside the model to pick a skill. Save your own instructions for work you do often.</p>
           <a className="quiet-link" href={release.downloadUrl}><ArrowDownToLine size={17}/> Download for Windows · {release.sizeLabel}</a>
           <a className="quiet-link" href={"/changelog#v"+release.version}>Read the release notes <ArrowUpRight size={15}/></a>
         </div>
@@ -75,8 +77,8 @@ export default async function Home() {
       <section id="yuri" className="voice-tour">
         <div>
           <div className="kicker">Meet Yuri</div>
-          <h2>Just say <em>“Hey Yuri”.</em></h2>
-          <p>On Windows, enable Hey Yuri, say the wake phrase and wait for Listening. Try “Switch to light mode.” For tasks across apps, choose the windows you trust first.</p>
+          <h2>One click. <em>Start talking.</em></h2>
+          <p>Click Talk to Yuri and try “Switch to light mode.” Say “stop Yuri” to finish. Choose your microphone, shortcuts and windows to share in Settings → Yuri.</p>
           <a className="quiet-link" href="#watch-yuri">Watch Yuri in 30 seconds ↑</a>
           <a className="quiet-link" href={REPO + "/blob/main/docs/browsers.md"}>Explore browser workflows <ArrowUpRight size={16}/></a>
         </div>
