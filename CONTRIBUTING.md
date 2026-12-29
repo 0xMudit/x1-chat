@@ -63,7 +63,7 @@ npm test
 npm run build
 ```
 
-GitHub Actions runs the same checks on every push and pull request (`.github/workflows/ci.yml`).
+GitHub Actions runs the same checks on every push and pull request in the `check` job (`.github/workflows/ci.yml`). See [Required CI check name](docs/testing.md#required-ci-check-name) before renaming that job identifier, because branch protection rules match the reported check name.
 
 ### Showing an issue or fix
 
