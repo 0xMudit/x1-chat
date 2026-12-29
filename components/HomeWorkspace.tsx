@@ -1,7 +1,7 @@
 'use client'
 import {useApi} from '@/lib/api-models'
 
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import {
   BookOpen, CalendarDays, Code2, FileText, GraduationCap, Lightbulb, Lock, Brain, ArrowUpRight,
   PenLine, SearchCode, Shuffle,
@@ -20,6 +20,38 @@ const starts = [
   { icon: SearchCode, title: 'Review code', prompt: 'Review the code I share for correctness and suggest useful tests.' },
 ]
 
+// A folded bird and a rising star. Inline paths stay crisp at any text scale.
+function HomeEmblem() {
+  const id = useId()
+  return (
+    <svg className="home-emblem" viewBox="0 0 132 90" fill="none" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id={id+'-wing'} x1="33" y1="13" x2="70" y2="56" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#ffe2b2"/><stop offset=".53" stopColor="#ffab75"/><stop offset="1" stopColor="#ff6946"/>
+        </linearGradient>
+        <linearGradient id={id+'-fold'} x1="37" y1="70" x2="90" y2="38" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#c43d42"/><stop offset=".5" stopColor="#ff7855"/><stop offset="1" stopColor="#ffc889"/>
+        </linearGradient>
+      </defs>
+      <path d="M9 69Q35 83 76 68T123 35" stroke="currentColor" strokeOpacity=".4" strokeDasharray="1 4" strokeLinecap="round"/>
+      <path d="M39 48 69 6 73 49Z" fill="#ed6344"/>
+      <path d="M69 6 59 48 73 49Z" fill="#a8383d"/>
+      <path d="M13 51 64 43 79 59 52 62Z" fill="#fd9b66"/>
+      <path d="M13 51 52 62 60 55Z" fill="#ce4841"/>
+      <path d="M57 58 26 14 71 41 81 57Z" fill={'url(#'+id+'-wing)'}/>
+      <path d="M26 14 71 41 79 57Z" fill="#ffe4bd" opacity=".52"/>
+      <path d="M50 62 80 56 59 73Z" fill="#bc393b"/>
+      <path d="M36 76 62 51 89 33 79 58Z" fill={'url(#'+id+'-fold)'}/>
+      <path d="M36 76 71 48 89 33 62 51Z" fill="#ffdab4"/>
+      <path d="M79 58 89 33 97 35Z" fill="#ff965f"/>
+      <path d="M89 33 97 35 104 45Z" fill="#ffc485"/>
+      <path d="M106 9Q107 19 115 20Q107 21 106 31Q105 21 97 20Q105 19 106 9Z" fill="currentColor"/>
+      <circle cx="119" cy="14" r="1.8" fill="currentColor"/>
+      <path d="M14 30v8m-4-4h8" stroke="currentColor" strokeOpacity=".72" strokeLinecap="round" strokeWidth="1.6"/>
+    </svg>
+  )
+}
+
 export function HomeWorkspace({ children, onMemory }: { children?: ReactNode; onMemory?: () => void }) {
   const cloud=useApi(s=>s.selected)
   const memoryOn = useDesk(d => d.memoryOn)
@@ -29,14 +61,13 @@ export function HomeWorkspace({ children, onMemory }: { children?: ReactNode; on
   return (
     <div className="home-scroll">
       <section className="home-content" aria-labelledby="welcome-title">
-        <div className="valley-intro">
-          <div className="valley-copy">
-            <h1 id="welcome-title">
-              {temporary ? 'Temporary chat' : category || 'What’s on your mind?'}
-            </h1>
-            {category && <p>New chat in this category</p>}
-            {temporary && <p>Memory is off. Messages disappear when you leave.</p>}
-          </div>
+        <div className="home-intro">
+          <HomeEmblem />
+          <h1 id="welcome-title">
+            {temporary ? 'Temporary chat' : category || 'What’s on your mind?'}
+          </h1>
+          {category && <p>New chat in this category</p>}
+          {temporary && <p>Memory is off. Messages disappear when you leave.</p>}
         </div>
         {children}
         <div className="quick-starts" role="group" aria-label="Quick starts">

@@ -1,6 +1,6 @@
 import {create} from 'zustand'
 export type ApiModel={id:string;provider:string;model:string;host:string}
-export type ApiInput={op:'add'|'remove'|'list'; id?:string;provider?:string;model?:string;url?:string;key?:string}
+export type ApiInput={op:'add'|'remove'|'list'|'discover'|'select'|'discard';format?:string;auth?:string; id?:string;provider?:string;model?:string;url?:string;key?:string}
 export const useApi=create<{items:ApiModel[];selected?:ApiModel}>(()=>({items:[]}))
 export function selectApi(selected?:ApiModel){
   useApi.setState({selected})

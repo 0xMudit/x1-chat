@@ -20,7 +20,7 @@ Start with [a screen reader label for Yuri](https://github.com/0xMudit/x1-chat/i
 
 - Choose one of **100 skills** from the sparkle button, or save your own in Settings → Skills. Try `/flashcards Explain photosynthesis`. Use `/cmd open` to pick a folder for local file commands.
 - Click **Talk to Yuri** to start listening. Say “stop Yuri” to finish. Manage voice, shortcuts and sharing in **Settings → Yuri**.
-- Keep local Qwen or add an optional text API in **Settings → API models**. OpenAI, Claude and compatible endpoints receive your prompt, skill instructions and recent exchanges with that API. Keys stay in memory for this session. Provider charges may apply.
+- Keep local Qwen or add an optional text API in **Settings → API models**. [Choose a provider or custom HTTPS endpoint](docs/personal-chat.md#api-models) and browse its models or enter a model ID. The selected provider receives your prompt, skill instructions and recent exchanges with that API. Keys stay in memory for this session. Provider charges may apply.
 - Review or clear learned suggestions in Settings → Chat. Remember specific [plugin lookup approvals](docs/plugins.md) and read formatted results. When the next verified update is ready, choose **Update** or **Later**.
 
 [Read the skills, API and local commands guide](docs/personal-chat.md)

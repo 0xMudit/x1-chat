@@ -11,7 +11,7 @@ declare global {
   interface Window {
     yuri?: {
       terminal(command:string):Promise<string>
-      apiModels(input:import('@/lib/api-models').ApiInput):Promise<{items?:import('@/lib/api-models').ApiModel[];error?:string}>
+      apiModels(input:import('@/lib/api-models').ApiInput):Promise<{items?:import('@/lib/api-models').ApiModel[];error?:string;id?:string;models?:string[]}>
       apiChat(arg:{id:string;request:string;messages:{role:string;content:string}[]}):Promise<{text?:string;error?:string}>
       apiCancel(request:string):Promise<void>
       modelLibrary():Promise<import('./ModelPicker').Library>
