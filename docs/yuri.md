@@ -4,7 +4,11 @@ Yuri is the voice and computer-control assistant in [X1 Chat](https://x1-chat-0x
 
 ## Your first request
 
-1. Open X1 Chat and finish the welcome screen. Press **Ctrl+Shift+Y** or click **Yuri**.
+In the Windows development build, click **Talk to Yuri** for immediate listening. Use **Stop Yuri**, say “stop Yuri” or press **Ctrl+Alt+Y** to end the session. Check uncertain transcripts inline.
+
+For a wake phrase instead, follow these steps.
+
+1. Open **Settings → Yuri**. This section also contains microphone tests, voice settings, window sharing and shortcuts.
 2. Choose **Hey Yuri** to enable local wake listening for this session. Wait for **Say “Hey Yuri”**.
 3. Say **“Hey Yuri”** on its own. When the status changes to **Listening**, ask **“What time is it?”**.
 4. Wait for the reply. After a brief pause, Yuri listens for the wake phrase again. Choose **Pause voice** or press **Ctrl+Alt+Y** when finished.

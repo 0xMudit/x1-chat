@@ -9,6 +9,8 @@ import { estimateTokens, formatTokenCount } from '@/lib/utils'
 import { MAX_IMAGES } from '@/lib/validate'
 import { Button } from '@/components/ui/button'
 import {ImageTools} from './ImageTools'
+import {SkillPicker} from './Skills'
+import {useApi} from '@/lib/api-models'
 import { ModelPicker } from './ModelPicker'
 import { usePredictions } from './usePredictions'
 import { usePlugins } from './usePlugins'
@@ -59,7 +61,8 @@ interface Props {
 }
 
 export function Composer({ onSubmit, onStop, home=false }: Props) {
-  const { replies, online, chats, activeId, settings } = useStore()
+  const { replies, online:localReady, chats, activeId, settings } = useStore()
+  const api=useApi(s=>activeId?.startsWith('temp-')?undefined:s.selected)
   const generating = !!replies[activeId || '']
   const changing = useStore(s => s.changingModel)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -71,12 +74,13 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
   const [attachError, setAttachError] = useState('')
   const [tokenCount, setTokenCount] = useState(0)
   const [searchText, setSearchText] = useState('')
+  const online=localReady||!!api||/^\/cmd(?:\s|$)/i.test(searchText)
   const lookup = lookupRequest(searchText)
   const autoWeather = useDesk(d=>d.autoWeather)
   const [hasText, setHasText] = useState(false)
 
   const [source,setSource]=useState<SourceFile & { size: number }>()
-  const predictions=usePredictions(textareaRef,false,!!activeId?.startsWith('temp-'),!!plugins.panel || !!source || !!attachments.length)
+  const predictions=usePredictions(textareaRef,false,!!api||!!activeId?.startsWith('temp-'),!!plugins.panel || !!source || !!attachments.length)
   const [editing,edit]=useState(-1)
   const [loading,load]=useState(false)
   const readingFiles = useRef(false)
@@ -194,6 +198,10 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
     const ta = textareaRef.current
     if (!ta) return
     const text = ta.value.trim()
+    if((api||/^\/cmd\b/i.test(text)) && (source||attachments.length)){
+      setAttachError('Use a local chat model for attachments. Remove attachments to continue here.')
+      return
+    }
     if (!text || generating || !online || changing) return
     if ((source||attachments.length)&&/(?:^|\s)@[a-z][\w-]*(?=\s|:|$)/i.test(text)) {
       setAttachError('Plugins receive text only. Remove the attachment or the @mention first.')
@@ -277,6 +285,8 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
         </div>
       )}
 
+      <div id="yuri-inline" />
+      {api && <p className="mx-auto mb-2 max-w-[740px] truncate text-center text-xs text-primary">API chat · Sending text to {api.host} · <button className="underline" onClick={()=>useApi.setState({selected:undefined})}>Switch to local</button></p>}
       <form id="chatForm" onSubmit={handleSubmit} className="mx-auto max-w-[740px]">
         <div
           className="prompt-box"
@@ -332,6 +342,13 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
             {providers[lookup.kind]+(lookup.kind==='weather' && autoWeather && !activeId?.startsWith('temp-') ? ' · City sent on submit' : ' · Review before sharing')}
           </p>}
           <div className="composer-tools">
+            <SkillPicker insert={prefix=>{
+              const ta=textareaRef.current
+              if(!ta)return
+              ta.value=prefix+ta.value.replace(/^\/[a-z0-9-]+\s+/i,'')
+              ta.dispatchEvent(new Event('input',{bubbles:true}))
+              requestAnimationFrame(()=>ta.focus())
+            }}/>
             <ModelPicker />
           </div>
           <div id="yuri-slot" className="yuri-slot"/>

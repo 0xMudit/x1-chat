@@ -12,6 +12,9 @@ import { Switch } from './ui/switch'
 import { Textarea } from './ui/textarea'
 import { UpdateButton } from './UpdateBanner'
 import { X1Mark } from './X1Mark'
+import {ApiModels} from './ApiModels'
+import {Skills} from './Skills'
+import {Sparkles,Cloud} from 'lucide-react'
 import { Connections } from './Connections'
 import { Unplug } from 'lucide-react'
 import metadata from '../package.json'
@@ -24,6 +27,8 @@ const pages = [
   { title: 'Yuri', icon: AudioLines, detail: 'Choose the voice you hear and the microphone Yuri uses.' },
   { title: 'Connections', icon: Unplug, detail: 'Connect tools to chat and Yuri. Manage access and saved approvals.' },
   { title: 'Updates', icon: RefreshCw, detail: 'Manage updates for the Windows beta.' },
+  { title:'Skills', icon:Sparkles, detail:'Use a slash command in chat to apply instructions to one message. Type /cmd for local folder commands.' },
+  { title:'API models', icon:Cloud, detail:'Connect OpenAI, Claude or a compatible text API for this session.' },
 ] as const
 
 function Row({ title, hint, children, wide }: { title: string; hint: string; children: ReactNode; wide?: boolean }) {
@@ -252,6 +257,11 @@ function Engine() {
 }
 
 function YuriSettings() {
+  useEffect(()=>{
+    const sync=()=>window.dispatchEvent(new Event('x1-yuri-settings'))
+    sync()
+    return ()=>{queueMicrotask(sync)}
+  },[])
   const [language,setLanguage]=useState('en')
   const [progress,setProgress]=useState<number|null>(null)
   useEffect(()=>{
@@ -272,6 +282,7 @@ function YuriSettings() {
     return () => { active = false }
   }, [])
   return <>
+    <div id="yuri-settings"/>
     <h3>Speech</h3>
     <Row title="Voice input" hint="Hindi and Hinglish use a 57 MiB offline speech pack. Review each transcript before running it. Wake words and stop commands stay in English." wide>
       <select aria-label="Voice input" value={language} disabled={progress!==null} onChange={async e=>{
@@ -290,7 +301,7 @@ function YuriSettings() {
       </select>
     </Row>
     {progress!==null&&<p role="status">Preparing speech pack · {progress}%</p>}
-    <Row title="Reply voice" hint="Preview voices in Talk to Yuri under Voice & microphone." wide>
+    <Row title="Reply voice" hint="Preview voices in Voice & microphone above." wide>
       <select aria-label="Reply voice" value={voice} onChange={e => saveDesk({ voice: e.target.value })}>
         {Array.from(new Set(['Yuri', 'Heart', 'Bella', ...voices, voice])).map(v => <option key={v} value={v}>{v === 'Yuri' ? 'Yuri · Film voice' : v}</option>)}
       </select>
@@ -351,6 +362,8 @@ export function SettingsPage({ onBack, start='Appearance' }: { onBack: () => voi
         {index === 3 && <YuriSettings />}
         {index === 4 && <Connections />}
         {index === 5 && <Updates />}
+        {index === 6 && <Skills/>}
+        {index === 7 && <ApiModels/>}
       </div>
     </main>
   </div>

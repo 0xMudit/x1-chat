@@ -1,3 +1,4 @@
+import {withServerId} from '@/lib/api-models'
 import {forget} from '@/lib/workspace'
 import { create } from 'zustand'
 import type { Chat, Message, Settings } from '@/types'
@@ -312,7 +313,7 @@ export const useStore = create<Store>((set, get) => ({
       set({
         chats: get().chats.map(c =>
           c.id === chatId
-            ? { ...c, messages: c.messages.map(m => m.id === localId ? { ...m, id: data.id } : m) }
+            ? { ...c, messages: c.messages.map(m => m.id === localId ? withServerId(m,data.id) : m) }
             : c
         ),
       })

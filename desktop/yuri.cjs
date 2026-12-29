@@ -102,6 +102,8 @@ function attachYuri(win, url, engine) {
   }
   require('./synth.cjs').renderer(win,register,app)
   require('./project.cjs').attach(register,win)
+  require('./providers.cjs').attach(register,win,dialog)
+  require('./terminal.cjs').attach(register,win,dialog)
   win.once('closed',stop)
   app.once('before-quit',stop)
   const session=require('./yuri-session.cjs').connect(win,register,stop,{

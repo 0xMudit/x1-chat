@@ -1,4 +1,5 @@
 'use client'
+import {useApi} from '@/lib/api-models'
 
 import { useState, type ReactNode } from 'react'
 import {
@@ -20,6 +21,7 @@ const starts = [
 ]
 
 export function HomeWorkspace({ children, onMemory }: { children?: ReactNode; onMemory?: () => void }) {
+  const cloud=useApi(s=>s.selected)
   const memoryOn = useDesk(d => d.memoryOn)
   const [offset, setOffset] = useState(0)
   const temporary = useStore(s => s.activeId?.startsWith('temp-'))
@@ -58,8 +60,8 @@ export function HomeWorkspace({ children, onMemory }: { children?: ReactNode; on
         </div>
       </section>
       <div className="home-privacy">
-        <span><Lock size={13} aria-hidden="true" />{temporary ? 'Temporary chat' : 'Chats stay on this device'}</span>
-        {!temporary && onMemory && <button type="button" onClick={onMemory} title="Manage local memory">
+        <span><Lock size={13} aria-hidden="true" />{temporary ? 'Temporary chat' : cloud ? 'API chat · Text shared with provider' : 'Chats stay on this device'}</span>
+        {!temporary && !cloud && onMemory && <button type="button" onClick={onMemory} title="Manage local memory">
           <Brain size={14} aria-hidden="true" />Memory {memoryOn ? 'on' : 'off'}
         </button>}
       </div>

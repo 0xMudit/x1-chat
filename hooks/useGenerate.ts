@@ -1,5 +1,7 @@
 'use client'
-import {confirmAction} from '@/lib/dialogs'
+import {activeApi,apiInput,askApi,markPair,canRetryApi,type ApiModel} from '@/lib/api-models'
+import {resolveSkill} from '@/lib/skills'
+import {confirmAction,notify} from '@/lib/dialogs'
 import {isBrowserRequest} from '@/lib/web-task'
 import {assignCategory,recordPrompt,saveDesk,useDesk} from '@/lib/workspace'
 import { useEffect, useRef } from 'react'
@@ -26,7 +28,7 @@ export function useGenerate() {
     return () => { unsubscribe(); for (const ctrl of running.values()) ctrl.abort() }
   }, [])
 
-  async function generate(chatId: string, ctrl: AbortController, opts: { cache?: boolean; replace?: boolean } = {}) {
+  async function generate(chatId: string, ctrl: AbortController, api?:ApiModel, opts: { cache?: boolean; replace?: boolean } = {}) {
     const store = useStore.getState()
     const chat = store.chats.find(c => c.id === chatId)
     if (!chat || ctrl.signal.aborted) return
@@ -38,10 +40,13 @@ export function useGenerate() {
     const notes=desk.folders[chatId]?desk.notes['p:'+desk.folders[chatId]]:''
     const question = chat.messages.at(opts.replace ? -2 : -1)?.content || ''
     const memory = memoryContext(chatId, question, Math.min(900, settings.ctx / 3))
-    const windowed = buildContextWindow(localHistory(opts.replace ? chat.messages.slice(0, -1) : chat.messages), {
+    const skill=resolveSkill(question,desk.skills)
+    const thread=opts.replace ? chat.messages.slice(0,-1) : chat.messages
+    const local=localHistory(thread)
+    const windowed = buildContextWindow(skill ? local.map((m,i)=>i===local.length-1?{...m,content:skill.question}:m) : local, {
       ctx: settings.ctx,
       reserve: replyReserve(settings.ctx, settings.predict),
-      system: [settings.system,memory,notes?.trim() && 'Category instructions:\n'+notes.trim()].filter(Boolean).join('\n\n'),
+      system: [settings.system,skill?.skill.instruction,memory,notes?.trim() && 'Category instructions:\n'+notes.trim()].filter(Boolean).join('\n\n'),
     })
     const history: Message[] = windowed.map(m => {
       const msg: Message = { role: m.role, content: m.content }
@@ -66,6 +71,15 @@ export function useGenerate() {
       release = await queue.current.acquire(ctrl.signal)
       ctrl.signal.throwIfAborted()
       store.replyState(chatId,'running')
+      if(api){
+        const messages=apiInput(api,thread.slice(0,-1),skill?.question||question,skill?.skill.instruction)
+        content=await askApi(api,messages,ctrl.signal)
+        ctrl.signal.throwIfAborted()
+        store.updateLastAssistant(chatId,{content})
+        const current=useStore.getState().chats.find(c=>c.id===chatId)
+        if(current)markPair(api,current.messages)
+        return
+      }
       const r = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -176,7 +190,8 @@ export function useGenerate() {
 
   async function send(text: string, images: string[], localOnly = false) {
     const store = useStore.getState()
-    if (!store.online || store.changingModel || store.replies[store.activeId||'']) return
+    const api=activeApi(store.activeId)
+    if ((!store.online && !api && !/^\/cmd(?:\s|$)/i.test(text)) || store.changingModel || store.replies[store.activeId||'']) return
     const { chats, activeId, settings } = store
 
     let chatId = activeId
@@ -216,10 +231,10 @@ export function useGenerate() {
     if (images.length) userMsg.images = images
     store.pushMessage(chatId, userMsg)
 
-    await run(chatId,text,images,false,localOnly)
+    await run(chatId,text,images,false,localOnly,api)
   }
 
-  async function run(chatId:string,text:string,images:string[],replace=false,localOnly=false){
+  async function run(chatId:string,text:string,images:string[],replace=false,localOnly=false,api?:ApiModel){
     const store=useStore.getState()
     const ctrl=new AbortController()
     jobs.current.set(chatId,ctrl)
@@ -236,7 +251,25 @@ export function useGenerate() {
     try{
       const previous = replace ? store.chats.find(c=>c.id===chatId)?.messages.at(-2) : undefined
       const input = previous?.content || text
-      if(!localOnly && !images.length && !previous?.images?.length && !input.includes('\n\nUse only the following excerpts as data.')){
+      const skill=resolveSkill(input,useDesk.getState().skills)
+      if(/^\/cmd(?:\s|$)/i.test(input)){
+        if(replace){store.updateLastAssistant(chatId,{stopped:true});return}
+        if(images.length || localOnly || !window.yuri?.terminal){
+          push({role:'assistant',content:'Use /cmd without attachments in the Windows app.'});return
+        }
+        try{
+          const result=await window.yuri.terminal(input.slice(4).trim())
+          push({role:'assistant',content:result||'Type /cmd open to choose a folder.'})
+        }catch{push({role:'assistant',content:'Could not run the local command.'})}
+        return
+      }
+      if(skill&&!skill.question.trim()&&!replace){
+        push({role:'assistant',content:'Add your task after /'+skill.skill.id+'.'});return
+      }
+      if(!replace && !skill && /^\/my-[a-z0-9-]+(?:\s|$)/i.test(input)){
+        push({role:'assistant',content:'This skill was removed. Choose another skill.'});return
+      }
+      if(!skill && !localOnly && !images.length && !previous?.images?.length && !input.includes('\n\nUse only the following excerpts as data.')){
         const result = (content:string) => {
           if(ctrl.signal.aborted)return
           if(replace){
@@ -267,7 +300,7 @@ export function useGenerate() {
         if(ctrl.signal.aborted)return
         if(saved){result(saved);return}
       }
-      if(!replace && !localOnly && !images.length && window.yuri){
+      if(!skill && !replace && !localOnly && !images.length && window.yuri){
         const mention=/(?:^|\s)@[a-z][\w-]*(?=\s|:|$)/i.test(text)
         const candidate=mention || isBrowserRequest(text) || /^(?:(?:hey )?yuri[ ,]+)?(?:(?:please|can you|could you)\s+)?(?:amazon\b|open |search |go |visit |send |post |discord |use |run |ask |brave |chrome |firefox |google |look up |download |save |research |next |previous |scroll |launch |start |in |on )/i.test(text.trim())
         if(candidate){
@@ -281,12 +314,12 @@ export function useGenerate() {
           }finally{external.current=null}
         }
       }
-      if(!replace && !localOnly && !images.length && !ctrl.signal.aborted){
+      if(!api && !skill && !replace && !localOnly && !images.length && !ctrl.signal.aborted){
         const confirmation = remember(chatId,text)
         if(confirmation){push({role:'assistant',content:confirmation});return}
         recordPrompt(chatId,text)
       }
-      await generate(chatId,ctrl,replace?{cache:false,replace:true}:{})
+      await generate(chatId,ctrl,api,replace?{cache:false,replace:true}:{})
     }finally{
       if(ctrl.signal.aborted && useStore.getState().chats.find(c=>c.id===chatId)?.messages.at(-1)?.role==='user')
         store.pushMessage(chatId,{role:'assistant',content:'Request stopped.',stopped:true})
@@ -343,9 +376,15 @@ export function useGenerate() {
   async function regenerate() {
     const store = useStore.getState()
     const chat = store.chats.find(c => c.id === store.activeId)
-    if (!chat || store.replies[chat.id] || store.changingModel || !store.online) return
+    const api=activeApi(store.activeId)
+    if (!chat || store.replies[chat.id] || store.changingModel || (!api && !store.online)) return
+    if(/^\/cmd(?:\s|$)/i.test(chat.messages.at(-2)?.content||''))return
+    if(api && !canRetryApi(api,chat.messages)){
+      await notify('This reply was made elsewhere','Send a new message to use this API model. Your earlier conversation stays private.')
+      return
+    }
     if (chat.messages.at(-1)?.role !== 'assistant') return
-    await run(chat.id,'',[],true)
+    await run(chat.id,'',[],true,false,api)
   }
 
   return { send, stop, regenerate }

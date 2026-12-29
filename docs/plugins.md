@@ -12,6 +12,8 @@ Choose **Enable** and review the server address. X1 checks that the expected too
 | `@Cloudflare How do I configure DNS records?` | Results from [Cloudflare Docs](https://developers.cloudflare.com/agents/model-context-protocol/cloudflare/servers-for-cloudflare/) |
 | `@DeepWiki modelcontextprotocol/typescript-sdk` | An outline of the documentation for a public repository indexed by [DeepWiki](https://docs.devin.ai/work-with-devin/deepwiki-mcp) |
 
+For supported read-only lookups, start a saved chat message with the plugin name, such as @Notion. Choose **Always allow** once to skip repeat approvals for that exact connection and operation on this PC. To reset, choose **Ask every time** in **Settings → Connections** or disable the plugin. Temporary chats, voice requests, custom tools and message sends still ask.
+
 Review the destination, tool, saved inputs and message before approving. Each message can use one plugin. The plugin receives your request without the mention. Category instructions, chat history and attachments stay out of that request. A tool result appears directly in the chat. Saved chats retain those results.
 
 ## Connect your own account

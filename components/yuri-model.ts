@@ -10,6 +10,10 @@ type Result<T> = Promise<T | {error:string}>
 declare global {
   interface Window {
     yuri?: {
+      terminal(command:string):Promise<string>
+      apiModels(input:import('@/lib/api-models').ApiInput):Promise<{items?:import('@/lib/api-models').ApiModel[];error?:string}>
+      apiChat(arg:{id:string;request:string;messages:{role:string;content:string}[]}):Promise<{text?:string;error?:string}>
+      apiCancel(request:string):Promise<void>
       modelLibrary():Promise<import('./ModelPicker').Library>
       manageModel(input:{op:string;id?:string}):Promise<{error?:string}>
       language(value?:string):Promise<{language:string;error?:string}>
