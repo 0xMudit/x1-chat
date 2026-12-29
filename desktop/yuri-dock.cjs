@@ -36,6 +36,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   })
   ipcRenderer.on('yuri:status',(_,state)=>{
     $('title').textContent=state.title
+    document.body.dataset.active=state.live||state.busy?'yes':'no'
     live=state.live
     busy=state.busy
     if($('status').textContent!==state.status){

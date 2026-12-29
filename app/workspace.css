@@ -317,3 +317,14 @@ html[data-theme=light] .user-message { background:hsl(var(--secondary)); }
 .search-empty {padding-top:4px}
 .sidebar-footer{padding-block:11px}
 .sidebar-footer>button:last-child{border:1px solid hsl(var(--sidebar-border));border-radius:11px}
+
+:root[data-accent=lagoon] { --primary: 172 62% 59%; }
+:root[data-accent=iris] { --primary: 258 88% 78%; }
+:root[data-theme=light][data-accent=lagoon] { --primary: 173 78% 26%; }
+:root[data-theme=light][data-accent=iris] { --primary: 258 53% 46%; }
+:root[data-compact=true] .assistant-message .prose :is(p,li) { margin-block:.25em; line-height:1.45; }
+@media print {
+  html,body,main,main div,.h-screen {height:auto!important;max-height:none!important;overflow:visible!important;color:#111!important;background:white!important;display:block!important}
+  #chat-sidebar,header,.reply-actions,.thread-composer,button,[aria-label="Follow-up ideas"] {display:none!important}
+}
+.api-connect input[type=checkbox]{width:16px;height:16px;min-height:0;vertical-align:middle;accent-color:hsl(var(--primary))}

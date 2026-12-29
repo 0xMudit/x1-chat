@@ -1,3 +1,4 @@
+import {profileResearch} from './dawn'
 import type { Message } from '@/types'
 
 // Keep external snippets out of unrelated turns. Retain a bounded excerpt for
@@ -14,10 +15,12 @@ export function localHistory(messages: Message[]) {
   })
 }
 
-export type Lookup = { kind: 'weather' | 'news' | 'reference'; query: string }
+export type Lookup = { kind: 'weather' | 'news' | 'reference' | 'research' | 'papers'; query: string }
 
 export function lookupRequest(input: string): Lookup | undefined {
   const request = input.trim().replace(/^(?:hey yuri[ ,]+|please )/i, '')
+  const deep=/^(?:deep research|\/research)(?: on)?(?:\s+|:\s*)([^\r\n]+)$/i.exec(request)
+  if(deep)return {kind:'research',query:deep[1].trim()}
   const explicit = request.match(/^(?:search online|search the web|look online)(?: for)?\s*[: ]\s*([\s\S]+)$/i)
   const q = (explicit?.[1] || request).trim().replace(/[?!.]+$/, '')
   const weather = /^(?:(?:what(?:['’]s| is)|how(?:['’]s| is)|tell me|show me|check|get|can you (?:check|tell me)) )?(?:the )?(?:(?:today(?:['’]s)?|current|live) )?(?:weather|temperature|forecast)(?: forecast)?(?: like)?(?: today)?(?: (?:in|for|at))?(?: (.+))?$/iu.exec(q)
@@ -34,10 +37,20 @@ export function lookupRequest(input: string): Lookup | undefined {
   return { kind: /\b(news|headlines|latest|today|recent)\b/i.test(q) ? 'news' : 'reference', query:q }
 }
 
-export const providers = { weather: 'Open-Meteo', news: 'Google News', reference: 'Wikipedia' }
+export const providers = { weather: 'Open-Meteo', news: 'Google News', reference: 'Wikipedia', papers:'Crossref',research:'Wikipedia, Crossref and Google News' }
 export const escapeText = (s: string) => s.replace(/[\r\n]+/g,' ').replace(/[\\*_\x60[\]<>~|]/g, '\\$&')
 
-export async function lookup(request: Lookup, signal: AbortSignal) {
+export async function lookup(request: Lookup, signal: AbortSignal):Promise<string> {
+  if(request.kind==='research'){
+    const kinds=['reference','papers','news'] as const
+    const titles=['Background','Scholarly sources','Recent coverage']
+    const rows=await Promise.all(kinds.map(async(kind,i)=>{
+      const body=await lookup({kind,query:request.query},signal).catch(()=>'')
+      return {title:titles[i],body:/^No (Wikipedia|matching)/.test(body)?'':body}
+    }))
+    signal.throwIfAborted()
+    return profileResearch(rows)
+  }
   const response = await fetch('/api/lookup', { method:'POST', headers:{'Content-Type':'application/json'},
     body:JSON.stringify(request), signal })
   if (!response.ok) throw Error()

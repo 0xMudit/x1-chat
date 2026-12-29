@@ -24,7 +24,7 @@ Open **Settings → API models** and paste your API key. X1 suggests a provider 
 
 For other services, choose **Custom endpoint**. Enter an HTTPS base such as `https://api.example.org/v1` or a full endpoint. Select the provider’s request format (Chat Completions, Messages or Responses) and authentication header (Bearer token, x-api-key or api-key). Keep credentials out of the URL. A provider with a different protocol requires a compatible gateway. Use **Switch to local** above the composer to return to your downloaded model.
 
-Keys remain in the desktop process for this session. Remove a connection or fully quit X1 to clear it. Closing to the system tray keeps X1 running. The provider receives the current text, the selected skill instructions and up to five immediately preceding exchanges from the same API model. Usage can incur charges. Temporary chat and Yuri use local inference. Switch back to local before adding images or documents. External plugin and search commands have their own sharing rules.
+Keys stay in memory by default. Fully quit to clear session keys. Opt into encrypted storage to restore a connection for this Windows user on launch. Remove it in Settings to forget it. Turn off streaming when connecting to servers that only support full JSON replies. Closing to the system tray keeps X1 running. The provider receives the current text, the selected skill instructions and up to five immediately preceding exchanges from the same API model. Usage can incur charges. Temporary chat and Yuri use local inference. Switch back to local before adding images or documents. External plugin and search commands have their own sharing rules.
 
 ## Prompt suggestions
 

@@ -3,10 +3,11 @@ import { HISTORY_LIMIT, learnPrompt, validExample, type PromptExample } from './
 import type { Memory } from './memory'
 import {create} from 'zustand'
 export const defaults={
+ snippets:[] as string[],accent:'sunrise',compact:false,
  skills:[] as Skill[], suggestions:true, learnSuggestions:true, promptHistory:[] as PromptExample[], memoryOn:true, memories:[] as Memory[], autoWeather:false,
  categories:[] as string[], collapsedGroups:[] as string[],
  drafts:{} as Record<string,string>,folders:{} as Record<string,string>,pins:{} as Record<string,boolean>,notes:{} as Record<string,string>,
- voice:'Yuri',speed:1,device:'',chime:true,barge:false, font:16, calm:false, contrast:false, flows:{} as Record<string,string>, templates:[] as string[],prompts:{} as Record<string,string>,mode:'Balanced',idle:0
+ wakePhrase:'Hey Yuri',voice:'Yuri',speed:1,device:'',chime:true,barge:false, font:16, calm:false, contrast:false, flows:{} as Record<string,string>, templates:[] as string[],prompts:{} as Record<string,string>,mode:'Balanced',idle:0
 }
 export type Desk=typeof defaults
 export const useDesk=create<Desk>(()=>({...defaults}))
@@ -23,6 +24,7 @@ async function loadDesk(){
  for(const k of Object.keys(defaults) as (keyof Desk)[]){
    if(v[k]!=null&&typeof v[k]===typeof defaults[k]&&Array.isArray(v[k])===Array.isArray(defaults[k]))Object.assign(init,{[k]:v[k]})
  }
+ init.snippets=init.snippets.filter(s=>typeof s==='string'&&s.length<=12000).slice(0,50)
  init.skills=init.skills.filter(validSkill)
  init.categories=categoryNames(init)
  init.collapsedGroups=init.collapsedGroups.filter(key=>typeof key==='string')

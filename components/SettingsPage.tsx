@@ -28,7 +28,7 @@ const pages = [
   { title: 'Connections', icon: Unplug, detail: 'Connect tools to chat and Yuri. Manage access and saved approvals.' },
   { title: 'Updates', icon: RefreshCw, detail: 'Manage updates for the Windows beta.' },
   { title:'Skills', icon:Sparkles, detail:'Use a slash command in chat to apply instructions to one message. Type /cmd for local folder commands.' },
-  { title:'API models', icon:Cloud, detail:'Use a provider key for this session or keep chatting on your PC.' },
+  { title:'API models', icon:Cloud, detail:'Use an API key or keep chatting locally.' },
 ] as const
 
 function Row({ title, hint, children, wide }: { title: string; hint: string; children: ReactNode; wide?: boolean }) {
@@ -47,7 +47,7 @@ function Toggle({ title, hint, value, change }: { title: string; hint: string; v
 function Appearance() {
   const theme = useStore(s => s.theme)
   const toggle = useStore(s => s.toggleTheme)
-  const { font, calm, contrast } = useDesk()
+  const { font, calm, contrast, accent, compact } = useDesk()
   return <>
     <h3>Theme</h3>
     <div className="pref-themes">
@@ -67,6 +67,8 @@ function Appearance() {
       <label className="pref-slider"><input aria-label="Text size" type="range" min="13" max="21" value={font}
         onChange={e => saveDesk({ font: +e.target.value }, 120)} /><span>{font} px</span></label>
     </Row>
+    <Row title="Accent color" hint="Choose a highlight for buttons and controls."><select aria-label="Accent color" value={accent} onChange={e=>saveDesk({accent:e.target.value})}><option value="sunrise">Sunrise</option><option value="lagoon">Lagoon</option><option value="iris">Iris</option></select></Row>
+    <Toggle title="Compact replies" hint="Use less vertical space between paragraphs." value={compact} change={compact=>saveDesk({compact})}/>
     <Toggle title="High contrast" hint="Make borders and secondary text easier to see." value={contrast} change={contrast => saveDesk({ contrast })} />
     <Toggle title="Reduce motion" hint="Limit animations and transitions." value={calm} change={calm => saveDesk({ calm })} />
   </>
@@ -263,6 +265,7 @@ function YuriSettings() {
     return ()=>{queueMicrotask(sync)}
   },[])
   const [language,setLanguage]=useState('en')
+  const [phrase,setPhrase]=useState(useDesk.getState().wakePhrase)
   const [progress,setProgress]=useState<number|null>(null)
   useEffect(()=>{
     if(!window.yuri?.language)return
@@ -284,6 +287,11 @@ function YuriSettings() {
   return <>
     <div id="yuri-settings"/>
     <h3>Speech</h3>
+    <Row title="Wake phrase" hint="Use two English words, such as Hey Yuri. Restart wake listening after changing it." wide>
+      <div className="flex items-center gap-2"><input className="min-w-0 rounded-lg border bg-transparent px-3 py-2" aria-label="Wake phrase" value={phrase} maxLength={25} onChange={e=>setPhrase(e.target.value)}/>
+        <Button size="sm" disabled={!/^[a-z]{2,12} [a-z]{2,12}$/i.test(phrase)||/^stop /i.test(phrase)} onClick={()=>{saveDesk({wakePhrase:phrase});setNotice('Wake phrase saved.')}}>Save phrase</Button>
+      </div>
+    </Row>
     <Row title="Voice input" hint="Hindi and Hinglish use a 57 MiB offline speech pack. Review each transcript before running it. Wake words and stop commands stay in English." wide>
       <select aria-label="Voice input" value={language} disabled={progress!==null} onChange={async e=>{
         const value=e.target.value
