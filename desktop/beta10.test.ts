@@ -54,16 +54,26 @@ it('does not search or save without confirmation',async()=>{
 it('saves a new plain text file with a real reference format and no path traversal',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'x1-research-'))
  const open=vi.fn()
+ vi.useFakeTimers({toFake:['Date']})
  try{
+ vi.setSystemTime(new Date('2026-01-01T23:59:59Z'))
  const done=await research('Google ../../urbanization and save notes',{open,current:()=>true,authorize:async()=>true,dir,
- get:async()=>Response.json({query:{pages:[{pageid:22,index:1,title:'Example',extract:'A short example source about the growth of cities and towns over time.'}]}}),
- ask:async()=>'Cities grow [1]'})
+ get:async()=>{
+   vi.setSystemTime(new Date('2026-01-02T23:59:59Z'))
+   return Response.json({query:{pages:[{pageid:22,index:1,title:'Example',extract:'A short example source about the growth of cities and towns over time.'}]}})
+ },
+ ask:async()=>{
+   vi.setSystemTime(new Date('2026-01-03T00:00:01Z'))
+   return 'Cities grow [1]'
+ }})
  expect(done?.reply).toContain('Downloads')
  expect(open).toHaveBeenCalledTimes(1)
  const [file]=await readdir(dir)
  expect(file).toMatch(/\.txt$/)
- expect(await readFile(join(dir,file),'utf8')).toContain('https://en.wikipedia.org/?curid=22')
- }finally{await rm(dir,{recursive:true,force:true})}
+ const saved=await readFile(join(dir,file),'utf8')
+ expect(saved).toContain('Retrieved: 2026-01-02 (UTC)')
+ expect(saved).toContain('https://en.wikipedia.org/?curid=22')
+ }finally{vi.useRealTimers();await rm(dir,{recursive:true,force:true})}
 })
 it('uses the relevant page and bounds document context',()=>{
  const result=evidence({name:'x',pages:['Ferns '.repeat(500),'Cobalt blue']},'Find cobalt',200)
