@@ -1,4 +1,5 @@
 'use client'
+import { PluginResult } from './PluginResult'
 import { requestText } from '@/lib/dialogs'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -513,7 +514,7 @@ export function Yuri({home=false}:{home?:boolean}) {
           </div>
         </div>}
         {webStatus&&<div className="flex items-center gap-2 rounded-lg border p-2 text-sm"><span role="status" className="min-w-0 flex-1 truncate">{webStatus}</span><Button size="sm" variant="outline" onClick={()=>void window.yuri?.cancelWeb()}>Stop task</Button></div>}
-        {webResult&&<details className="rounded-xl border p-3 text-xs"><summary>Tool results and steps</summary><div className="mt-2 max-h-64 overflow-y-auto whitespace-pre-wrap break-words">{webResult}</div></details>}
+        {webResult&&<details className="rounded-xl border p-3 text-xs"><summary>Tool results and steps</summary><div className="mt-2 max-h-64 overflow-y-auto whitespace-pre-wrap break-words">{webResult.includes(" returned a result.\n\n~~~text\n")?<PluginResult content={webResult}/>:webResult}</div></details>}
         {!steps && !windows && <form className="flex items-center gap-1 rounded-xl border bg-background px-2 py-1.5 focus-within:border-primary"
           onSubmit={e=>{e.preventDefault();if(input.trim())void handle(input)}}>
           <input value={input} disabled={busy} maxLength={1000} onChange={e=>setInput(e.target.value)}

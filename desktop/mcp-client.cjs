@@ -35,6 +35,28 @@ async function readResult(res,id){
 
 // Extract readable excerpts from the two documentation search formats.
 // Leave other tools and changed response formats as plain text.
+// Cut between records when possible. Slicing a JSON string destroys every hit.
+function fitResult(text){
+  if(text.length<=6000)return text
+  try{
+    const data=JSON.parse(text)
+    if(typeof data==='string')return data.slice(0,5999)+'…'
+    const rows=Array.isArray(data)?data:data?.results
+    if(Array.isArray(rows)){
+      const kept=[]
+      for(const row of rows.slice(0,12)){
+        if(JSON.stringify([...kept,row]).length>5900)break
+        kept.push(row)
+      }
+      if(kept.length){
+        if(kept.length<rows.length)kept.push('More results available. Narrow your search to see them.')
+        return JSON.stringify(kept)
+      }
+    }
+  }catch{ /* Non-JSON text. */ }
+  return text.slice(0,5999)+'…'
+}
+
 function documentation(config,text){
   const preset=require('./plugins.json').find(p=>p.url===config.url&&p.tool===config.tool)
   const excerpt=(title,url,body)=>{
@@ -104,7 +126,7 @@ async function runMcp(config,call,signal,request=fetch){
       if(result.isError)throw Error('Tool failed')
       const text=(result.content||[]).filter(c=>c.type==='text').map(c=>String(c.text)).join('\n') ||
         JSON.stringify(result.structuredContent??{})
-      return documentation(config,text).slice(0,6000)
+      return fitResult(documentation(config,text))
     }
     const tools=[]
     let cursor

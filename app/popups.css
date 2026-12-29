@@ -34,6 +34,8 @@
 .x1-popup h2{font:600 20px/1.32 'Segoe UI',system-ui,sans-serif;letter-spacing:-.035em;margin:17px 0 10px}
 .x1-popup-copy{max-height:36dvh;overflow:auto;color:var(--quiet);line-height:1.55;user-select:text}
 .x1-popup-copy p{margin:0}
+.x1-window .x1-popup-copy{max-height:none;overflow:visible}
+.x1-window .x1-popup-copy div{max-height:180px;overflow:auto}
 .x1-popup-copy div,.x1-popup input{white-space:pre-wrap;background:var(--well);color:var(--ink);padding:12px;border-radius:12px}
 .x1-popup-copy div+p,.x1-popup input{margin-top:12px}
 .x1-popup input{width:100%}

@@ -31,6 +31,6 @@ export function notify(title:string, note:string){
 }
 export function confirmClearMemory(signal?:AbortSignal){
   return confirmAction('Clear local memory?', 'Clear memory', {
-    kind:'danger',label:'Personalization',note:'Saved preferences and questions will be removed. Your original chats will stay on this device.'
+    kind:'danger',label:'Personalization',note:'Saved preferences, questions and learned suggestions will be removed. Your original chats will stay on this device.'
   },signal)
 }

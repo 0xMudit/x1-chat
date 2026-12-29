@@ -1,5 +1,5 @@
 'use client'
-import { confirmClearMemory } from '@/lib/dialogs'
+import { confirmAction, confirmClearMemory } from '@/lib/dialogs'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, AudioLines, Check, Cpu, MessageSquare, Monitor, Moon, RefreshCw, Sun } from 'lucide-react'
@@ -22,7 +22,7 @@ const pages = [
   { title: 'Chat', icon: MessageSquare, detail: 'Changes save automatically and apply to your next message.' },
   { title: 'Local model', icon: Cpu, detail: 'Manage how the model uses your computer.' },
   { title: 'Yuri', icon: AudioLines, detail: 'Choose the voice you hear and the microphone Yuri uses.' },
-  { title: 'Connections', icon: Unplug, detail: 'Connect tools to chat and Yuri. Review each external request before it runs.' },
+  { title: 'Connections', icon: Unplug, detail: 'Connect tools to chat and Yuri. Manage access and saved approvals.' },
   { title: 'Updates', icon: RefreshCw, detail: 'Manage updates for the Windows beta.' },
 ] as const
 
@@ -79,12 +79,13 @@ function updateChat(change: Partial<Settings>) {
 }
 
 function Personalization() {
-  const { suggestions, memoryOn, memories, autoWeather } = useDesk()
+  const { suggestions, memoryOn, memories, autoWeather, learnSuggestions, promptHistory } = useDesk()
+  const without=(text:string)=>promptHistory.filter(p=>p.text.toLowerCase()!==text.toLowerCase())
   return <>
     <h3>Personalization</h3>
     <div className="pref-memory">
     <Toggle title="Prompt suggestions" value={suggestions} change={suggestions=>saveDesk({suggestions})}
-      hint="Complete drafts with Tab. Suggestions stay on this device and can include recent questions when memory is on."/>
+      hint="Press Tab to complete a draft or Esc to dismiss suggestions."/>
     <Toggle title="Local memory" value={memoryOn} change={memoryOn=>saveDesk({memoryOn})}
       hint="Use preferences and up to eight recent questions in saved chats. Temporary chats always skip memory."/>
     <p className="pref-help">{memoryOn ? 'Try “I prefer short answers”. Avoid saving sensitive details.' : 'Memory is paused. Saved items are kept until you remove them.'}</p>
@@ -92,19 +93,31 @@ function Personalization() {
       {memories.map((item,i)=><div key={i} className="memory-item">
         <span className="w-20 text-xs text-muted-foreground">{item.key}</span>
         <Input aria-label={'Edit memory '+(i+1)} maxLength={240} value={item.text} onChange={e=>saveDesk({
-          memories:memories.map((m,n)=>n===i?{...m,text:e.target.value}:m)
+          promptHistory:without(item.text),memories:memories.map((m,n)=>n===i?{...m,text:e.target.value}:m)
         },150)}/>
-        <Button size="sm" variant="ghost" aria-label={'Forget memory '+(i+1)} onClick={()=>saveDesk({memories:memories.filter((_,n)=>n!==i)})}>Forget</Button>
+        <Button size="sm" variant="ghost" aria-label={'Forget memory '+(i+1)} onClick={()=>saveDesk({promptHistory:without(item.text),memories:memories.filter((_,n)=>n!==i)})}>Forget</Button>
       </div>)}
       <Button size="sm" variant="outline" className="mt-3" onClick={async()=>{
-        if(await confirmClearMemory())saveDesk({memories:[]})
+        if(await confirmClearMemory())saveDesk({memories:[],promptHistory:[]})
       }}>Clear memory</Button>
+    </details>}
+    <Toggle title="Learn from sent prompts" value={learnSuggestions} change={learnSuggestions=>saveDesk({learnSuggestions})}
+      hint={suggestions && memoryOn ? 'Use up to 40 short prompts on this PC to suggest frequent wording. Temporary chats are excluded.' : 'Paused. Turn on Prompt suggestions and Local memory to use this.'}/>
+    {!!promptHistory.length && <details><summary>Learned suggestions <span>{promptHistory.length} of 40</span></summary>
+      {promptHistory.map(({chat,text,uses},i)=><div key={chat+':'+text} className="memory-item">
+        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{text}</span>
+        <span className="text-xs text-muted-foreground">×{uses}</span>
+        <Button size="sm" variant="ghost" aria-label={'Forget suggestion '+(i+1)} onClick={()=>saveDesk({promptHistory:without(text)})}>Forget</Button>
+      </div>)}
+      <Button size="sm" variant="outline" className="mt-3" onClick={async()=>{
+        if(await confirmAction('Clear learned suggestions?', 'Clear suggestions', {kind:'danger',label:'Personalization',note:'Your chats and local memory will stay on this PC.'}))saveDesk({promptHistory:[]})
+      }}>Clear learned suggestions</Button>
     </details>}
     </div>
     <h3>Search online</h3>
     <Toggle title="Automatic weather" value={autoWeather} change={autoWeather=>saveDesk({autoWeather})}
       hint="For personal, non-commercial use. Send the city to Open-Meteo without asking each time. Temporary chats still ask."/>
-    <p className="pref-help">Use the globe to search Wikipedia or Google News. For broader web results, connect Brave Search in Connections and use @Brave.</p>
+    <p className="pref-help">Ask for an online search in your message. For broader web results, connect Brave Search in Connections and use @Brave.</p>
   </>
 }
 

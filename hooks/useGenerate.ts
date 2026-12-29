@@ -1,7 +1,7 @@
 'use client'
 import {confirmAction} from '@/lib/dialogs'
 import {isBrowserRequest} from '@/lib/web-task'
-import {assignCategory,saveDesk,useDesk} from '@/lib/workspace'
+import {assignCategory,recordPrompt,saveDesk,useDesk} from '@/lib/workspace'
 import { useEffect, useRef } from 'react'
 import { remember, recall, memoryContext } from '@/lib/memory'
 import { localHistory, lookup, lookupRequest, providers } from '@/lib/online'
@@ -277,13 +277,14 @@ export function useGenerate() {
           }
           external.current=chatId
           try{
-            if(await tryTools(text,images,ctrl,push,mention))return
+            if(await tryTools(text,images,ctrl,push,mention,!chatId.startsWith('temp-')))return
           }finally{external.current=null}
         }
       }
       if(!replace && !localOnly && !images.length && !ctrl.signal.aborted){
         const confirmation = remember(chatId,text)
         if(confirmation){push({role:'assistant',content:confirmation});return}
+        recordPrompt(chatId,text)
       }
       await generate(chatId,ctrl,replace?{cache:false,replace:true}:{})
     }finally{
@@ -294,11 +295,11 @@ export function useGenerate() {
     }
   }
 
-  async function tryTools(text:string,images:string[],ctrl:AbortController,push:(m:Message)=>void,mention:boolean){
+  async function tryTools(text:string,images:string[],ctrl:AbortController,push:(m:Message)=>void,mention:boolean,savedChat:boolean){
     if(mention&&!window.yuri?.toolRequest){push({role:'assistant',content:'Plugin requests need the Windows app.'});return true}
     if(!images.length && window.yuri?.toolRequest && (mention || /^(?:(?:hey )?yuri[ ,]+)?(?:(?:please|can you|could you)\s+)?(?:amazon\b|open |search |go to |visit |send |post |discord |use |run |ask |brave search )/i.test(text.trim()))){
       try {
-        const answer=await window.yuri.toolRequest(text)
+        const answer=await window.yuri.toolRequest(text,mention && savedChat)
         if(mention&&!answer){push({role:'assistant',content:'Select an enabled plugin and include a request.'});return true}
         if(ctrl.signal.aborted)return true
         if(answer){push({role:'assistant',content:answer.content||answer.reply});return true}
