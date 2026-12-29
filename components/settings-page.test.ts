@@ -49,6 +49,20 @@ it('navigates through dedicated settings sections without a modal', () => {
   expect(back).toHaveBeenCalledOnce()
 })
 
+it('opens the requested settings section and lets users remove an individual memory', () => {
+  act(() => {
+    useDesk.setState({ memories: [{ key:'Name', text:'Call me Mira', chat:'a' }] })
+    root.render(createElement(SettingsPage, { key:'memory', start:'Chat', onBack:back }))
+  })
+  expect(host.querySelector('main h2')?.textContent).toBe('Chat')
+  expect(host.querySelector('summary')?.textContent).toContain('1 of 24')
+  act(() => host.querySelector<HTMLButtonElement>('[aria-label="Forget memory 1"]')!.click())
+  expect(useDesk.getState().memories).toEqual([])
+  expect(host.querySelector('summary')).toBeNull()
+  act(() => root.render(createElement(SettingsPage, { key:'plugins', start:'Connections', onBack:back })))
+  expect(host.querySelector('main h2')?.textContent).toBe('Connections')
+})
+
 it('keeps the sidebar preference when restoring chat defaults', () => {
   act(() => useStore.setState({ settings: { ...original.settings, system: 'Custom', sidebarCollapsed: true } }))
   click('Chat')

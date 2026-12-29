@@ -114,3 +114,21 @@
   .pref-slider input { width: auto; flex: 1; min-width: 0 }
   .pref-number { width: 88px }
 }
+
+.pref-memory {
+  border:var(--rule); background:hsl(var(--card)/.5); border-radius:16px;
+  padding:0 18px 14px;
+}
+.pref-memory .pref-row { border:0; padding-bottom:4px }
+.pref-memory .pref-help { margin-top:5px }
+.pref-memory details { border-top:var(--rule); margin-top:16px; padding-top:12px }
+.pref-memory summary { cursor:pointer; color:hsl(var(--foreground)); font-size:.88rem; font-weight:500 }
+.pref-memory summary span { float:right; color:var(--subtle); font-size:.8rem; font-weight:400 }
+.memory-item { display:grid; grid-template-columns:5.5rem minmax(0,1fr) auto; align-items:center; gap:8px; margin-top:10px }
+.memory-item button { color:var(--subtle) }
+.memory-item button:hover { color:hsl(var(--destructive)) }
+@media(max-width:640px) {
+  .pref-memory { padding-inline:12px }
+  .memory-item { grid-template-columns:1fr auto }
+  .memory-item input { grid-area:2 / 1 / auto / -1 }
+}

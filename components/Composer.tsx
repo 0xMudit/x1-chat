@@ -84,6 +84,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
       const ta=textareaRef.current
       if(!ta)return
       if(ta.value&&!confirm('Replace your current draft?'))return
+      setSearching(false)
       ta.value=(event as CustomEvent<string>).detail
       ta.dispatchEvent(new Event('input',{bubbles:true}))
       ta.focus()
@@ -255,13 +256,9 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
         </div>
       )}
 
-      {(searching || lookup) && !source && !attachments.length && <p role="status" className="lookup-hint">
-        {lookup ? providers[lookup.kind]+(lookup.kind==='weather' && autoWeather && !activeId?.startsWith('temp-') ? ' · City sent on submit' : ' · Review before sharing') :
-          'Search online · Wikipedia, Google News or weather'}
-      </p>}
       <form id="chatForm" onSubmit={handleSubmit} className="mx-auto max-w-[740px]">
         <div
-          className="prompt-box"
+          className="prompt-box" data-search={searching}
           onClick={e=>{if(e.target===e.currentTarget) textareaRef.current?.focus()}}
           onDragOver={e => { e.preventDefault() }}
           onDrop={e => { e.preventDefault(); addImages(e.dataTransfer.files) }}
@@ -297,7 +294,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
             id="promptInput"
             ref={textareaRef}
             rows={home?2:1}
-            aria-label="Message X1 Chat" placeholder="Message X1 Chat or type @ for plugins…"
+            aria-label="Message X1 Chat" placeholder={searching ? "Search online for a topic, news or weather…" : "Message X1 Chat or type @ for plugins…"}
             {...plugins.props}
             onClick={plugins.check} onBlur={plugins.close}
             onKeyUp={e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key))plugins.check()}}
@@ -306,10 +303,15 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
             className="max-h-[200px] min-h-[40px] flex-1 resize-none rounded-none border-0 bg-transparent px-1.5 py-2 text-[14.5px] leading-relaxed shadow-none focus-visible:border-transparent focus-visible:ring-0"
           />
 
+          {(searching || lookup) && !source && !attachments.length && <p role="status" className="lookup-hint">
+            <Globe2 aria-hidden="true" size={14} />
+            {lookup ? providers[lookup.kind]+(lookup.kind==='weather' && autoWeather && !activeId?.startsWith('temp-') ? ' · City sent on submit' : ' · Review before sharing') :
+              'Search online · Wikipedia, Google News or weather'}
+          </p>}
           <div className="composer-tools">
             <button type="button" aria-pressed={searching} aria-label="Search online" title="Search online for this message"
-              onClick={()=>{setSearching(v=>!v);textareaRef.current?.focus()}}>
-              <Globe2 size={18} aria-hidden="true"/>
+              onClick={()=>{setSearching(v=>!v);setAttachError('');textareaRef.current?.focus()}}>
+              <Globe2 size={17} aria-hidden="true"/><span>Search</span>
             </button>
             <ModelPicker />
           </div>

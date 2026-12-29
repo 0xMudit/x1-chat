@@ -81,21 +81,23 @@ function Personalization() {
   const { memoryOn, memories, autoWeather } = useDesk()
   return <>
     <h3>Personalization</h3>
+    <div className="pref-memory">
     <Toggle title="Local memory" value={memoryOn} change={memoryOn=>saveDesk({memoryOn})}
-      hint="Remember preferences and up to eight recent questions across saved chats on this device. Temporary chats never use memory."/>
-    <p className="pref-help">Try “I prefer short answers” or “Remember that I study physics”. Keep sensitive details out of memory. Turning memory off pauses learning and recall.</p>
-    {!!memories.length && <details className="py-3"><summary className="cursor-pointer">Review memory ({memories.length})</summary>
-      {memories.map((item,i)=><div key={i} className="flex items-center gap-2 py-1">
+      hint="Use preferences and up to eight recent questions in saved chats. Temporary chats always skip memory."/>
+    <p className="pref-help">{memoryOn ? 'Try “I prefer short answers”. Avoid saving sensitive details.' : 'Memory is paused. Saved items are kept until you remove them.'}</p>
+    {!!memories.length && <details><summary>Review memory <span>{memories.length} of 24</span></summary>
+      {memories.map((item,i)=><div key={i} className="memory-item">
         <span className="w-20 text-xs text-muted-foreground">{item.key}</span>
         <Input aria-label={'Edit memory '+(i+1)} maxLength={240} value={item.text} onChange={e=>saveDesk({
           memories:memories.map((m,n)=>n===i?{...m,text:e.target.value}:m)
         },150)}/>
-        <Button size="sm" variant="ghost" onClick={()=>saveDesk({memories:memories.filter((_,n)=>n!==i)})}>Forget</Button>
+        <Button size="sm" variant="ghost" aria-label={'Forget memory '+(i+1)} onClick={()=>saveDesk({memories:memories.filter((_,n)=>n!==i)})}>Forget</Button>
       </div>)}
       <Button size="sm" variant="outline" className="mt-3" onClick={()=>{
         if(confirm('Clear local memory? Your original chats will stay on this device.'))saveDesk({memories:[]})
       }}>Clear memory</Button>
     </details>}
+    </div>
     <h3>Search online</h3>
     <Toggle title="Automatic weather" value={autoWeather} change={autoWeather=>saveDesk({autoWeather})}
       hint="Send the city in weather questions to Open-Meteo without asking each time. Temporary chats still ask."/>
@@ -124,6 +126,7 @@ function Chat() {
       updateChat({ system: pending.current })
   }, [])
   return <>
+    <Personalization />
     <h3>Instructions</h3>
     <div className="pref-tools">
       <select aria-label="Personality" value={Object.keys(options).find(k => options[k] === system) ?? ''}
@@ -148,7 +151,6 @@ function Chat() {
       placeholder="For example, give a short answer first, then explain the details."
       onChange={e => { setDraft(e.target.value); setNotice('') }} onBlur={savePrompt} />
     <p className="pref-help" role="status">{notice || (system.length > 8000 ? 'Presets can contain up to 8,000 characters.' : 'These instructions apply to all chats. Leave blank to use the default behavior.')}</p>
-    <Personalization />
     <h3>Conversations</h3>
     <Toggle title="Auto-generate chat titles" hint="Name a new chat from its first message." value={settings.autoTitle} change={autoTitle => updateChat({ autoTitle })} />
     <Toggle title="Show performance stats" hint="Show token counts and generation speed." value={settings.showPerf} change={showPerf => updateChat({ showPerf })} />
@@ -304,8 +306,8 @@ function Updates() {
   </>
 }
 
-export function SettingsPage({ onBack, plugins=false }: { onBack: () => void; plugins?:boolean }) {
-  const [index, select] = useState(plugins?4:0)
+export function SettingsPage({ onBack, start='Appearance' }: { onBack: () => void; start?:typeof pages[number]['title'] }) {
+  const [index, select] = useState(() => pages.findIndex(page => page.title === start))
   const page = pages[index]
   const content = useRef<HTMLElement>(null)
   useEffect(() => {

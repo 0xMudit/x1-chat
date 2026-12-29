@@ -4,6 +4,8 @@ This folder holds the roadmap for X1 Chat. Each file is one story with a user st
 
 To claim a story, open a GitHub issue or comment on the existing issue. Then follow [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
+[Desktop feature stories and release checks](../desktop-feature-stories.md) cover the current desktop experience and the local personal chat branch.
+
 ## Story list
 
 | # | Story | Size | Depends on | Status |
