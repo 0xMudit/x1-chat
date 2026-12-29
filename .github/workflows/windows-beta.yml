@@ -87,10 +87,11 @@ jobs:
           node scripts/check-models.cjs "$env:LOCALAPPDATA/Programs/x1-chat"
           if ($LASTEXITCODE) { throw 'Packaged startup or model inference failed' }
           # Read the previous signed update as data only. Never run it or fetch the model for patch creation.
-          $base = "https://github.com/0xMudit/x1-chat/releases/download/v2.0.2-beta.21"
+          $baseline = (Get-Content scripts/patch-base.json -Raw | ConvertFrom-Json).version
+          $base = "https://github.com/0xMudit/x1-chat/releases/download/v$baseline"
           $prior = Join-Path $env:RUNNER_TEMP 'previous-update'
           New-Item -ItemType Directory -Force -Path $prior | Out-Null
-          foreach ($asset in 'X1-Chat-Update-2.0.2-beta.21.exe','x1-win-x64-v1.json') {
+          foreach ($asset in "X1-Chat-Update-$baseline.exe",'x1-win-x64-v1.json') {
             curl.exe --proto '=https' --proto-redir '=https' -fsSL --retry 3 -o "$prior/$asset" "$base/$asset"
             if ($LASTEXITCODE) { throw 'Baseline download failed' }
           }
