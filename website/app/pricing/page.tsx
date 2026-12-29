@@ -82,7 +82,7 @@ export default async function PricingPage() {
   const release = await getLatestRelease();
   const billing = Boolean(process.env.STRIPE_SECRET_KEY);
   if (!billing) return (
-    <main className="launch">
+    <main id="main-content" tabIndex={-1} className="launch">
       <section className="intro">
         <div className="kicker">Public beta</div>
         <h1>Free for Windows</h1>
@@ -93,7 +93,7 @@ export default async function PricingPage() {
     </main>
   );
   return (
-    <main>
+    <main id="main-content" tabIndex={-1}>
       <section className="section" style={{ paddingTop: 48 }}>
         <div className="container">
           <div className="section-head">

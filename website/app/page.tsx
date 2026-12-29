@@ -33,7 +33,7 @@ const questions = [
 export default async function Home() {
   const release = await getLatestRelease();
   return (
-    <main className="launch">
+    <main id="main-content" tabIndex={-1} className="launch">
       <section className="intro">
         <a className="release-note" href="#windows"><i />Windows Beta 20 is here<ArrowUpRight size={14} /></a>
         <h1>Your AI. <em>On device.</em></h1>

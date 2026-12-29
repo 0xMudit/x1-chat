@@ -44,7 +44,7 @@ export const metadata: Metadata = {
 
 export default function BlogPage() {
   return (
-    <main className="launch blog">
+    <main id="main-content" tabIndex={-1} className="launch blog">
       <section className="blog-hero">
         <div className="kicker">The X1 Journal</div>
         <div className="blog-hero-row">
