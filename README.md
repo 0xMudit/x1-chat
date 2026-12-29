@@ -223,13 +223,28 @@ For local packaging after the production build, run scripts/prepare-server.mjs, 
 
 ## Environment variables
 
+X1 Chat runs locally without any paid or cloud API keys. All variables below are optional — copy [`.env.local.example`](.env.local.example) to `.env.local` for the app (or put the website variables in `website/.env.local`). Real `.env*` files are ignored by git.
+
+### App
+
 | Name | Required | Purpose |
 | --- | --- | --- |
-| `X1_ENGINE_URL` | No | llama.cpp server URL. Default: `http://127.0.0.1:8080` (see `lib/engine.ts`) |
-| `X1_DB_PATH` | No | SQLite file path. Default: `data/x1chat.db` (see `lib/db.ts`) |
-| `X1_RESPONSE_CACHE_TTL_MS` | No | Reply cache TTL in milliseconds. Default: `600000` (10 minutes). `0` disables the cache (see `lib/response-cache.ts`) |
-| X1_ENGINE_KEY | No | API key for a standalone llama.cpp server. Desktop generates a fresh key per session. |
-| `DATABASE_URL` | No | Only for the optional cloud Neon layer (`lib/neon-db.ts`). Not used by the app by default. |
+| `X1_ENGINE_URL` | No | llama.cpp server URL. Default: `http://127.0.0.1:8080` (see `lib/engine.ts`). |
+| `X1_ENGINE_KEY` | No | API key for a standalone llama.cpp server. Desktop generates a fresh key per session (see `lib/engine.ts`). |
+| `X1_ACTIVE_MODEL` | No | Path to a file containing the active model ID. Falls back to `Qwen3.5-0.8B` (see `lib/engine.ts`). |
+| `X1_DB_PATH` | No | SQLite file path. Default: `data/x1chat.db` (see `lib/db.ts`). |
+| `X1_RESPONSE_CACHE_TTL_MS` | No | Reply cache TTL in milliseconds. Default: `600000` (10 minutes). `0` disables the cache (see `lib/response-cache.ts`). |
+| `X1_MAX_PERFORMANCE` | No | Enabled by default; set to `0` to disable max-performance CPU thread/batch defaults (see `lib/performance.ts`). |
+| `DATABASE_URL` | No | Only for the optional cloud Neon Postgres layer (`lib/neon-db.ts`). Not used by default. |
+
+### Shared / Website (`website/`)
+
+| Name | Required | Purpose |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | No | Public site origin for metadata, blog links, and checkout redirects. Default: `https://x1-chat-0x-mudit.vercel.app` (see `app/layout.tsx`, `website/`). |
+| `STRIPE_SECRET_KEY` | No | Stripe secret key for website checkout/pricing (`website/lib/stripe.ts`). Without it, `POST /api/checkout` returns `503`. |
+| `STRIPE_PUBLISHABLE_KEY` | No | Stripe publishable key for the website (`website/lib/stripe.ts`). Default: empty string. |
+| `STRIPE_WEBHOOK_SECRET` | No | Stripe webhook signing secret (`website/app/api/webhooks/stripe/route.ts`). Needed only when handling webhooks (returns `500` if unset). |
 
 ## Docker
 

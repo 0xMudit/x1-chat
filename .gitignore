@@ -10,6 +10,7 @@ tsconfig.tsbuildinfo
 *.db-wal
 *.db-shm
 .env*
+!.env.local.example
 npm-debug.log*
 *.log
 
