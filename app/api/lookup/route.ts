@@ -42,7 +42,7 @@ async function search({kind,query}: Lookup, signal: AbortSignal) {
     const low=d.temperature_2m_min[0], high=d.temperature_2m_max[0], rain=d.precipitation_probability_max[0]
     if (![c.temperature_2m,c.weather_code,c.relative_humidity_2m,low,high].every(Number.isFinite) ||
         !/^\d{4}-\d{2}-\d{2}T\d\d:\d\d$/.test(c.time)) throw Error()
-    const place = [city.name,city.admin1,city.country].filter(Boolean).map(escapeText).join(', ')
+    const place = [city.name,city.admin1,city.country].filter((part): part is string=>typeof part==='string' && part.length>0).map(escapeText).join(', ')
     const chance = Number.isFinite(rain) ? ' · Peak chance of precipitation '+rain+'%' : ''
     return {answer:'**'+place+'** · '+c.time.replace('T',' ')+' local time\n\n**'+c.temperature_2m+'°C**, '+weatherCode(c.weather_code)+' · '+c.relative_humidity_2m+'% humidity\n\nToday’s range '+low+'°C to '+high+'°C'+chance+
       '\n\n[Open-Meteo](https://open-meteo.com/) · [GeoNames](https://www.geonames.org/)'}
