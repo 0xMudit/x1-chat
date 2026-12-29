@@ -1,4 +1,5 @@
 'use client'
+import {focusAfterRender} from '@/lib/focus'
 import metadata from '../package.json'
 import { X1Mark } from './X1Mark'
 import { useRef, useState } from 'react'
@@ -79,7 +80,7 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
   function visit(id:string) {
     setActiveId(id)
     onClose()
-    requestAnimationFrame(()=>document.getElementById('promptInput')?.focus())
+    focusAfterRender('#promptInput')
   }
 
   function newChat(category = '') {
@@ -87,7 +88,7 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
     if (category) toggleGroup('folder:' + category, true)
     setActiveId(null, category)
     onClose()
-    requestAnimationFrame(() => document.getElementById('promptInput')?.focus())
+    focusAfterRender('#promptInput')
   }
 
   function openRename(c: Chat) {
