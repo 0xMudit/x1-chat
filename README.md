@@ -2,7 +2,7 @@
 
 **Chat with a local model. Ask Yuri to help across Windows apps.** Draft a reply, ask about an image or move text between two windows you approve. Local chat works without an account, API key or Ollama.
 
-[Windows Beta 21](https://x1-chat-0x-mudit.vercel.app/download) · [Android beta](https://x1-chat-0x-mudit.vercel.app/download#android) · [Build from source](#build-from-source-on-windows-x64) · [Roadmap](https://x1-chat-0x-mudit.vercel.app/roadmap) · [Discussions](https://github.com/0xMudit/x1-chat/discussions)
+[Windows Beta 22](https://x1-chat-0x-mudit.vercel.app/download) · [Android beta](https://x1-chat-0x-mudit.vercel.app/download#android) · [Build from source](#build-from-source-on-windows-x64) · [Roadmap](https://x1-chat-0x-mudit.vercel.app/roadmap) · [Discussions](https://github.com/0xMudit/x1-chat/discussions)
 
 [![Watch Hey Yuri, a 30-second Windows demo](website/public/yuri-poster.jpg)](https://x1-chat-0x-mudit.vercel.app/#watch-yuri)
 
@@ -16,11 +16,17 @@ Start with [a screen reader label for Yuri](https://github.com/0xMudit/x1-chat/i
 
 [Find a first issue by topic](https://x1-chat-0x-mudit.vercel.app/contributors#start) · [Set up your fork](CONTRIBUTING.md) · [Ask for guidance](https://github.com/0xMudit/x1-chat/discussions/categories/q-a)
 
+## What’s new in Beta 22
+
+- Press **↑** from an empty prompt box or the beginning of your draft to browse earlier prompts in this chat. Press **↓** to return to your draft. Editing a recalled prompt starts a new draft.
+- Paste your key in **Settings → API models**, check the destination and choose **Find models**. Search for a model or enter its ID. Nine provider presets and [custom HTTPS endpoints](docs/personal-chat.md#api-models) are available for text chat.
+- Look for the running version under the X1 Chat name on startup and a small origami bird on the new chat screen.
+
 ## What’s new in Beta 21
 
 - Choose one of **100 skills** from the sparkle button, or save your own in Settings → Skills. Try `/flashcards Explain photosynthesis`. Use `/cmd open` to pick a folder for local file commands.
 - Click **Talk to Yuri** to start listening. Say “stop Yuri” to finish. Manage voice, shortcuts and sharing in **Settings → Yuri**.
-- Keep local Qwen or add an optional text API in **Settings → API models**. OpenAI, Claude and compatible endpoints receive your prompt, skill instructions and recent exchanges with that API. Keys stay in memory for this session. Provider charges may apply.
+- Keep local Qwen or add an optional text API in **Settings → API models**. [Choose a provider or custom HTTPS endpoint](docs/personal-chat.md#api-models) and browse its models or enter a model ID. The selected provider receives your prompt, skill instructions and recent exchanges with that API. Keys stay in memory for this session. Provider charges may apply.
 - Review or clear learned suggestions in Settings → Chat. Remember specific [plugin lookup approvals](docs/plugins.md) and read formatted results. When the next verified update is ready, choose **Update** or **Later**.
 
 [Read the skills, API and local commands guide](docs/personal-chat.md)

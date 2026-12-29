@@ -28,7 +28,7 @@ const pages = [
   { title: 'Connections', icon: Unplug, detail: 'Connect tools to chat and Yuri. Manage access and saved approvals.' },
   { title: 'Updates', icon: RefreshCw, detail: 'Manage updates for the Windows beta.' },
   { title:'Skills', icon:Sparkles, detail:'Use a slash command in chat to apply instructions to one message. Type /cmd for local folder commands.' },
-  { title:'API models', icon:Cloud, detail:'Connect OpenAI, Claude or a compatible text API for this session.' },
+  { title:'API models', icon:Cloud, detail:'Use a provider key for this session or keep chatting on your PC.' },
 ] as const
 
 function Row({ title, hint, children, wide }: { title: string; hint: string; children: ReactNode; wide?: boolean }) {

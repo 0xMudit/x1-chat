@@ -1,0 +1,11 @@
+[
+  {"id":"Groq","name":"Groq","url":"https://api.groq.com/openai/v1/chat/completions","prefix":"gsk_"},
+  {"id":"OpenRouter","name":"OpenRouter","url":"https://openrouter.ai/api/v1/chat/completions","prefix":"sk-or-v1-"},
+  {"id":"Gemini","name":"Google Gemini","url":"https://generativelanguage.googleapis.com/v1beta/openai/chat/completions","prefix":"AIza"},
+  {"id":"DeepSeek","name":"DeepSeek","url":"https://api.deepseek.com/chat/completions"},
+  {"id":"Mistral","name":"Mistral","url":"https://api.mistral.ai/v1/chat/completions"},
+  {"id":"Together","name":"Together AI","url":"https://api.together.ai/v1/chat/completions"},
+  {"id":"Cerebras","name":"Cerebras","url":"https://api.cerebras.ai/v1/chat/completions"},
+  {"id":"OpenAI","name":"OpenAI","url":"https://api.openai.com/v1/chat/completions","prefix":"sk-proj-"},
+  {"id":"Claude","name":"Anthropic","url":"https://api.anthropic.com/v1/messages","prefix":"sk-ant-","format":"messages"}
+]

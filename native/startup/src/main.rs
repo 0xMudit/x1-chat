@@ -17,8 +17,9 @@ use windows_sys::{
     },
 };
 const ART: &[u8] = include_bytes!("../valley.bgrx");
+const LOGO: &[u8] = include_bytes!("../logo.bgrx");
 const W: i32 = 498;
-const H: i32 = 272;
+const H: i32 = 294;
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(Some(0)).collect()
 }
@@ -101,11 +102,11 @@ impl View {
             GetStockObject(DC_BRUSH),
         );
     }
-    unsafe fn label(&self, font: HFONT, t: &str, y: i32, h: i32, color: u32) {
+    unsafe fn label(&self, font: HFONT, t: &str, x: i32, y: i32, h: i32, color: u32) {
         SelectObject(self.dc, font);
         SetTextColor(self.dc, color);
         let mut rect = RECT {
-            left: self.s(10),
+            left: self.s(x.max(10)),
             right: self.width - self.s(10),
             top: self.s(y),
             bottom: self.s(y + h),
@@ -115,7 +116,11 @@ impl View {
             wide(t).as_ptr(),
             -1,
             &mut rect,
-            DT_CENTER | DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX | DT_END_ELLIPSIS,
+            (if x == 0 { DT_CENTER } else { DT_LEFT })
+                | DT_SINGLELINE
+                | DT_VCENTER
+                | DT_NOPREFIX
+                | DT_END_ELLIPSIS,
         );
     }
     unsafe fn background(&self) {
@@ -175,7 +180,26 @@ impl View {
         DeleteObject(pixel);
         DeleteDC(shade);
         SetBkMode(self.dc, TRANSPARENT as i32);
-        self.label(self.head, "X1 Chat", 150, 42, rgb(255, 245, 233));
+        info.bmiHeader.biWidth = 144;
+        info.bmiHeader.biHeight = -144;
+        StretchDIBits(
+            self.dc,
+            self.s(168),
+            self.s(167),
+            self.s(48),
+            self.s(48),
+            0,
+            0,
+            144,
+            144,
+            LOGO.as_ptr().cast(),
+            &info,
+            DIB_RGB_COLORS,
+            SRCCOPY,
+        );
+        let version = std::env::args().nth(1).unwrap_or_default();
+        self.label(self.head, "X1 Chat", 230, 159, 38, rgb(255, 245, 233));
+        self.label(self.body, &version, 231, 195, 21, rgb(255, 161, 120));
         let x = self.width - self.s(22);
         let y = self.s(22);
         let r = self.s(12);
@@ -195,11 +219,11 @@ impl View {
         self.status();
     }
     unsafe fn status(&self) {
-        self.rectangle(0, self.s(194), self.width, self.s(226), rgb(23, 22, 26));
-        self.label(self.body, &self.stage, 195, 24, rgb(207, 196, 194));
+        self.rectangle(0, self.s(220), self.width, self.s(251), rgb(23, 22, 26));
+        self.label(self.body, &self.stage, 0, 224, 24, rgb(207, 196, 194));
     }
     unsafe fn frame(&self) {
-        let y = self.s(237);
+        let y = self.s(259);
         let x = self.s(149);
         let n = self.s(200);
         let phase = (self.start.elapsed().as_secs_f64() / 1.65).fract();
@@ -391,8 +415,8 @@ unsafe fn run() {
                         &RECT {
                             left: ui.s(149),
                             right: ui.s(349),
-                            top: ui.s(237),
-                            bottom: ui.s(240),
+                            top: ui.s(259),
+                            bottom: ui.s(262),
                         },
                         0,
                     );

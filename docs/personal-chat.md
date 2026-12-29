@@ -20,7 +20,9 @@ The Windows directory command runs with a fixed argument list. Other operations 
 
 ## API models
 
-Open **Settings → API models**, choose OpenAI, Claude, or a compatible provider, and enter its model ID and API key. For compatible providers, specify the full HTTPS chat completions endpoint. Check the exact destination before connecting. Choose **Use** or switch from the composer model picker.
+Open **Settings → API models** and paste your API key. X1 suggests a provider locally for recognizable key prefixes. If several services use the same key format, choose the one that issued it. Check the destination and confirm **Find models**. Search the list and click **Use** to switch text chat. If the service does not list models, choose **Enter model ID** and then **Add and use**.
+
+For other services, choose **Custom endpoint**. Enter an HTTPS base such as `https://api.example.org/v1` or a full endpoint. Select the provider’s request format (Chat Completions, Messages or Responses) and authentication header (Bearer token, x-api-key or api-key). Keep credentials out of the URL. A provider with a different protocol requires a compatible gateway. Use **Switch to local** above the composer to return to your downloaded model.
 
 Keys remain in the desktop process for this session. Remove a connection or fully quit X1 to clear it. Closing to the system tray keeps X1 running. The provider receives the current text, the selected skill instructions and up to five immediately preceding exchanges from the same API model. Usage can incur charges. Temporary chat and Yuri use local inference. Switch back to local before adding images or documents. External plugin and search commands have their own sharing rules.
 

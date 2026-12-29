@@ -35,6 +35,7 @@ it('shows the current memory state and keeps private and category headings disti
   const memory = () => host.querySelector<HTMLButtonElement>('[title="Manage local memory"]')
   const heading = () => host.querySelector('h1')!.textContent
   expect(heading()).toBe('What’s on your mind?')
+  expect(host.querySelector('svg.home-emblem')?.getAttribute('aria-hidden')).toBe('true')
   expect(memory()?.textContent).toBe('Memory on')
   act(() => memory()!.click())
   expect(onMemory).toHaveBeenCalledOnce()
