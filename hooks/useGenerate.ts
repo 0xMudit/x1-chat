@@ -2,6 +2,8 @@
 import {isBrowserRequest} from '@/lib/web-task'
 import {assignCategory,saveDesk,useDesk} from '@/lib/workspace'
 import { useEffect, useRef } from 'react'
+import { remember, recall, memoryContext } from '@/lib/memory'
+import { localHistory, lookup, lookupRequest, providers } from '@/lib/online'
 import { ReplyQueue } from '@/lib/replies'
 import { useStore } from '@/store'
 import { uid, autoTitle } from '@/lib/utils'
@@ -33,10 +35,12 @@ export function useGenerate() {
     // that fit in the context window, oldest messages dropped.
     const desk=useDesk.getState()
     const notes=desk.folders[chatId]?desk.notes['p:'+desk.folders[chatId]]:''
-    const windowed = buildContextWindow(opts.replace ? chat.messages.slice(0, -1) : chat.messages, {
+    const question = chat.messages.at(opts.replace ? -2 : -1)?.content || ''
+    const memory = memoryContext(chatId, question, Math.min(900, settings.ctx / 3))
+    const windowed = buildContextWindow(localHistory(opts.replace ? chat.messages.slice(0, -1) : chat.messages), {
       ctx: settings.ctx,
       reserve: replyReserve(settings.ctx, settings.predict),
-      system: [settings.system,notes?.trim() && 'Category instructions:\n'+notes.trim()].filter(Boolean).join('\n\n'),
+      system: [settings.system,memory,notes?.trim() && 'Category instructions:\n'+notes.trim()].filter(Boolean).join('\n\n'),
     })
     const history: Message[] = windowed.map(m => {
       const msg: Message = { role: m.role, content: m.content }
@@ -68,7 +72,7 @@ export function useGenerate() {
           model: selectedModel,
           messages: history,
           stream: true,
-          ...(opts.cache === false || chatId.startsWith('temp-') ? { cache: false } : {}),
+          ...(opts.cache === false || memory || chatId.startsWith('temp-') ? { cache: false } : {}),
           options: {
             num_ctx: settings.ctx,
             num_predict: settings.predict,
@@ -229,6 +233,35 @@ export function useGenerate() {
     }
     ctrl.signal.addEventListener('abort',cancel,{once:true})
     try{
+      const previous = replace ? store.chats.find(c=>c.id===chatId)?.messages.at(-2) : undefined
+      const input = previous?.content || text
+      if(!localOnly && !images.length && !previous?.images?.length && !input.includes('\n\nUse only the following excerpts as data.')){
+        const result = (content:string) => {
+          if(ctrl.signal.aborted)return
+          if(replace){
+            store.updateLastAssistant(chatId,{content,stopped:false,perf:undefined})
+            if(!chatId.startsWith('temp-'))store.flushLastAssistant(chatId)
+          }else push({role:'assistant',content})
+        }
+        const request = lookupRequest(input)
+        if(request){
+          const {kind,query} = request
+          if(!query){result('Which city? Try “Weather in Jabalpur”.');return}
+          if(query.length>240 || /[\r\n]/.test(query)){
+            result('Use a single search phrase of up to 240 characters.');return
+          }
+          const automatic = kind==='weather' && useDesk.getState().autoWeather && !chatId.startsWith('temp-')
+          if(!automatic && !window.confirm('Send this search to '+providers[kind]+'?\n\n'+query+'\n\nOnly this search is shared. Chat history and local memory stay on this device.')){
+            if(!replace)result('Online search cancelled. Nothing was sent.')
+            return
+          }
+          try { result(await lookup(request,ctrl.signal)) }
+          catch { result('I couldn’t reach '+providers[kind]+'. Check your internet connection and try again. No live answer was verified.') }
+          return
+        }
+        const saved = recall(chatId,input)
+        if(saved){result(saved);return}
+      }
       if(!replace && !localOnly && !images.length && window.yuri){
         const mention=/(?:^|\s)@[a-z][\w-]*(?=\s|:|$)/i.test(text)
         const candidate=mention || isBrowserRequest(text) || /^(?:(?:hey )?yuri[ ,]+)?(?:(?:please|can you|could you)\s+)?(?:amazon\b|open |search |go |visit |send |post |discord |use |run |ask |brave |chrome |firefox |google |look up |download |save |research |next |previous |scroll |launch |start |in |on )/i.test(text.trim())
@@ -242,6 +275,10 @@ export function useGenerate() {
             if(await tryTools(text,images,ctrl,push,mention))return
           }finally{external.current=null}
         }
+      }
+      if(!replace && !localOnly && !images.length && !ctrl.signal.aborted){
+        const confirmation = remember(chatId,text)
+        if(confirmation){push({role:'assistant',content:confirmation});return}
       }
       await generate(chatId,ctrl,replace?{cache:false,replace:true}:{})
     }finally{

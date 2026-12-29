@@ -10,6 +10,7 @@ import { useStore } from '@/store'
 let root: Root
 let host: HTMLDivElement
 const original = useStore.getState()
+const originalDesk = useDesk.getState()
 
 beforeEach(() => {
   vi.stubGlobal('React', React)
@@ -23,7 +24,27 @@ afterEach(() => {
   act(() => root.unmount())
   host.remove()
   useStore.setState(original, true)
+  useDesk.setState(originalDesk, true)
   vi.unstubAllGlobals()
+})
+
+it('shows the current memory state and keeps private and category headings distinct', () => {
+  const onMemory = vi.fn()
+  useDesk.setState({ memoryOn: true })
+  act(() => root.render(createElement(HomeWorkspace, { onMemory }, null)))
+  const memory = () => host.querySelector<HTMLButtonElement>('[title="Manage local memory"]')
+  const heading = () => host.querySelector('h1')!.textContent
+  expect(heading()).toBe('What’s on your mind?')
+  expect(memory()?.textContent).toBe('Memory on')
+  act(() => memory()!.click())
+  expect(onMemory).toHaveBeenCalledOnce()
+  act(() => useDesk.setState({ memoryOn: false }))
+  expect(memory()?.textContent).toBe('Memory off')
+  act(() => useStore.setState({ pendingCategory: 'Study' }))
+  expect(heading()).toBe('Study')
+  act(() => useStore.setState({ activeId: 'temp-test' }))
+  expect(heading()).toBe('Temporary chat')
+  expect(memory()).toBeNull()
 })
 
 it('offers eight editable prompts across the two sets of quick starts', () => {

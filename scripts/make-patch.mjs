@@ -7,7 +7,7 @@ const { version } = JSON.parse(readFileSync('package.json'))
 const dir = resolve(process.argv[2] || 'dist-electron/' + version + '/update')
 const name = 'X1-Chat-Update-' + version + '.exe'
 const installer = readFileSync(join(dir,name))
-const baseVersion = '2.0.2-beta.17'
+const baseVersion = '2.0.2-beta.18'
 const baseline = resolve(process.argv[4] || join(dir,'baseline'))
 const manifest = JSON.parse(readFileSync(join(baseline,core.manifestName),'utf8'))
 const base = core.authenticate(manifest,baseVersion,readFileSync('desktop/update-public.pem'))
@@ -15,8 +15,8 @@ const prior = readFileSync(join(baseline,base.update.name))
 if (prior.length!==base.update.bytes || core.sha(prior)!==base.update.sha256) throw Error('Invalid baseline update')
 if (installer.length>650*1024**2) throw Error('Model-free installer required')
 const {parts,compressed}=blocks.buildPatch(installer,prior,file=>existsSync(join(dir,'win-unpacked',file)))
-// Budget for the new native executable and the embedded startup artwork.
-if (compressed.length>base.patch.bytes+3*1024**2) throw Error('Patch exceeds the Beta 17 baseline plus the native loader budget')
+// Limit patch growth against the signed previous release.
+if (compressed.length>base.patch.bytes+3*1024**2) throw Error('Patch exceeds the Beta 18 baseline plus the 3 MiB budget')
 console.log('Verified baseline',baseVersion,'patch bytes',base.patch.bytes,'=>',compressed.length)
 const patch = { name:'X1-Chat-Patch-' + version + '.gz', bytes:compressed.length, sha256:core.sha(compressed) }
 const update = { name, bytes:installer.length, sha256:core.sha(installer) }

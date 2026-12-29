@@ -8,7 +8,9 @@ import metadata from '../package.json'
 const {version}=metadata
 
 const releases=[
-  [version,'Smaller Windows updates','X1 reuses matching files from your installation to reduce downloads. Future updates show transfer speed and estimated time remaining. Quit normally or choose Restart to update when the download finishes.'],
+  [version,'Personal memory and online search','Use Memory on the home screen to review, edit or pause what X1 remembers on this PC. Temporary chats skip memory. Use Search for a topic or news, or ask about today’s weather in your city. Review what goes online before sharing.'],
+  ['2.0.2-beta.18','A faster start','Watch the native startup window while X1 checks model files and prepares your workspace. Text attachments now show their size and support UTF-16.'],
+  ['2.0.2-beta.17','Smaller Windows updates','X1 reuses matching files from your installation to reduce downloads. Future updates show transfer speed and estimated time remaining. Quit normally or choose Restart to update when the download finishes.'],
   ['2.0.2-beta.16','Plugins and background replies','Open Plugins in the sidebar, enable a service and type @ in chat. Review each request before it leaves your PC. Drag chats into categories and set instructions from the category menu. Switch chats while replies finish or scroll up and use the down arrow to catch up.'],
   ['2.0.2-beta.15','Choose how X1 runs','Choose a model in the message box, check your processor and test its speed. Organize chats by category, open full-page Settings and connect tools. Yuri adds task history, pause between app steps and optional Hindi voice input.'],
   ['2.0.2-beta.14','A quieter workspace','Start with the centered message box, compact quick starts and Talk to Yuri. Use the three dots beside Settings for appearance and updates. Open the menu at the top of a conversation to export it.'],
@@ -45,7 +47,7 @@ export function Welcome(){
       </div>
       <DialogDescription>{intro?'Connect to the internet for the first download (model and image support), additional models and updates. Once the model is on this PC, you can chat offline.':'Recent changes to the Windows beta'}</DialogDescription>
       {intro?<div className="space-y-4 text-sm">
-        <div className="flex gap-3"><MessagesSquare className="shrink-0 text-primary" size={19}/><div><strong>Ask a question</strong><p className="text-muted-foreground">Type in the message box or choose a quick start. Enter sends your message. Shift+Enter adds a line.</p></div></div>
+        <div className="flex gap-3"><MessagesSquare className="shrink-0 text-primary" size={19}/><div><strong>Ask a question</strong><p className="text-muted-foreground">Saved chats remember preferences and recent questions on this PC. Select Memory to review or pause it. Use Temporary chat on a shared PC.</p></div></div>
         <div className="flex gap-3"><ImagePlus className="shrink-0 text-primary" size={19}/><div><strong>Try a picture</strong><p className="text-muted-foreground">Attach an image and ask what’s in it. Check important answers for mistakes.</p></div></div>
         <div className="flex gap-3"><AudioLines className="shrink-0 text-primary" size={19}/><div><strong>Talk to Yuri · Ctrl+Shift+Y</strong><p className="text-muted-foreground">Choose Hey Yuri for a wake phrase or press Ctrl+Alt+Space to speak once. Share only windows you trust.</p></div></div>
         <div className="flex gap-3 rounded-lg bg-primary/10 p-3"><ShieldCheck className="shrink-0 text-primary" size={19}/><p className="text-xs leading-relaxed">Voice and window access are optional. Ctrl+Alt+Y stops an active session. Check suggested actions before approving.</p></div>

@@ -34,7 +34,7 @@ export default function Home() {
 
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [showSettings, setShowSettings]   = useState(false)
-  const [plugins,setPlugins]=useState(false)
+  const [settingsStart, setSettingsStart] = useState<'Appearance'|'Connections'|'Chat'>('Appearance')
   const [showShortcuts, setShowShortcuts] = useState(false)
   const [showModelInfo, setShowModelInfo] = useState(false)
   const [showExport, setShowExport]       = useState(false)
@@ -69,13 +69,13 @@ export default function Home() {
   }, [])
 
   useEffect(()=>{
-    const open=()=>{cameFromChat.current=true; setPlugins(true); window.location.hash='settings'}
+    const open=()=>{cameFromChat.current=true; setSettingsStart('Connections'); window.location.hash='settings'}
     window.addEventListener('x1-plugins',open)
     return ()=>window.removeEventListener('x1-plugins',open)
   },[])
 
   function openSettings() {
-    setPlugins(false)
+    setSettingsStart('Appearance')
     cameFromChat.current = true
     window.location.hash = 'settings'
   }
@@ -193,7 +193,7 @@ export default function Home() {
 
   return (
     <TooltipProvider delayDuration={350}>
-      {showSettings && <SettingsPage onBack={closeSettings} plugins={plugins} />}
+      {showSettings && <SettingsPage onBack={closeSettings} start={settingsStart} />}
       <div className={cn('h-screen overflow-hidden bg-background', showSettings ? 'hidden' : 'flex')}>
         {/* Mobile sidebar overlay */}
         <div
@@ -242,7 +242,11 @@ export default function Home() {
           )}
 
           {home
-          ? <HomeWorkspace><Composer key={activeId || (pendingCategory ? 'folder:'+pendingCategory : 'new')} home onSubmit={send} onStop={stop}/></HomeWorkspace>
+          ? <HomeWorkspace onMemory={() => {
+              cameFromChat.current = true
+              setSettingsStart('Chat')
+              window.location.hash = 'settings'
+            }}><Composer key={activeId || (pendingCategory ? 'folder:'+pendingCategory : 'new')} home onSubmit={send} onStop={stop}/></HomeWorkspace>
             : <Composer key={activeId||"new"} onSubmit={send} onStop={stop}/>}
         </main>
 
