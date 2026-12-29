@@ -141,10 +141,6 @@ body{background:radial-gradient(ellipse 52vw 460px at 50% 0,#35232a7d,transparen
 .setup-guide {margin:20px auto 0}
 .windows-examples {padding:clamp(22px,3vw,38px);border:1px solid var(--edge);border-radius:24px;background:var(--soft)}
 .windows-examples h3 {font-size:1.12rem;font-weight:600;margin:0 0 4px}
-.windows-examples dl {margin:0}
-.windows-examples dl div {padding:16px 0;border-bottom:1px solid var(--edge)}
-.windows-examples dt {font-size:.8rem;color:var(--ember);margin-bottom:6px}
-.windows-examples dd {margin:0;font:italic 1.23rem/1.35 Georgia,serif;color:var(--text)}
 .windows-examples p {font-size:.84rem;margin:16px 0 0}
 #windows {scroll-margin-top:1rem}
 .phone-strip {display:flex;align-items:center;justify-content:space-between;gap:32px;margin:64px auto 0;padding:clamp(24px,5vw,62px);border-radius:26px;background:radial-gradient(ellipse at top right,#46271f,transparent 68%),var(--soft);border:1px solid var(--edge)}
@@ -196,3 +192,16 @@ body{background:radial-gradient(ellipse 52vw 460px at 50% 0,#35232a7d,transparen
 .checksum code {user-select:all;}
 .checksum button.quiet-link {margin-top:4px;color:var(--ember);background:none;border:0;padding:8px 0;cursor:pointer;font-size:14px;}
 .checksum [role=status] {font-size:13px;margin-left:10px;}
+
+.prompt-preview {min-height:372px;min-width:0}
+.prompt-preview button {cursor:pointer;background:none;color:var(--copy);font:inherit;font-size:14px}
+.starter-switch {display:flex;gap:6px;flex-wrap:wrap;margin:16px 0}
+.starter-switch button {border:1px solid var(--edge);border-radius:24px;padding:6px 13px}
+.starter-switch button[aria-pressed=true] {color:var(--ember);border-color:currentColor}
+.sample-draft {padding:13px 16px;background:#181719;border-radius:14px;margin:0 0 8px;line-height:1.6}
+.sample-draft span {display:inline-block;height:1em;width:2px;vertical-align:text-bottom;background:var(--ember)}
+.prompt-preview .sample-option {display:flex;width:100%;text-align:left;align-items:center;gap:10px;padding:10px;border:0;border-radius:10px;line-height:1.45}
+.sample-option svg {color:var(--ember);flex:none}
+.sample-option svg:last-child {margin-left:auto}
+.sample-option strong {color:var(--text);font-weight:550}
+.prompt-preview button:hover {background:#ffffff0c}

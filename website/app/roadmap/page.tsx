@@ -71,15 +71,14 @@ export default function Roadmap() {
         <div className="kicker">Released</div>
         <h2>Available today.</h2>
         <div className="release-grid">
-          <a href={REPO + "/releases/tag/v2.0.2-beta.19"}>
+          <a href={REPO + "/releases/tag/v2.0.2-beta.20"}>
             <span>
               <CheckCircle2 size={18} />
-              Windows · Beta 19
+              Windows · Beta 20
             </span>
-            <h3>Local memory and online search</h3>
+            <h3>Prompt suggestions and faster navigation</h3>
             <p>
-              Review saved preferences, pause memory or start a temporary chat.
-              Look up a city forecast, reference article or headline when you need it.
+              Search chats from the sidebar, complete drafts with Tab and review actions in redesigned dialogs. Local memory and online search remain available.
             </p>
             <strong>Release notes ↗</strong>
           </a>
