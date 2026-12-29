@@ -87,10 +87,10 @@ jobs:
           node scripts/check-models.cjs "$env:LOCALAPPDATA/Programs/x1-chat"
           if ($LASTEXITCODE) { throw 'Packaged startup or model inference failed' }
           # Read the previous signed update as data only. Never run it or fetch the model for patch creation.
-          $base = "https://github.com/0xMudit/x1-chat/releases/download/v2.0.2-beta.18"
+          $base = "https://github.com/0xMudit/x1-chat/releases/download/v2.0.2-beta.19"
           $prior = Join-Path $env:RUNNER_TEMP 'previous-update'
           New-Item -ItemType Directory -Force -Path $prior | Out-Null
-          foreach ($asset in 'X1-Chat-Update-2.0.2-beta.18.exe','x1-win-x64-v1.json') {
+          foreach ($asset in 'X1-Chat-Update-2.0.2-beta.19.exe','x1-win-x64-v1.json') {
             curl.exe --proto '=https' --proto-redir '=https' -fsSL --retry 3 -o "$prior/$asset" "$base/$asset"
             if ($LASTEXITCODE) { throw 'Baseline download failed' }
           }
@@ -123,20 +123,12 @@ jobs:
           if ($files.Count -ne 5) { throw 'Missing release assets' }
           $assets = @($files.FullName)
           $notes = @'
-          ## Beta 19 · Personal memory and online search
+          ## Beta 20 · Navigation, prompt suggestions and dialogs
 
-          - Open to a simple sunset workspace with a fixed heading, editable quick starts and visible Search and Yuri controls.
-          - Local memory is on by default for saved chats. Review, edit, pause or clear it in Settings → Chat. People sharing a Windows profile share memory. Temporary chats skip it.
-          - Ask about today’s weather in a city, or search Wikipedia and Google News. Review the query before sending it. Automatic weather is optional. Weather data by [Open-Meteo](https://open-meteo.com/) and [GeoNames](https://www.geonames.org/), for personal non-commercial use.
-          - Windows Beta 18 reuses matching installation files. Both the signed patch and the app-only fallback preserve local models.
-
-          ### Included from earlier betas
-
-          - Open Plugins and enable Microsoft Learn, Cloudflare Docs or DeepWiki without an API key. Type @ in chat and review the destination and text before approving each request.
-          - Connect GitHub, Linear or Google Workspace with a compatible token, or add a trusted Streamable HTTP MCP server. Each plugin uses one tool with text inputs. See [Plugin setup](https://github.com/0xMudit/x1-chat/blob/v2.0.2-beta.16/docs/plugins.md).
-          - Drag saved chats between categories and set instructions for local replies from the category menu.
-          - Switch chats while a reply finishes. Other local replies queue up and can be cancelled individually. Scroll up while reading and use the down arrow to jump to the latest message.
-          - A first installation downloads the 0.8B starter and vision files once. Optional models remain opt-in.
+          - Keep New chat and Search within reach while the sidebar scrolls. Press Ctrl+F to search titles, categories and messages. Enter opens the first result and Escape clears your filter.
+          - Start typing to see local suggestions. Tab completes your draft, arrows select an option and Escape dismisses the list. Suggestions can include recent questions when memory is on. Temporary chats skip them. Turn suggestions off under Settings → Chat.
+          - Review searches, file changes and Yuri actions in redesigned dialogs. Windows still handles file and folder selection.
+          - Beta 19 users can download a small patch. If local app files differ, the fallback download also excludes your model.
 
           Existing Windows beta installations download a signed update in the background and reuse both local Qwen files. Quit normally to apply it, or choose Restart to update.
 

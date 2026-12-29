@@ -1,3 +1,4 @@
+import { confirmAction } from '@/lib/dialogs'
 import {Workflows} from './Workflows'
 import {ProjectEditor} from './ProjectEditor'
 import {useDesk,saveDesk,fetchDesk,categoryNames,assignCategory} from '@/lib/workspace'
@@ -91,7 +92,7 @@ export function Projects({onNavigate}:{onNavigate:()=>void}){
  <input ref={file} type="file" accept=".json" hidden onChange={async e=>{
  const f=e.target.files?.[0];e.target.value='';if(!f)return
  try{const v=JSON.parse(await f.text());if(v.format!=='x1-archive-1'||!Array.isArray(v.chats))throw Error()
- if(confirm('Add '+v.chats.length+' conversations as new copies?'))await restore(v.chats,v.projects,v.stars)}catch{setNotice('Could not restore this archive. Check its format.')}
+ if(await confirmAction('Restore this backup?', 'Restore chats', {label:'Workspace',note:'Add '+v.chats.length+' conversations as new copies. Your existing chats will stay unchanged.'}))await restore(v.chats,v.projects,v.stars)}catch{setNotice('Could not restore this archive. Check its format.')}
  }}/>
  <p className="text-xs text-muted-foreground">Backups are unencrypted and include chats, images, project labels and bookmarks. Drafts, notes and temporary chats stay out.</p>
  {notice&&<p role="status">{notice}</p>}

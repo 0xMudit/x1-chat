@@ -9,7 +9,8 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
   register('remaining',()=>Math.max(0,Math.ceil((deadline-Date.now())/1000)))
   let browserController,webCancel
   let starting=false,taskSpace,guard,taskBusy=false
-  const { app, dialog, BrowserWindow, globalShortcut, screen, ipcMain }=require('electron')
+  const dialog=require('./popup.cjs')
+  const { app, BrowserWindow, globalShortcut, screen, ipcMain }=require('electron')
   const desktop=session(), available=new Map()
   const accelerator='Control+Alt+Y'
   let live=false, sharing=false, badge, registered=false, timer, generation=0

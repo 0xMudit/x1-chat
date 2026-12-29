@@ -1,4 +1,5 @@
 'use client'
+import {focusAfterRender} from '@/lib/focus'
 import { WebProgress } from '@/components/WebProgress'
 import {DeskInit} from '@/components/Projects'
 import {HomeWorkspace} from '@/components/HomeWorkspace'
@@ -6,7 +7,6 @@ import { Welcome } from '@/components/Welcome'
 import { useEffect, useState, useRef } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { useStore } from '@/store'
-import { toggleGroup } from '@/lib/workspace'
 import { useGenerate } from '@/hooks/useGenerate'
 import { Sidebar } from '@/components/Sidebar'
 import { Header } from '@/components/Header'
@@ -61,7 +61,7 @@ export default function Home() {
       const open = window.location.hash === '#settings'
       setShowSettings(open)
       setSidebarOpen(false)
-      if (!open) requestAnimationFrame(() => document.getElementById('promptInput')?.focus())
+      if (!open) focusAfterRender('#promptInput')
     }
     if (window.location.hash === '#settings') sync()
     window.addEventListener('hashchange', sync)
@@ -88,7 +88,7 @@ export default function Home() {
     }
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
     setShowSettings(false)
-    requestAnimationFrame(() => document.getElementById('promptInput')?.focus())
+    focusAfterRender('#promptInput')
   }
 
   // Global keyboard shortcuts
@@ -111,7 +111,7 @@ export default function Home() {
         e.preventDefault()
         setActiveId(null)
         setSidebarOpen(false)
-        requestAnimationFrame(() => document.getElementById('promptInput')?.focus())
+        focusAfterRender('#promptInput')
       } else if (e.ctrlKey && e.key === 'b' && !document.querySelector('[role="dialog"], [role="alertdialog"]')) {
         e.preventDefault()
         if (e.repeat) return
@@ -119,10 +119,9 @@ export default function Home() {
         else setSidebarOpen(v => !v)
       } else if (e.ctrlKey && !e.shiftKey && e.key === 'f') {
         e.preventDefault()
-        toggleGroup('tools', true)
         if (window.matchMedia('(min-width: 768px)').matches) setDesktopCollapsed(false)
         else setSidebarOpen(true)
-        setTimeout(() => document.querySelector<HTMLInputElement>('input[type=search]')?.focus(), 100)
+        focusAfterRender('#chat-sidebar input[type=search]')
       } else if (e.ctrlKey && e.key === 'e' && !home) {
         e.preventDefault(); setShowExport(v => !v)
       } else if (e.ctrlKey && e.key === ',') {

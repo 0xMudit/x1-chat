@@ -1,4 +1,5 @@
 'use client'
+import { requestText } from '@/lib/dialogs'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -532,8 +533,8 @@ export function Yuri({home=false}:{home?:boolean}) {
         {!windows&&!busy&&<Workflows yuri apply={v=>{setInput(v);setReview(true)}}/>}
         {!windows&&!busy&&<details className="rounded-xl border p-3 text-xs"><summary className="cursor-pointer">Reusable requests</summary>
         <p className="my-2">Save a pattern with a blank field such as “Type {'{value}'} into Message”. Only save non-sensitive text.</p>
-        {desk.templates.map((s,i)=><div className="flex gap-2" key={i}><button className="flex-1 truncate py-1 text-left" onClick={()=>{const text=s.includes('{value}')?prompt('Value for this request'):'';if(text!==null){setInput(s.replaceAll('{value}',()=>text));setReview(true)}}}>{s}</button><button onClick={()=>saveDesk({templates:desk.templates.filter((_,n)=>n!==i)})}>Remove</button></div>)}
-        <button className="mt-2 text-primary" onClick={()=>{const s=prompt('Type a reusable request. Use {value} for private text.');if(s?.trim())saveDesk({templates:[...desk.templates,s.slice(0,500)].slice(-20)})}}>Add template</button></details>}
+        {desk.templates.map((s,i)=><div className="flex gap-2" key={i}><button className="flex-1 truncate py-1 text-left" onClick={async()=>{const text=s.includes('{value}')?await requestText('Fill in your request', 'Preview request', 'Enter a value', s):'';if(text!==null){setInput(s.replaceAll('{value}',()=>text));setReview(true)}}}>{s}</button><button onClick={()=>saveDesk({templates:desk.templates.filter((_,n)=>n!==i)})}>Remove</button></div>)}
+        <button className="mt-2 text-primary" onClick={async()=>{const s=await requestText('Create a template', 'Save template', 'Summarize {value} in three points', 'Use {value} for text you want to fill in each time.');if(s?.trim())saveDesk({templates:[...desk.templates,s.slice(0,500)].slice(-20)})}}>Add template</button></details>}
         {prefs && !apps.length && !view && !windows && <details className="rounded-xl border bg-muted/40 px-3 py-2 text-xs">
           <summary className="cursor-pointer font-medium">Windows &amp; shortcuts</summary>
           <div className="mt-3 grid gap-2">

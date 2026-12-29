@@ -1,3 +1,4 @@
+import { confirmAction } from '@/lib/dialogs'
 import {useRef,useState} from 'react'
 import {Button} from './ui/button'
 import {FileCode2} from 'lucide-react'
@@ -50,21 +51,21 @@ export function ProjectEditor(){
  <DialogTitle>Local project</DialogTitle><DialogDescription>Select UTF-8 files to share with the local model. Review one target at a time. No commands run.</DialogDescription>
  <div className="flex items-center gap-3 text-sm"><Button size="sm" disabled={busy} onClick={()=>void run(async()=>{
  if(!window.yuriFiles)throw Error('Open the installed Windows app.')
- if(changed&&!confirm('Discard this proposal?'))return
+ if(changed&&!await confirmAction('Discard your changes?', 'Discard', {kind:'danger',label:'Code',note:'This proposal has not been saved to the file.'}))return
  const d=await window.yuriFiles({op:'open'});if(d){set(d);reset()}
  })}>Open folder</Button>
- {folder&&<><strong>{folder.name} · {folder.files.length} files</strong><button disabled={busy} onClick={()=>{if(changed&&!confirm('Discard changes?'))return;void window.yuriFiles?.({op:'close'});set(undefined);reset()}}>Forget folder</button></>}</div>
+ {folder&&<><strong>{folder.name} · {folder.files.length} files</strong><button disabled={busy} onClick={async()=>{if(changed&&!await confirmAction('Discard your changes?', 'Discard', {kind:'danger',label:'Code',note:'This proposal has not been saved to the file.'}))return;void window.yuriFiles?.({op:'close'});set(undefined);reset()}}>Forget folder</button></>}</div>
  {folder&&<div className="grid gap-4 text-sm md:grid-cols-[240px_minmax(0,1fr)]">
  <div><input className="w-full rounded-lg border bg-background p-2" placeholder="Filter files" value={search} onChange={e=>filter(e.target.value)}/>
  <div className="mt-2 max-h-[53vh] overflow-auto">{folder.files.filter(f=>f.toLowerCase().includes(search.toLowerCase())).map(f=><button key={f} disabled={busy} title={f} className="block w-full truncate rounded-lg px-2 py-1.5 text-left hover:bg-accent aria-pressed:bg-primary/15" aria-pressed={key===f} onClick={()=>void run(async()=>{
- if(changed&&!confirm('Discard the unsaved proposal?'))return
+ if(changed&&!await confirmAction('Discard your changes?', 'Discard', {kind:'danger',label:'Code',note:'This proposal has not been saved to the file.'}))return
  if(Object.hasOwn(files,f)){choose(f,files);return}
  if(Object.keys(files).length>=6)throw Error('Remove a file first. Up to six at a time.')
  const content=await window.yuriFiles!({op:'read',key:f})
  const data={...files,[f]:content};select(data);choose(f,data)
  })}>{Object.hasOwn(files,f)?'✓ ':''}{f}</button>)}</div></div>
  <div className="min-w-0 space-y-2">
- <div className="flex flex-wrap gap-2">{Object.keys(files).map(f=><button className="max-w-full truncate rounded-md bg-secondary p-1 text-xs" key={f} disabled={busy} onClick={()=>{if(f===key&&changed&&!confirm('Discard this change?'))return;const copy={...files};delete copy[f];select(copy);if(key===f)choose(Object.keys(copy)[0]||'',copy)}}>{f} ×</button>)}</div>
+ <div className="flex flex-wrap gap-2">{Object.keys(files).map(f=><button className="max-w-full truncate rounded-md bg-secondary p-1 text-xs" key={f} disabled={busy} onClick={async()=>{if(f===key&&changed&&!await confirmAction('Discard your changes?', 'Discard', {kind:'danger',label:'Code',note:'This proposal has not been saved to the file.'}))return;const copy={...files};delete copy[f];select(copy);if(key===f)choose(Object.keys(copy)[0]||'',copy)}}>{f} ×</button>)}</div>
  {key&&<><label className="block truncate">Target · {key}</label>
  <textarea spellCheck={false} className="h-44 w-full rounded-xl border bg-background p-3 font-mono text-xs" value={text} onChange={e=>write(e.target.value)} disabled={busy}/>
  {changed&&<div className="rounded-xl border p-2 text-xs">Review from line {diff.start}<pre className="max-h-44 overflow-auto"><span className="text-red-400">{diff.removed.map(l=>'- '+l+'\n')}</span><span className="text-green-500">{diff.added.map(l=>'+ '+l+'\n')}</span></pre>

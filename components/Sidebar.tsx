@@ -1,9 +1,10 @@
 'use client'
+import {focusAfterRender} from '@/lib/focus'
 import metadata from '../package.json'
 import { X1Mark } from './X1Mark'
 import { useRef, useState } from 'react'
 import {
-  History, FolderInput, FolderPlus, Moon, MoreHorizontal, Pencil, Pin, PinOff, Plus, Search,
+  History, MessageSquare, FolderInput, FolderPlus, Moon, MoreHorizontal, Pencil, Pin, PinOff, Plus, Search,
   PanelLeftClose, Puzzle, Settings, Sun, Trash2, Upload, X,
 } from 'lucide-react'
 import { UpdateButton } from '@/components/UpdateBanner'
@@ -66,7 +67,7 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
   const quotedPhrase = q.match(/^"([^"]+)"$/)?.[1]
 
   function filter(list: Chat[]) {
-    if (!q || !expanded('tools')) return list
+    if (!q) return list
     if (quotedPhrase) return list.filter(c => (c.title || '').toLowerCase().includes(quotedPhrase))
     return list.filter(c =>
       (desk.folders[c.id] || '').toLowerCase().includes(q) ||
@@ -75,12 +76,19 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
     )
   }
 
+  const results = q ? filter(savedChats) : []
+  function visit(id:string) {
+    setActiveId(id)
+    onClose()
+    focusAfterRender('#promptInput')
+  }
+
   function newChat(category = '') {
     setSearch('')
     if (category) toggleGroup('folder:' + category, true)
     setActiveId(null, category)
     onClose()
-    requestAnimationFrame(() => document.getElementById('promptInput')?.focus())
+    focusAfterRender('#promptInput')
   }
 
   function openRename(c: Chat) {
@@ -139,14 +147,17 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
           <span className="absolute left-0.5 top-1/2 h-4 w-[2.5px] -translate-y-1/2 rounded-full bg-primary" />
         )}
         <button
-          onClick={() => { setActiveId(c.id); onClose() }}
+          onClick={() => visit(c.id)}
+          aria-current={isActive ? "page" : undefined}
+          title={c.title}
           className="group/chat flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1.5 py-2 text-left text-[13px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring/60 disabled:pointer-events-none disabled:opacity-50"
         >
+          {c.pinned ? <Pin size={14} className="shrink-0 text-primary"/> : <MessageSquare size={14} className="shrink-0 opacity-70"/>}
           <span className="truncate group-focus-visible/chat:whitespace-normal group-focus-visible/chat:[overflow-wrap:anywhere]">
             {c.title || 'New chat'}
           </span>
           {replies[c.id]&&<span className="reply-state" data-state={replies[c.id]} title={replies[c.id]==='queued'?'Queued':'Replying'} aria-label={replies[c.id]==='queued'?'Queued':'Replying'}/>}
-          {c.pinned && <Pin className="h-3 w-3 shrink-0 text-primary/80" />}
+
         </button>
 
         {/* The delete dialog owns the modal focus lock. */}
@@ -210,7 +221,7 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
         id="chat-sidebar"
         aria-label="Chat sidebar"
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex h-full w-[248px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-transform duration-300 ease-out md:static md:translate-x-0 motion-reduce:transition-none',
+          'fixed inset-y-0 left-0 z-50 flex h-full w-[264px] max-w-[92vw] shrink-0 flex-col border-r border-sidebar-border bg-sidebar transition-transform duration-300 ease-out md:static md:translate-x-0 motion-reduce:transition-none',
           collapsed ? 'md:hidden' : 'md:visible',
           open ? 'translate-x-0 shadow-2xl shadow-black/50' : 'invisible -translate-x-full'
         )}
@@ -243,29 +254,41 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
             </ChatDestination>
           </div>}
         </div>
+        <div className="chat-search">
+          <Search size={16} aria-hidden/>
+          <Input ref={searchInputRef} type="search" aria-label="Search chats" placeholder="Search chats"
+            aria-keyshortcuts="Control+F" value={search} onChange={e=>setSearch(e.target.value)}
+            onKeyDown={e=>{
+              if(e.nativeEvent.isComposing)return
+              if(e.key==='Escape'){
+                e.preventDefault()
+                e.stopPropagation()
+                if(search)setSearch('')
+                else { onClose(); document.getElementById('promptInput')?.focus() }
+              }
+              if((e.key==='Enter'||e.key==='ArrowDown') && results.length){
+                e.preventDefault()
+                if(e.key==='Enter') visit(results[0].id)
+                else document.querySelector<HTMLButtonElement>('#chat-sidebar nav [draggable] > button')?.focus()
+              }
+            }}/>
+          {search ? <button aria-label="Clear search" onClick={()=>{setSearch('');searchInputRef.current?.focus()}}><X size={15}/></button> : <kbd>Ctrl F</kbd>}
+        </div>
         <div className="sidebar-groups">
+          <div className="sidebar-tools" hidden={!!q}>
           <GroupHeading label="Tools" group="tools" />
           <div hidden={!expanded('tools')}>
-          <div className="relative mx-[10px]">
-            <Search size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2" />
-            <Input
-              ref={searchInputRef}
-              type="search"
-              placeholder="Search chats"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              className="h-9 pl-10" aria-label="Search chats"
-            />
-          </div>
           <Projects onNavigate={onClose}/>
           <button type="button" className="plugin-link" onClick={()=>window.dispatchEvent(new Event('x1-plugins'))}><Puzzle size={17}/>Plugins</button>
           </div>
+          </div>
           <nav aria-label="Conversations">
-            <div hidden={!!(q && expanded('tools')) && !dragging}>
+            <div hidden={!!q && !dragging}>
               <GroupHeading label="Categories" group="categories">
-                <button title="New category" aria-label="New category"
-                  onClick={() => editCategory({ type: 'create' })}><FolderPlus size={16} /></button>
+                {!!names.length && <button title="New category" aria-label="New category"
+                  onClick={() => editCategory({ type: 'create' })}><FolderPlus size={16} /></button>}
               </GroupHeading>
+              {!names.length && expanded('categories') && <button className="category-create" aria-label="New category" onClick={()=>editCategory({type:"create"})}><Plus size={15}/>New category</button>}
               {(expanded('categories')||dragging) && names.map(name => {
                 const items = grouped.get(name) || []
                 items.sort((a,b) => Number(b.pinned) - Number(a.pinned))
@@ -276,16 +299,10 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
                 </ChatDestination>
               })}
             </div>
-            {q && expanded('tools') ? <>
-              <div className="group-heading">
-                <button type="button" onClick={() => {
-                  setSearch('')
-                  searchInputRef.current?.focus()
-                }}>
-                  Clear search<X size={14} aria-hidden="true"/>
-                </button>
-              </div>
-              {renderChatList(savedChats) || <p className="px-3 text-xs text-muted-foreground">No matching chats</p>}
+            {q ? <>
+              <div role="status" className="search-summary">{results.length} {results.length===1?'result':'results'}</div>
+              {results.length ? <div>{results.map(renderChatRow)}</div> :
+                <p className="search-empty">No matching chats. Try a title, category or phrase.</p>}
             </> : <>
               <ChatDestination name="" dragging={dragging} finish={finishDrop}>
               {!!pinned.length && <>

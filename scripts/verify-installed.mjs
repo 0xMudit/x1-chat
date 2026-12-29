@@ -168,6 +168,13 @@ async function main() {
   const installed = JSON.parse(await readFile(join(resources, 'app', 'package.json'), 'utf8'))
   assert.equal(installed.version, app.version, 'Installed desktop server version differs from source')
   await access(join(root, 'X1 Chat.exe'))
+  // An incomplete review window would silently cancel desktop actions.
+  const { listPackage } = await import('@electron/asar')
+  const packaged = new Set(listPackage(join(resources, 'app.asar')).map(name => name.replaceAll('\\','/')))
+  for (const name of ['popup.html', 'popup.cjs', 'popup-preload.cjs', 'popup.bundle.js', 'popup.bundle.css']) {
+    assert.ok(packaged.has('/desktop/' + name), 'Missing review component ' + name)
+  }
+  console.log('Verified desktop review components')
   await access(join(resources, 'engine', 'llama-server.exe'))
   await access(join(resources, 'engine', 'X1Loader.exe'))
   for (const file of ['vulkan/ggml-vulkan.dll', 'vulkan/llama-server.exe', 'speech/whisper-cli.exe', 'speech/whisper.dll'])

@@ -18,3 +18,5 @@ native/startup/target/
 native/startup/valley.bgrx
 
 public/offline/
+
+/desktop/popup.bundle.*

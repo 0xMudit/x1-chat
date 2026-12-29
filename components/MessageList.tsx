@@ -1,4 +1,5 @@
 'use client'
+import { notify } from '@/lib/dialogs'
 import Image from 'next/image'
 import { useLayoutEffect, useRef, useState } from 'react'
 import {
@@ -67,7 +68,7 @@ function AssistantMessage({ msg, isLast, onRegenerate }: { msg: Message; isLast:
       await navigator.clipboard.writeText(node?.querySelector<HTMLElement>('.prose')?.innerText||msg.content.replace(/\*\*|__|^```.*$/gm,''))
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1500)
-    } catch {window.alert('Clipboard unavailable. Select the answer and press Ctrl+C.')}
+    } catch {void notify('Clipboard unavailable','Select the answer and press Ctrl+C to copy it.')}
   }
 
   return (

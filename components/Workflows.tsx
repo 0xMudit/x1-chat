@@ -1,3 +1,4 @@
+import { confirmAction } from '@/lib/dialogs'
 import {useState} from 'react'
 import {Workflow} from 'lucide-react'
 import {Button} from './ui/button'
@@ -50,12 +51,12 @@ export function Workflows({apply,yuri=false}:{apply:(v:string)=>void;yuri?:boole
  {Object.keys(options).map(o=><option key={o}>{o}</option>)}<option value="">New workflow</option></select>
  <textarea className="min-h-20 rounded-xl border bg-background p-3 text-sm" aria-label="Workflow template" value={pattern} maxLength={950} onChange={e=>edit(e.target.value)}/>
  <div className="flex gap-2"><input placeholder="Name your version" value={name} onChange={e=>rename(e.target.value)} maxLength={45} className="min-w-0 flex-1 rounded-lg border bg-background p-2 text-sm"/>
- <Button variant="outline" size="sm" disabled={!name.trim()||!pattern.trim()||template.length>950} onClick={()=>{
+ <Button variant="outline" size="sm" disabled={!name.trim()||!pattern.trim()||template.length>950} onClick={async()=>{
  const key='My · '+name.trim()
- if(d.flows[key]&&!confirm('Overwrite this saved pattern?'))return
+ if(d.flows[key]&&!await confirmAction('Replace this pattern?', 'Replace', {kind:'danger',label:'Workflows',detail:key}))return
  saveDesk({flows:{...d.flows,[key]:template}});edit(template);pick('');setId(key)
  }}>Save pattern</Button>
- {d.flows[id]&&<button className="text-xs" onClick={()=>{if(confirm('Delete this saved workflow?')){const flows={...d.flows};delete flows[id];saveDesk({flows});load(Object.keys(starters)[0])}}}>Delete</button>}</div>
+ {d.flows[id]&&<button className="text-xs" onClick={async()=>{if(await confirmAction('Delete this workflow?', 'Delete', {kind:'danger',label:'Workflows',detail:id})){const flows={...d.flows};delete flows[id];saveDesk({flows});load(Object.keys(starters)[0])}}}>Delete</button>}</div>
  {web&&<label className="grid gap-1 text-xs">Open search in
  <select className="rounded-lg border bg-background p-2" value={browser} onChange={e=>pick(e.target.value)}>
  <option value="">Choose on confirmation</option>{['Firefox','Brave','Chrome'].map(b=><option key={b}>{b}</option>)}
