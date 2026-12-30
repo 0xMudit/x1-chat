@@ -1,11 +1,11 @@
 {
-  "bytes": 308769083,
-  "sha256": "19d4bff988005ea533716a69790d221d400b6804ea4816b6da5db426f3bfea2d",
-  "version": "2.0.2-beta.22",
+  "bytes": 308783430,
+  "sha256": "8ee7fa8bfea30175a9c7ad4c1e288e9844783eb8b1a226b0a6d304f2efddcf30",
+  "version": "2.0.2-beta.23",
   "update": {
-    "name": "X1-Chat-Update-2.0.2-beta.22.exe",
-    "bytes": 655043935,
-    "sha256": "736896f0e484403f8402fb3826a881aff48c46420b94b93ed5b41f972c8dc104"
+    "name": "X1-Chat-Update-2.0.2-beta.23.exe",
+    "bytes": 655083745,
+    "sha256": "8a9dd468eaf20d6214025c7770ce8ea672520ac4cd7620e46d29ffdb43d5f987"
   },
-  "filename": "X1-Chat-Setup-2.0.2-beta.22.exe"
+  "filename": "X1-Chat-Setup-2.0.2-beta.23.exe"
 }
