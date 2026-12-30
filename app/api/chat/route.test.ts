@@ -72,6 +72,7 @@ describe('POST /api/chat validation', () => {
     ['newlines and tabs only', [{ role: 'user', content: '\n\t  ' }]],
     ['empty user content', [{ role: 'user', content: '' }]],
     ['whitespace user content with empty images list', [{ role: 'user', content: '   ', images: [] }]],
+    ['whitespace user content with blank image entries', [{ role: 'user', content: '   ', images: ['', '   '] }]],
     ['trailing whitespace user message in history', [okMessage, { role: 'assistant', content: 'hello' }, { role: 'user', content: '  \n\t ' }]],
   ])('rejects %s before invoking the model', async (_label, messages) => {
     const fetchMock = vi.fn().mockRejectedValue(new Error('should not call engine'))
