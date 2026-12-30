@@ -12,6 +12,8 @@ import { useGenerate } from '@/hooks/useGenerate'
 import { Sidebar } from '@/components/Sidebar'
 import { Header } from '@/components/Header'
 import { MessageList } from '@/components/MessageList'
+import { ErrorBoundary } from '@/components/ErrorBoundary'
+import { clearStoredActiveChat } from '@/lib/recovery'
 import { ChatTools } from '@/components/ChatTools'
 import { Composer } from '@/components/Composer'
 import dynamic from 'next/dynamic'
@@ -109,6 +111,17 @@ export default function Home() {
     }
     window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
     setShowSettings(false)
+    focusAfterRender('#promptInput')
+  }
+
+  function goHome() {
+    clearStoredActiveChat()
+    setActiveId(null)
+    setSidebarOpen(false)
+    if (window.location.hash === '#settings') {
+      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search)
+      setShowSettings(false)
+    }
     focusAfterRender('#promptInput')
   }
 
@@ -256,7 +269,11 @@ export default function Home() {
           <ChatTabs/>
           <WebProgress/>
           <div id="chat-search-slot" />
-          {!home && <MessageList key={activeId} onRegenerate={regenerate} />}
+          {!home && (
+            <ErrorBoundary conversationId={activeId} resetKey={activeId} onHome={goHome}>
+              <MessageList key={activeId} onRegenerate={regenerate} />
+            </ErrorBoundary>
+          )}
 
           {errorMsg && (
             <div className="mx-4 mb-2 flex items-center gap-2 rounded-xl border border-destructive/25 bg-destructive/10 px-3.5 py-2 text-xs text-destructive sm:mx-6">

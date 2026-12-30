@@ -1,5 +1,6 @@
 import {withServerId} from '@/lib/api-models'
 import {forget} from '@/lib/workspace'
+import {clearStoredActiveChat, isConversationBlocked} from '@/lib/recovery'
 import { create } from 'zustand'
 import type { Chat, Message, Settings } from '@/types'
 import { uid } from '@/lib/utils'
@@ -446,14 +447,19 @@ export const useStore = create<Store>((set, get) => ({
       const settings = { ...DEFAULTS, ...(prefs.settings ?? legacy('qqchat.settings',{})) }
       const selectedModel = get().selectedModel || stored('qqchat.model') || ''
       const theme = prefs.theme ?? stored('qqchat.theme') ?? 'dark'
-      set({ hydrated:true, failedChats:failed, chats: formattedChats, settings, selectedModel, theme })
+      const currentActive = get().activeId
+      const activeId = currentActive && isConversationBlocked(currentActive) ? null : currentActive
+      if (currentActive && !activeId) clearStoredActiveChat(currentActive)
+      set({ hydrated:true, failedChats:failed, chats: formattedChats, activeId, settings, selectedModel, theme })
       if (typeof document !== 'undefined')
         document.documentElement.dataset.theme = theme
     } catch (error) {
       console.error('Failed to hydrate from database:', error)
       // Fall back to localStorage
       const chats = legacy<Chat[]>('qqchat.chats',[]).filter(c=>c&&typeof c.id==='string'&&typeof c.title==='string'&&Array.isArray(c.messages))
-      const activeId = stored('qqchat.active') || null
+      const storedActiveId = stored('qqchat.active') || null
+      const activeId = storedActiveId && isConversationBlocked(storedActiveId) ? null : storedActiveId
+      if (storedActiveId && !activeId) clearStoredActiveChat(storedActiveId)
       const settings = { ...DEFAULTS, ...legacy('qqchat.settings',{}) }
       const selectedModel = stored('qqchat.model') || ''
       const theme = (stored('qqchat.theme') || 'dark') as 'dark' | 'light'
