@@ -96,6 +96,10 @@ export async function POST(req: NextRequest) {
     if (msg.content.length > 100000) {
       return NextResponse.json({ error: 'Message too long' }, { status: 400 })
     }
+    const hasImage = Array.isArray(msg.images) && msg.images.some(i => typeof i === 'string' && i.trim().length > 0)
+    if (msg.role === 'user' && !msg.content.trim() && !hasImage) {
+      return NextResponse.json({ error: 'Invalid message fields' }, { status: 400 })
+    }
   }
 
   // Keep the system prompt stable/first (prompt cache) and fit history to the
