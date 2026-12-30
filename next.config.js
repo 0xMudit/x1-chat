@@ -5,6 +5,14 @@ const nextConfig = {
   experimental: {
     serverComponentsExternalPackages: ['better-sqlite3'],
   },
+  webpack(config, {webpack, isServer}) {
+    // PptxGenJS conditionally imports Node transports that cannot run in a browser.
+    if (!isServer) config.plugins.push(new webpack.IgnorePlugin({
+      resourceRegExp: /^node:(fs|https)$/,
+      contextRegExp: /[\\/]pptxgenjs[\\/]dist$/,
+    }))
+    return config
+  },
   async headers() {
     return [
       {
