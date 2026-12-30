@@ -29,7 +29,8 @@ export function buildContextWindow(messages: Message[], opts: ContextWindowOptio
 
   for (let i = messages.length - 1; i >= 0; i--) {
     const m = messages[i]
-    if (!m.content || (m.role !== 'user' && m.role !== 'assistant')) continue
+    if (m.role !== 'user' && m.role !== 'assistant') continue
+    if (!m.content && !(m.role === 'user' && m.images?.some(src => src.trim()))) continue
     const cost = messageTokens(m, imageTokens)
     // Always keep the newest message, even if it alone is bigger than the budget.
     if (kept.length > 0 && used + cost > budget) break

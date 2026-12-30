@@ -36,6 +36,11 @@ describe('replyReserve', () => {
 })
 
 describe('buildContextWindow', () => {
+  it('keeps an image-only question when the text is empty', () => {
+    const photo = msg('user', '', ['data:image/png;base64,AAAA'])
+    expect(buildContextWindow([msg('assistant', ''), photo], { ctx: 4096, reserve: 512 })).toEqual([photo])
+  })
+
   it('keeps all messages that fit', () => {
     const out = buildContextWindow([msg('user', chunk(10)), msg('assistant', chunk(10))], {
       ctx: 100,
