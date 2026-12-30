@@ -19,7 +19,7 @@ use windows_sys::{
 const ART: &[u8] = include_bytes!("../valley.bgrx");
 const LOGO: &[u8] = include_bytes!("../logo.bgrx");
 const W: i32 = 498;
-const H: i32 = 294;
+const H: i32 = 350;
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(Some(0)).collect()
 }
@@ -261,6 +261,14 @@ impl Drop for View {
 unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     match msg {
         WM_ERASEBKGND => return 1,
+        WM_CTLCOLOREDIT => {
+            let dc = wp as HDC;
+            let panel = rgb(44, 41, 46);
+            SetTextColor(dc, rgb(255, 245, 235));
+            SetBkColor(dc, panel);
+            SetDCBrushColor(dc, panel);
+            return GetStockObject(DC_BRUSH) as LRESULT;
+        }
         WM_NCHITTEST => {
             let mut pt = POINT {
                 x: lp as i16 as i32,
@@ -270,14 +278,16 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPAR
             let mut rect: RECT = std::mem::zeroed();
             GetClientRect(hwnd, &mut rect);
             let area = rect.right * 40 / W;
-            return if pt.x >= rect.right - area && pt.y <= area {
+            return if (pt.x >= rect.right - area && pt.y <= area) || pt.y >= rect.right * 270 / W {
                 HTCLIENT as isize
             } else {
                 HTCAPTION as isize
             };
         }
         WM_LBUTTONUP => {
-            PostMessageW(hwnd, WM_CLOSE, 0, 0);
+            if (lp >> 16) as i16 <= (GetDpiForSystem() * 40 / 96) as i16 {
+                PostMessageW(hwnd, WM_CLOSE, 0, 0);
+            }
             return 0;
         }
         WM_PAINT => {
@@ -330,7 +340,7 @@ unsafe fn run() {
         WS_EX_APPWINDOW,
         w!("X1Sunset"),
         w!("X1 Chat"),
-        WS_POPUP | WS_SYSMENU,
+        WS_POPUP | WS_SYSMENU | WS_CLIPCHILDREN,
         (GetSystemMetrics(SM_CXSCREEN) - w) / 2,
         (GetSystemMetrics(SM_CYSCREEN) - h) / 2,
         w,
@@ -350,6 +360,44 @@ unsafe fn run() {
         0,
     );
     VIEW.with(|v| *v.borrow_mut() = Some(View::new(hwnd, start, w, h)));
+    // This is a plain draft. Never submit a command or write the text to a file.
+    let edit = CreateWindowExW(
+        0,
+        w!("EDIT"),
+        null(),
+        WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL as u32,
+        scale(32),
+        scale(298),
+        scale(434),
+        scale(27),
+        hwnd,
+        null_mut(),
+        module,
+        null(),
+    );
+    if !edit.is_null() {
+        VIEW.with(|v| {
+            if let Some(ui) = v.borrow().as_ref() {
+                ui.label(
+                    ui.body,
+                    "Start a draft while X1 opens",
+                    32,
+                    270,
+                    23,
+                    rgb(255, 167, 128),
+                );
+                SendMessageW(edit, WM_SETFONT, ui.body as WPARAM, 0);
+            }
+        });
+        use windows_sys::Win32::UI::Controls::{EM_SETLIMITTEXT, EM_SETMARGINS};
+        SendMessageW(edit, EM_SETLIMITTEXT, 4096, 0);
+        SendMessageW(
+            edit,
+            EM_SETMARGINS,
+            EC_LEFTMARGIN as WPARAM,
+            scale(8) as LPARAM,
+        );
+    }
     ShowWindow(hwnd, SW_SHOW);
     // STARTUPINFO may override the first ShowWindow in a packaged launch.
     if IsWindowVisible(hwnd) == 0 {
@@ -357,6 +405,9 @@ unsafe fn run() {
     }
     if IsWindowVisible(hwnd) == 0 {
         return;
+    }
+    if !edit.is_null() {
+        windows_sys::Win32::UI::Input::KeyboardAndMouse::SetFocus(edit);
     }
     UpdateWindow(hwnd);
     println!("visible");
@@ -402,6 +453,17 @@ unsafe fn run() {
                 }
                 Err(mpsc::TryRecvError::Empty) => break,
                 Err(mpsc::TryRecvError::Disconnected) => {
+                    if !edit.is_null() {
+                        let mut text = [0u16; 4097];
+                        let len = GetWindowTextW(edit, text.as_mut_ptr(), text.len() as i32);
+                        if len > 0 {
+                            println!(
+                                "draft:{}",
+                                String::from_utf16_lossy(&text[..len as usize])
+                                    .replace(['\r', '\n'], " ")
+                            );
+                        }
+                    }
                     DestroyWindow(hwnd);
                     return;
                 }

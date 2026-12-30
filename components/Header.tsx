@@ -41,18 +41,12 @@ export function Header({
   const loadedRef = useRef(false)
   const hydrated = useStore(s=>s.hydrated)
 
-  function preloadModel(name: string) {
-    if (!name) return
-    // Load the model into RAM/VRAM at startup and keep it warm.
-    fetch('/api/preload', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: name }),
-    }).catch(() => {})
-  }
-
   const loadModels = useCallback(async (refresh = false) => {
     try {
+      if (window.yuri?.engineReady) {
+        setStatus('Starting local model…')
+        if (await window.yuri.engineReady() === false) throw new Error('Local model unavailable')
+      }
       const r = await fetch(refresh ? '/api/models?refresh=1' : '/api/models')
       const data = await r.json()
       if (!r.ok) throw new Error(data.error)
@@ -64,7 +58,6 @@ export function Header({
       const saved = useStore.getState().selectedModel
       const sel = list.includes(saved) ? saved : list[0]
       setSelectedModel(sel)
-      preloadModel(sel)
       setOnline(true)
       performance.mark('x1-model-ready')
       setStatus('Connected')
@@ -129,7 +122,7 @@ export function Header({
           <span className="truncate">{shortModelName(selectedModel)}</span><ChevronDown size={15}/>
         </button>
       ) : (
-        <button className="engine-link" type="button" onClick={() => loadModels(true)}>
+        <button className="engine-link" type="button" disabled={status !== "Not connected"} onClick={() => loadModels(true)}>
           {status}{status === 'Not connected' && ' · Retry'}
         </button>
       )}

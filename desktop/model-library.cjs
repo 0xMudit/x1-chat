@@ -122,8 +122,12 @@ function attachModels({register,app,root,win,active,switchTo,engine}){
     phase=value
     if(!win.isDestroyed())win.webContents.send('yuri:model-progress',value)
   }
-  register('model-library',async()=>({...await state(),phase,hardware:await engine.hardware()}))
+  register('model-library',async()=>{
+    if(engine.initialized && !await engine.initialized)throw Error('Local model unavailable')
+    return {...await state(),phase,hardware:await engine.hardware()}
+  })
   register('model-manage',async input=>{
+    if(!engine.switchTo)return {error:'Wait for the local model to start.'}
     if(!win.isFocused()||controller)return {error:'Return to X1 and wait for the current operation.'}
     controller=new AbortController()
     try{
@@ -153,6 +157,7 @@ function attachModels({register,app,root,win,active,switchTo,engine}){
   register('model-cancel',()=>{if(phase?.stage==='Downloading')controller?.abort()})
   win.once('closed',()=>controller?.abort())
   register('model-select',async input=>{
+    if(!engine.switchTo)return {error:'Wait for the local model to start.'}
     const installedOnly=typeof input!=='string'
     const id=installedOnly?input?.installed:input
     const model=catalog.find(m=>m.id===id)

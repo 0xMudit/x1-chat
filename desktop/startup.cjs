@@ -31,14 +31,24 @@ function nativeLoader({runtime, version = "", cancel, fallback, visible, launch=
   child.once('error',fail)
   child.stdin.on('error',fail)
   child.stdout.on('error',fail)
-  let received=''
+  let deliver
+  const draft=new Promise(resolve=>{deliver=resolve})
+  let received='', shown=false, claimed=false
+  child.stdout.setEncoding('utf8')
   child.stdout.on('data',chunk=>{
-    if(closed)return
+    if(received.length>16384)return
     received+=chunk
-    if(/visible\r?\n/.test(received)){
+    if(!shown && !closed && /^visible\r?\n/.test(received)){
+      shown=true
       clearTimeout(timer)
       visible()
     }
+  })
+  // Stdout may finish after exit. Handle fragmented Unicode without logging the draft.
+  child.once('close',()=>{
+    const text=received.match(/\ndraft:([^\r\n]*)\r?\n/)?.[1]||''
+    received=''
+    deliver(text.slice(0,4096))
   })
   child.once('exit',code=>{
     if(closed)return
@@ -48,6 +58,11 @@ function nativeLoader({runtime, version = "", cancel, fallback, visible, launch=
     cancel()
   })
   return {
+    takeDraft(){
+      if(claimed)return ''
+      claimed=true
+      return draft
+    },
     update(label, fraction){
       if(closed)return
       const value=Number.isFinite(fraction)?Math.floor(fraction*100):''
@@ -64,4 +79,21 @@ function nativeLoader({runtime, version = "", cancel, fallback, visible, launch=
   }
 }
 
-module.exports={initialModel,nativeLoader}
+// Preserve a single engine reference for every IPC handler, including during GPU fallback.
+// The first download and installer smoke tests still need the loader until boot finishes.
+async function openWorkspace({engine, initialize, open, early, offline, closing}){
+  let failure
+  engine.initialized=initialize().then(()=>!closing(),error=>{
+    failure=error
+    return false
+  })
+  if(!early && !await engine.initialized){
+    if(!closing())throw failure
+    return
+  }
+  if(closing())return
+  await open()
+  if(!await engine.initialized && !closing())await offline(failure)
+}
+
+module.exports={initialModel,nativeLoader,openWorkspace}

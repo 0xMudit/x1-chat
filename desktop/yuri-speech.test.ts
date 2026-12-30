@@ -33,3 +33,27 @@ it.runIf(enabled).each([
     await rmdir(dir)
   }
 },120000)
+
+it.runIf(enabled)('waits for an explicit follow-up before accessing the audio input', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'x1-prepared-'))
+  const wave = join(dir, 'fixture.wav')
+  try {
+    await speech({mode:'speak', text:'What time is it', wave}).done
+    let prepared!: () => void
+    const waiting = new Promise<void>(resolve => { prepared = resolve })
+    let opened = 0
+    const task = speech({mode:'listen',commands,wave,prepare:true}, () => { opened++ }, prepared)
+    try {
+      await Promise.race([waiting, task.done.then(() => { throw Error('Exited early') })])
+      expect(opened).toBe(0)
+      expect(task.begin()).toBe(true)
+      expect(task.begin()).toBe(false)
+      const result = await task.done
+      expect(opened).toBe(1)
+      expect(plan(result.text).kind).toBe('time')
+    } finally { task.cancel() }
+  } finally {
+    await unlink(wave).catch(()=>{})
+    await rmdir(dir)
+  }
+},120000)

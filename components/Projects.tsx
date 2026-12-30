@@ -57,7 +57,7 @@ export function Projects({onNavigate}:{onNavigate:()=>void}){
  const [marks,setMarks]=useState(false)
  const [compare,setCompare]=useState<string[]>([])
  const file=useRef<HTMLInputElement>(null)
- const matches=chat?.messages.map((m,i)=>m.content.toLowerCase().includes(q.toLowerCase())?i:-1).filter(i=>i>=0)||[]
+ const matches=!find || !q ? [] : chat?.messages.map((m,i)=>m.content.toLowerCase().includes(q.toLowerCase())?i:-1).filter(i=>i>=0)||[]
  const project=chat&&d.folders[chat.id]||''
  useEffect(()=>{setFind(false);search('');jump(0);setCompare([])},[activeId])
  useEffect(()=>{
@@ -66,8 +66,7 @@ export function Projects({onNavigate}:{onNavigate:()=>void}){
   return ()=>window.removeEventListener('keydown',hot)
  },[])
  function go(i:number){
-   document.querySelectorAll('main article')[i]?.scrollIntoView({block:'center'})
-   document.querySelectorAll('main article')[i]?.animate([{backgroundColor:'rgba(255,127,80,.25)'},{backgroundColor:'transparent'}],900)
+   window.dispatchEvent(new CustomEvent('x1-reveal-message',{detail:i}))
  }
  useEffect(()=>{if(q&&matches.length)go(matches[at%matches.length])},[q,at]) // eslint-disable-line react-hooks/exhaustive-deps
  async function restore(items:Chat[],names?:string[],stars?:number[][],parent?:string){
@@ -116,8 +115,8 @@ export function Projects({onNavigate}:{onNavigate:()=>void}){
  }}/>
  <p className="text-xs text-muted-foreground">Backups are unencrypted and include chats, images, project labels and bookmarks. Drafts, notes and temporary chats stay out.</p>
  {notice&&<p role="status">{notice}</p>}
- <div className="max-h-48 overflow-y-auto text-sm">{saved.slice().sort((a,b)=>(d.folders[a.id]||'').localeCompare(d.folders[b.id]||'')).map(c=>marks?c.messages.map((m,i)=>d.pins[c.id+'/'+i]&&<button key={c.id+i} className="block w-full truncate p-2 text-left hover:bg-accent" onClick={()=>{setActiveId(c.id);onNavigate();setOpen(false);setTimeout(()=>go(i),260)}}>★ {m.content}</button>):<button key={c.id} className="flex w-full gap-3 rounded-lg p-2 text-left hover:bg-accent" onClick={()=>{setActiveId(c.id);onNavigate();setOpen(false)}}><span className="w-24 shrink-0 truncate text-primary">{d.folders[c.id]||'General'}</span><span className="truncate">{c.title}</span></button>)}</div>
- {chat&&!isTemp&&<details><summary className="cursor-pointer text-sm">Branch, bookmark or compare answers</summary>
+ <div className="max-h-48 overflow-y-auto text-sm">{open&&saved.slice().sort((a,b)=>(d.folders[a.id]||'').localeCompare(d.folders[b.id]||'')).map(c=>marks?c.messages.map((m,i)=>d.pins[c.id+'/'+i]&&<button key={c.id+i} className="block w-full truncate p-2 text-left hover:bg-accent" onClick={()=>{setActiveId(c.id);onNavigate();setOpen(false);setTimeout(()=>go(i),260)}}>★ {m.content}</button>):<button key={c.id} className="flex w-full gap-3 rounded-lg p-2 text-left hover:bg-accent" onClick={()=>{setActiveId(c.id);onNavigate();setOpen(false)}}><span className="w-24 shrink-0 truncate text-primary">{d.folders[c.id]||'General'}</span><span className="truncate">{c.title}</span></button>)}</div>
+ {open&&chat&&!isTemp&&<details><summary className="cursor-pointer text-sm">Branch, bookmark or compare answers</summary>
  <div className="mt-3 max-h-56 space-y-3 overflow-y-auto">{chat.messages.map((m,i)=>m.role==='assistant'&&<div key={i} className="flex items-center gap-2 text-xs"><span className="flex-1 truncate">{m.content}</span>
  <button aria-label="Bookmark reply" onClick={()=>saveDesk({pins:{...d.pins,[chat.id+'/'+i]:!d.pins[chat.id+'/'+i]}})}>{d.pins[chat.id+'/'+i]?<BookmarkCheck size={18}/>:<Bookmark size={18}/>}</button>
  <button disabled={generating} title="Branch here" aria-label="Branch here" onClick={()=>void restore([{...chat,title:('Branch · '+chat.title).slice(0,190),messages:chat.messages.slice(0,i+1)}],[project],undefined,chat.id).catch(e=>setNotice(e.message))}><GitBranch size={18}/></button>

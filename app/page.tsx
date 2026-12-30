@@ -14,11 +14,14 @@ import { Header } from '@/components/Header'
 import { MessageList } from '@/components/MessageList'
 import { ChatTools } from '@/components/ChatTools'
 import { Composer } from '@/components/Composer'
-import { SettingsPage } from '@/components/SettingsPage'
+import dynamic from 'next/dynamic'
+import {draft, fetchDesk, useDesk} from '@/lib/workspace'
 import { ModelInfoDialog, ShortcutsDialog } from '@/components/Dialogs'
 import { UpdateBanner } from '@/components/UpdateBanner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { downloadText, cn } from '@/lib/utils'
+
+const SettingsPage = dynamic(() => import('@/components/SettingsPage').then(m => m.SettingsPage))
 
 function setDesktopCollapsed(collapsed?: boolean) {
   const { settings, setSettings } = useStore.getState()
@@ -43,6 +46,20 @@ export default function Home() {
   const [errorMsg, setErrorMsg]           = useState('')
   const importRef = useRef<HTMLInputElement>(null)
   const cameFromChat = useRef(false)
+
+  useEffect(() => {
+    if (!window.yuri?.startupDraft) return
+    void Promise.all([fetchDesk(), window.yuri.startupDraft()]).then(([, text]) => {
+      if (!text?.trim()) return
+      const current = useStore.getState()
+      const input = !current.activeId && !current.pendingCategory
+        ? document.querySelector<HTMLTextAreaElement>('#promptInput') : null
+      const previous = input?.value || useDesk.getState().drafts.new
+      const combined = previous ? previous + '\n' + text : text
+      draft('new', combined)
+      if (input) window.dispatchEvent(new CustomEvent('x1-startup-draft',{detail:combined}))
+    }).catch(() => setErrorMsg('The startup draft could not be restored.'))
+  }, [])
 
   // Hydrate store from localStorage then signal Header to load models
   useEffect(() => {
@@ -239,7 +256,7 @@ export default function Home() {
           <ChatTabs/>
           <WebProgress/>
           <div id="chat-search-slot" />
-          {!home && <MessageList onRegenerate={regenerate} />}
+          {!home && <MessageList key={activeId} onRegenerate={regenerate} />}
 
           {errorMsg && (
             <div className="mx-4 mb-2 flex items-center gap-2 rounded-xl border border-destructive/25 bg-destructive/10 px-3.5 py-2 text-xs text-destructive sm:mx-6">

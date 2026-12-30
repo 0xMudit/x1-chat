@@ -2,7 +2,7 @@
 
 **Chat with a local model. Ask Yuri to help across Windows apps.** Draft a reply, ask about an image or move text between two windows you approve. Local chat works without an account, API key or Ollama.
 
-[Windows Beta 25](https://x1-chat-0x-mudit.vercel.app/download) · [Android beta](https://x1-chat-0x-mudit.vercel.app/download#android) · [Build from source](#build-from-source-on-windows-x64) · [Roadmap](https://x1-chat-0x-mudit.vercel.app/roadmap) · [Discussions](https://github.com/0xMudit/x1-chat/discussions)
+[Windows Beta 26](https://x1-chat-0x-mudit.vercel.app/download) · [Android beta](https://x1-chat-0x-mudit.vercel.app/download#android) · [Build from source](#build-from-source-on-windows-x64) · [Roadmap](https://x1-chat-0x-mudit.vercel.app/roadmap) · [Discussions](https://github.com/0xMudit/x1-chat/discussions)
 
 [![Watch Hey Yuri, a 30-second Windows demo](website/public/yuri-poster.jpg)](https://x1-chat-0x-mudit.vercel.app/#watch-yuri)
 
@@ -15,6 +15,17 @@ X1 Chat runs locally on Windows. First launch downloads about 615 MiB for Qwen3.
 Start with [a screen reader label for Yuri](https://github.com/0xMudit/x1-chat/issues/331), [a hint for file attachments](https://github.com/0xMudit/x1-chat/issues/536) or [a model catalog example](https://github.com/0xMudit/x1-chat/issues/465). Check the issue for recent activity and leave a short comment with your plan. The core tests run without a model or microphone.
 
 [Find a first issue by topic](https://x1-chat-0x-mudit.vercel.app/contributors#start) · [Set up your fork](CONTRIBUTING.md) · [Ask for guidance](https://github.com/0xMudit/x1-chat/discussions/categories/q-a)
+
+## Beta 26 · Start writing sooner
+
+- Start a draft in the Windows startup window. Your text carries into the new chat for review. Nothing is sent automatically.
+- On repeat launches, read conversations while the local model starts. Scroll through earlier messages in smaller groups and jump back to the latest reply.
+- Use an API model in another chat while a local reply is running. Each request keeps its own destination. Temporary chats stay local.
+- PCs with up to 8 GiB of RAM default to automatic idle release unless you saved a preference. Typing a local prompt can wake the model early without forwarding your text.
+- Yuri can prepare the next English voice turn during a live session. Preparation does not open the microphone.
+- Beta 25 installations can receive a small patch when the installed files match. Quit normally after staging or choose Restart to update. The updater reuses both local model files.
+
+[Beta 26 features and limits](docs/beta26.md)
 
 ## Beta 25 · Pick up where you left off
 

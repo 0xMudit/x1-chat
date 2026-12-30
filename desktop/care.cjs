@@ -28,4 +28,8 @@ function flags(settings,cores=require('node:os').availableParallelism()){
  if([1,5,15,30].includes(settings.idle))args.push('--sleep-idle-seconds',String(minutes*60))
  return args
 }
-module.exports={repair,flags,models}
+function idleMode(value,total=require('node:os').totalmem()){
+ if([0,1,5,15,30].includes(value))return value
+ return total<=8*1024**3?1:0
+}
+module.exports={repair,flags,models,idleMode}

@@ -119,6 +119,8 @@ function modelPlan(raw,views,apps,request) {
 }
 
 async function infer(engine,messages,signal) {
+  if(engine.initialized && !await engine.initialized)throw Error('Local model unavailable. Restart X1 Chat.')
+  signal?.throwIfAborted()
   const response=await fetch(engine.url+'/v1/chat/completions',{
     method:'POST',signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+engine.key},
     body:JSON.stringify({model:engine.id||'Qwen3.5-0.8B',messages,temperature:0,max_tokens:340,stream:false}),

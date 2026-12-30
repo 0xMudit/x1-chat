@@ -9,7 +9,7 @@ import { useEffect, useRef } from 'react'
 import { remember, recall, memoryContext } from '@/lib/memory'
 import { localHistory, lookup, lookupRequest, providers } from '@/lib/online'
 import {useOutbox,removeQueued,pickLocal} from '@/lib/session'
-import { ReplyQueue } from '@/lib/replies'
+import { ReplyQueue, streamUpdates } from '@/lib/replies'
 import { useStore } from '@/store'
 import { uid, autoTitle } from '@/lib/utils'
 import { buildContextWindow, replyReserve } from '@/lib/context'
@@ -17,6 +17,7 @@ import type { Message } from '@/types'
 
 export function useGenerate() {
   const queue = useRef(new ReplyQueue())
+  const apiQueue = useRef(new ReplyQueue())
   const jobs = useRef(new Map<string, AbortController>())
   const external = useRef<string|null>(null)
 
@@ -67,11 +68,12 @@ export function useGenerate() {
 
     let content = ''
     let done = false
+    const stream = streamUpdates(text => store.updateLastAssistant(chatId, { content: text }))
 
     let release: (() => void) | undefined
     try {
       store.replyState(chatId,'queued')
-      release = await queue.current.acquire(ctrl.signal)
+      release = await (api ? apiQueue : queue).current.acquire(ctrl.signal)
       ctrl.signal.throwIfAborted()
       store.replyState(chatId,'running')
       if(!api&&desk.autoLocal&&window.yuri?.modelLibrary){
@@ -96,9 +98,10 @@ export function useGenerate() {
         try{
         content=await askApi(api,messages,ctrl.signal,delta=>{
           content+=delta
-          store.updateLastAssistant(chatId,{content})
+          stream.push(content)
         })
         ctrl.signal.throwIfAborted()
+        stream.cancel()
         store.updateLastAssistant(chatId,{content})
         const current=useStore.getState().chats.find(c=>c.id===chatId)
         if(current)markPair(api,current.messages)
@@ -112,6 +115,13 @@ export function useGenerate() {
           },ctrl.signal)
           ctrl.signal.throwIfAborted()
           if(!approved)throw error
+          release()
+          release = undefined
+          store.replyState(chatId,'queued')
+          release = await queue.current.acquire(ctrl.signal)
+          ctrl.signal.throwIfAborted()
+          store.replyState(chatId,'running')
+          selectedModel = useStore.getState().selectedModel
           content='*Answered locally after the API failed.*\n\n'
         }
       }
@@ -162,7 +172,10 @@ export function useGenerate() {
           done = done || item.done === true
 
           // Live update
-          useStore.getState().updateLastAssistant(chatId, { content })
+          if (item.done) {
+            stream.cancel()
+            store.updateLastAssistant(chatId, { content })
+          } else stream.push(content)
 
           // Perf on final chunk
           if (item.done && item.eval_count && item.eval_duration) {
@@ -187,7 +200,10 @@ export function useGenerate() {
           if (item.error) throw new Error(String(item.error))
           content += item.message?.content || ''
           done = done || item.done === true
-          useStore.getState().updateLastAssistant(chatId, { content })
+          if (item.done) {
+            stream.cancel()
+            store.updateLastAssistant(chatId, { content })
+          } else stream.push(content)
           if (item.done && item.eval_count && item.eval_duration) {
             const tps = item.eval_count / (item.eval_duration / 1e9)
             const perfData = {
@@ -216,6 +232,7 @@ export function useGenerate() {
         })
       }
     } finally {
+      stream.cancel()
       release?.()
       if(!chatId.startsWith('temp-'))useStore.getState().flushLastAssistant(chatId)
       useStore.getState().persist()
