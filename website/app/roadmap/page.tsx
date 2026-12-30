@@ -71,14 +71,14 @@ export default function Roadmap() {
         <div className="kicker">Released</div>
         <h2>Available today.</h2>
         <div className="release-grid">
-          <a href={REPO + "/releases/tag/v2.0.2-beta.25"}>
+          <a href={REPO + "/releases/tag/v2.0.2-beta.26"}>
             <span>
               <CheckCircle2 size={18} />
-              Windows · Beta 25
+              Windows · Beta 26
             </span>
-            <h3>Resume a draft or a Yuri task</h3>
+            <h3>Write while X1 opens</h3>
             <p>
-              Return to saved tabs, ask a local question with X1 Quick and export Canvas drafts to Word or PowerPoint. Yuri can save eligible remaining steps for review after restarting.
+              Start a draft in the launch window, jump through long chats and use an API in a second conversation while a local reply runs. Yuri can prepare for the next English voice command.
             </p>
             <strong>Release notes ↗</strong>
           </a>
