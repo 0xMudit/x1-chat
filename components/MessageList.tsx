@@ -4,7 +4,9 @@ import {quiet,say} from '@/lib/voice'
 import {useDesk} from '@/lib/workspace'
 import { notify } from '@/lib/dialogs'
 import Image from 'next/image'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { memo, useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { messageWindow, pageSize } from '@/lib/message-window'
 import {
   ArrowDown, Check, Copy, ImageOff, RotateCcw, Volume2, Square, PenLine,
 } from 'lucide-react'
@@ -99,14 +101,14 @@ function AssistantMessage({ msg, isLast, onRegenerate }: { msg: Message; isLast:
   const generating = !!state
   const isPending = isLast && generating && !msg.content
   const isStreaming = isLast && generating && !!msg.content
+  const article = useRef<HTMLElement>(null)
   const [reading,setReading]=useState(false)
   const suggestions=useDesk(d=>d.suggestions)
   const [copied, setCopied] = useState(false)
 
   async function copyText() {
     try {
-      const chat=useStore.getState().chats.find(c=>c.id===useStore.getState().activeId)
-      const node=document.querySelectorAll('main article').item(chat?.messages.indexOf(msg)??-1)
+      const node=article.current
       await navigator.clipboard.writeText(node?.querySelector<HTMLElement>('.prose')?.innerText||msg.content.replace(/\*\*|__|^```.*$/gm,''))
       setCopied(true)
       window.setTimeout(() => setCopied(false), 1500)
@@ -114,7 +116,7 @@ function AssistantMessage({ msg, isLast, onRegenerate }: { msg: Message; isLast:
   }
 
   return (
-    <article className="group assistant-message animate-msg-in">
+    <article ref={article} className="group assistant-message animate-msg-in">
       <div className="assistant-identity">
         <X1Mark />X1 Chat
         {isStreaming && <span role="status" className="sr-only">Generating…</span>}
@@ -189,6 +191,9 @@ function AssistantMessage({ msg, isLast, onRegenerate }: { msg: Message; isLast:
   )
 }
 
+const UserRow = memo(UserMessage)
+const AssistantRow = memo(AssistantMessage)
+
 export function MessageList({ onRegenerate }: Props) {
   const { chats, activeId,replies } = useStore()
   const generating=!!replies[activeId||'']
@@ -197,18 +202,43 @@ export function MessageList({ onRegenerate }: Props) {
   const atBottomRef = useRef(true)
   const [showJump, setShowJump] = useState(false)
 
+  const count = chat?.messages.length ?? 0
+  const [start, setStart] = useState<number | null>(null)
+  const [printing, setPrinting] = useState(false)
+  const { first, end } = printing ? { first: 0, end: count } : messageWindow(count, start)
+  const anchor = useRef<{ index: number; top?: number } | null>(null)
+  const latest = useRef(onRegenerate)
+  useLayoutEffect(() => { latest.current = onRegenerate })
+  const regenerate = useRef(() => latest.current()).current
+
+  function shift(direction: -1 | 1) {
+    const index = direction === -1 ? first : end - 1
+    const row = ref.current?.querySelectorAll('article')[index - first]
+    if (!row) return
+    anchor.current = { index, top: row.getBoundingClientRect().top }
+    atBottomRef.current = false
+    setStart(messageWindow(count, first + direction * (pageSize / 2)).first)
+  }
+
   function handleScroll() {
     const el = ref.current
     if (!el) return
-    const bottom = el.scrollHeight - el.scrollTop - el.clientHeight <= 3
+    if (printing || anchor.current) return
+    const bottom = end === count && el.scrollHeight - el.scrollTop - el.clientHeight <= 3
     atBottomRef.current = bottom
     setShowJump(!bottom)
+    if (bottom && start !== null) setStart(null)
+    else if (!bottom && start === null) setStart(first)
+    if (first > 0 && el.scrollTop <= 50) shift(-1)
+    else if (end < count && el.scrollHeight - el.scrollTop - el.clientHeight <= 50) shift(1)
   }
 
   function scrollToBottom() {
     const el = ref.current
     if (!el || !el.clientHeight) return
     atBottomRef.current = true
+    anchor.current = null
+    setStart(null)
     setShowJump(false)
     el.scrollTop = el.scrollHeight
   }
@@ -222,7 +252,7 @@ export function MessageList({ onRegenerate }: Props) {
     const resize = new ResizeObserver(() => {
       if (!el.clientHeight) return
       if (atBottomRef.current) scrollToBottom()
-      else handleScroll()
+      else setShowJump(true)
     })
     resize.observe(el)
     if (el.firstElementChild) resize.observe(el.firstElementChild)
@@ -230,25 +260,75 @@ export function MessageList({ onRegenerate }: Props) {
   }, [activeId])
 
   useLayoutEffect(() => {
-    if (atBottomRef.current) scrollToBottom()
-  }, [chat?.messages])
+    const reveal = (event: Event) => {
+      const index = (event as CustomEvent<number>).detail
+      if (!Number.isInteger(index) || index < 0 || index >= count) return
+      atBottomRef.current = false
+      anchor.current = { index }
+      setShowJump(true)
+      if (index >= first && index < end) {
+        setStart(first)
+        revealRow()
+      } else setStart(messageWindow(count, index - pageSize / 2).first)
+    }
+    function revealRow() {
+      const target = anchor.current
+      if (!target) return
+      const node = ref.current?.querySelectorAll('article')[target.index - first]
+      if (!node) return
+      anchor.current = null
+      if (target.top !== undefined && ref.current) {
+        ref.current.scrollTop += node.getBoundingClientRect().top - target.top
+      } else {
+        node.scrollIntoView({ block: 'center' })
+        node.animate([{ backgroundColor: 'rgba(255,127,80,.25)' }, { backgroundColor: 'transparent' }], 900)
+      }
+    }
+    if (!printing) revealRow()
+    window.addEventListener('x1-reveal-message', reveal)
+    return () => window.removeEventListener('x1-reveal-message', reveal)
+  }, [count, first, end, printing])
+
+  useLayoutEffect(() => {
+    let top = 0
+    const before = () => {
+      top = ref.current?.scrollTop ?? 0
+      flushSync(() => setPrinting(true))
+    }
+    const after = () => {
+      flushSync(() => setPrinting(false))
+      if (ref.current) ref.current.scrollTop = top
+    }
+    window.addEventListener('beforeprint', before)
+    window.addEventListener('afterprint', after)
+    return () => {
+      window.removeEventListener('beforeprint', before)
+      window.removeEventListener('afterprint', after)
+    }
+  }, [])
+
+  useLayoutEffect(() => {
+    if (atBottomRef.current && !printing) scrollToBottom()
+  }, [chat?.messages, first, printing])
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       <span role="status" className="sr-only">{generating?"Generating reply":"Ready"}</span><div ref={ref} onScroll={handleScroll} onWheel={e=>{if(e.deltaY<0 && e.currentTarget.scrollTop>3)atBottomRef.current=false}} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div className="mx-auto flex min-h-full w-full max-w-[804px] flex-col gap-6 px-5 py-7 sm:px-8">
-          {chat?.messages.map((msg, i) =>
+          {first > 0 && <Button variant="ghost" onClick={() => shift(-1)}>Earlier messages</Button>}
+          {chat?.messages.slice(first, end).map((msg, offset) =>
               msg.role === 'user'
-                ? <UserMessage key={i} msg={msg} />
+                ? <UserRow key={first + offset} msg={msg} />
                 : (
-                  <AssistantMessage
-                    key={i}
+                  <AssistantRow
+                    key={first + offset}
                     msg={msg}
-                    isLast={i === chat.messages.length - 1}
-                    onRegenerate={onRegenerate}
+                    isLast={first + offset === count - 1}
+                    onRegenerate={regenerate}
                   />
                 )
           )}
+          {end < count && <Button variant="ghost" onClick={() => shift(1)}>Later messages</Button>}
         </div>
       </div>
 

@@ -1,7 +1,7 @@
 'use client'
 import { confirmAction } from '@/lib/dialogs'
 import Image from 'next/image'
-import { useCallback, useRef, useState, useEffect } from 'react'
+import { useCallback, useMemo, useRef, useState, useEffect } from 'react'
 import { lookupRequest, providers } from '@/lib/online'
 import { AlertTriangle, Globe2, ArrowUp, ImageIcon, Plus, Square, X } from 'lucide-react'
 import { useStore } from '@/store'
@@ -125,32 +125,47 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
     window.addEventListener('x1-compose',apply)
     return ()=>window.removeEventListener('x1-compose',apply)
   },[generating])
+  useEffect(() => {
+    const insert = (event: Event) => {
+      const ta = textareaRef.current
+      if (!ta || key !== 'new') return
+      ta.value = (event as CustomEvent<string>).detail
+      ta.dispatchEvent(new Event('input', {bubbles:true}))
+      ta.focus()
+    }
+    window.addEventListener('x1-startup-draft',insert)
+    return () => window.removeEventListener('x1-startup-draft',insert)
+  }, [key])
   const initial=useDesk(d=>d.drafts[key])
   useEffect(()=>{
     const ta=textareaRef.current
     if(ta&&initial&&!ta.value){ta.value=initial;setHasText(true);resize();measure(initial)}
     // eslint-disable-next-line react-hooks/exhaustive-deps
   },[initial])
+  // A keystroke only changes the draft. Recount history when a reply changes.
+  const messages = chats.find(c => c.id === activeId)?.messages
+  const historyTokens = useMemo(() => messages?.reduce((sum,m) =>
+    sum + estimateTokens(m.content || ''), 0) ?? 0, [messages])
   function measure(text: string) {
     setSearchText(text.trim())
-    const chat = chats.find(c => c.id === activeId)
-    let total = estimateTokens(text)
-    if (chat) chat.messages.forEach(m => { total += estimateTokens(m.content || '') })
-    setTokenCount(total)
+    setTokenCount(historyTokens + estimateTokens(text))
   }
 
   useEffect(() => {
     const ta = textareaRef.current
     const text = ta ? ta.value : ''
     setHasText(text.trim().length > 0)
-    const chat = chats.find(c => c.id === activeId)
-    let total = estimateTokens(text)
-    if (chat) chat.messages.forEach(m => { total += estimateTokens(m.content || '') })
-    setTokenCount(total)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chats, activeId])
+    setTokenCount(historyTokens + estimateTokens(text))
+  }, [historyTokens, activeId])
 
+  const lastWake = useRef(-Infinity)
   function handleInput(e: React.FormEvent<HTMLTextAreaElement>) {
+    const now = performance.now()
+    if (!api && localReady && !generating && now - lastWake.current >= 30000 &&
+        e.currentTarget.value.trim() && !/^[@/]/.test(e.currentTarget.value)) {
+      lastWake.current = now
+      void window.yuri?.draftStarted?.().catch(() => {})
+    }
     recall.current = undefined
     resize()
     if((e.nativeEvent as InputEvent).isComposing){plugins.close();predictions.close()}

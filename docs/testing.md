@@ -106,3 +106,15 @@ On Windows x64 with an installed English speech recognizer:
   ```
 
 See [CONTRIBUTING.md](../CONTRIBUTING.md) and [docs/windows-compatibility.md](windows-compatibility.md) for the full desktop checklist.
+
+## Desktop performance checks
+
+Use a disposable Windows profile, a copy of the production server build, and the same model, CPU or GPU setting, and test chat for both versions. Keep other heavy tasks idle. Record the median of at least three launches per version and distinguish the first download from repeat launches.
+
+- **Startup** — Measure process launch to editable prompt after history hydration, then to a successful model health check. The renderer exposes `x1-history-ready` and `x1-model-ready` performance marks relative to page navigation. Include process launch time separately. Enter a draft while the local engine is loading, confirm it survives, and confirm local send stays unavailable until startup succeeds. Also close during startup and check that no model or server process is left behind.
+- **Long chats** — Import 10,000 alternating text messages into a test profile. Open the conversation, scroll in both directions, find a message near the start, jump to the latest reply, and copy a formatted answer. Check for at most 60 mounted message articles outside printing. Use a shorter fixture for print preview and verify that the first and last messages are included.
+- **Streaming** — Hold a local response open, select a test API in a different chat, and check that it can reply independently. Use a mock provider to inspect the request for unrelated local text. Stop a streaming answer and verify that late updates never replace the stopped state.
+- **Memory** — With automatic idle release enabled, send a short prompt and leave X1 inactive for the full configured interval. Record CPU and memory across the entire process tree. Ask another question and time the wake-up. Repeat with the explicit keep-in-memory setting to verify the override.
+- **Yuri** — Set `X1_TEST_SPEECH=1` on Windows for generated WAV checks. For live voice testing, measure the first turn separately from follow-ups. Check that preparing a recognizer does not access the microphone, and that ending the session drops any prepared worker.
+
+The automated tests for these paths include `desktop/performance.test.ts`, `desktop/yuri-speech.test.ts`, `components/MessageList.test.ts` and `lib/chat-performance.test.ts`. Elapsed times depend on the device and are measured separately from the automated pass criteria.

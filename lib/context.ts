@@ -24,15 +24,12 @@ export function buildContextWindow(messages: Message[], opts: ContextWindowOptio
   const trimmedSystem = system?.trim() ?? ''
   const systemMsg: Message | null = trimmedSystem ? { role: 'system', content: trimmedSystem } : null
 
-  const chat = messages.filter(
-    m => m.content && (m.role === 'user' || m.role === 'assistant')
-  )
-
   let used = systemMsg ? messageTokens(systemMsg, imageTokens) : 0
   const kept: Message[] = []
 
-  for (let i = chat.length - 1; i >= 0; i--) {
-    const m = chat[i]
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const m = messages[i]
+    if (!m.content || (m.role !== 'user' && m.role !== 'assistant')) continue
     const cost = messageTokens(m, imageTokens)
     // Always keep the newest message, even if it alone is bigger than the budget.
     if (kept.length > 0 && used + cost > budget) break

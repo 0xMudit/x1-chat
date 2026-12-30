@@ -45,4 +45,25 @@ function launchEngine(root, runtime, port, config={}) {
   }
   return { url, key, child, ready, backend:device||'CPU', id:config.id||'Qwen3.5-0.8B' }
 }
-module.exports = { launchEngine }
+// A constant token wakes llama.cpp without generating text or forwarding a draft.
+function wakeOnInput(engine, request=fetch, now=Date.now) {
+  let last = -Infinity, pending = false
+  return async function wake() {
+    if (!engine.idle || !engine.child || pending || now() - last < 30000) return
+    pending = true
+    last = now()
+    const child = engine.child
+    const headers = { Authorization: 'Bearer ' + engine.key, 'Content-Type': 'application/json' }
+    try {
+      const status = await request(engine.url + '/props', { headers, signal: AbortSignal.timeout(2000) })
+      if (!status.ok || !(await status.json()).is_sleeping || child !== engine.child || child.exitCode != null) return
+      const res = await request(engine.url + '/tokenize', {
+        method: 'POST', headers, signal: AbortSignal.timeout(30000),
+        body: JSON.stringify({ content: 'x' })
+      })
+      await res.body?.cancel()
+    } catch { /* The normal send path can wake the worker too. */ }
+    finally { pending = false }
+  }
+}
+module.exports = { launchEngine, wakeOnInput }

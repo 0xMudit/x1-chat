@@ -61,6 +61,11 @@ try {
   $engine.LoadGrammar($grammar)
   }
   if ($req.mode -in @('listen','hold')) { $engine.LoadGrammar([System.Speech.Recognition.DictationGrammar]::new()) }
+  # Prepare only the recognizer. EOF, cancellation or any other input must never open a microphone.
+  if ($req.prepare) {
+    [Console]::WriteLine('PREPARED')
+    if ([Console]::ReadLine() -cne 'BEGIN') { return }
+  }
   if ($req.wave) { $engine.SetInputToWaveFile($req.wave) }
   elseif($req.device -or $req.mode -eq 'hold'){
     $mic=[YuriInput]::new([string]$req.device)

@@ -6,7 +6,6 @@ const http = require('node:http')
 const net = require('node:net')
 const path = require('node:path')
 const fs = require('node:fs')
-const { initUpdater } = require('./updater.cjs')
 const { randomBytes } = require('node:crypto')
 const { initialModel, nativeLoader } = require('./startup.cjs')
 
@@ -19,7 +18,6 @@ const serverScript = path.join(serverDir, 'server.js')
 const { launchEngine } = require('./engine.cjs')
 let engine, mainWindow, serverProcess, splash, splashState = null
 let loader, loaderVisible=false, opening=true
-const {starter,catalog,download}=require('./model-library.cjs')
 const root = isDev ? projectRoot : process.resourcesPath
 const runtime = isDev ? path.join(root, 'runtime', 'win-x64') : path.join(root, 'engine')
 const smoke=process.env.X1_DESKTOP_SMOKE
@@ -127,8 +125,10 @@ async function createWindow(url) {
   // Keep the restore size, but start maximized on the first visible launch.
   // Maximizing a hidden window can show it, so defer that step for --tray.
   if (trayLaunch) mainWindow.once('show', () => mainWindow?.maximize())
-  initUpdater(mainWindow)
-  if(!smoke)require('./quick.cjs').attach(mainWindow,url)
+  require('./updater.cjs').initUpdater(mainWindow)
+  if(!smoke)void engine.initialized.then(ready=>{
+    if(ready && !quitting && mainWindow)require('./quick.cjs').attach(mainWindow,url)
+  })
   mainWindow.setMaxListeners(32)
   const yuri = require('./yuri.cjs').attachYuri(mainWindow, url, engine)
   if(yuri) {
@@ -211,6 +211,9 @@ if (!app.requestSingleInstanceLock()) {
         visible:()=>{loaderVisible=true;log('native loader ready')}})
     }else fallback()
   }
+  // Reduce idle heap growth on small Windows PCs. Keep normal V8 defaults elsewhere.
+  if(process.platform==='win32' && require('node:os').totalmem()<=8*1024**3)
+    app.commandLine.appendSwitch('js-flags','--optimize-for-size')
   app.on('second-instance', () => {
     restoreRequested=true
     if(opening)loader?.focus()
@@ -223,6 +226,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(async () => {
     try {
       app.setAppUserModelId('com.x1chat.desktop')
+      const {starter,catalog,download}=require('./model-library.cjs')
       const base=path.join(root,'model')
       const {validFile}=require('./release.cjs')
       updateSplash('Verifying local model…')
@@ -255,123 +259,140 @@ if (!app.requestSingleInstanceLock()) {
       const prefs=path.join(app.getPath('userData'),'processor.txt')
       let mode='auto',fallback=false
       try{mode=fs.readFileSync(prefs,'utf8')}catch{}
-      // Prepare the server concurrently, but keep its window hidden until inference is ready.
+      // The workspace and inference worker can start independently on repeat launches.
       const key=randomBytes(32).toString('hex')
       const server=startServer({port,key}).then(url=>({url}),error=>({error}))
       let discovery=mode==='cpu'?null:acceleration.probe(runtime)
-      const initial=await plan
-      if(initial===starter)await prepareStarter()
-      let devices=discovery?await discovery:[]
-      if(quitting)return
-      if(!['auto','cpu',...devices.map(d=>d.id)].includes(mode))mode='auto'
-      const stopWorker=async child=>{
-        if(!child.pid||child.exitCode!==null||child.signalCode!==null)return
-        const ended=new Promise(resolve=>child.once('exit',resolve))
-        child.kill()
-        await ended
-      }
-      let starting
-      app.on('before-quit',()=>starting?.kill())
-      async function load(model,dir,key){
-        const device=acceleration.choose(devices,mode,model.files[0].bytes)
-        try{
-          return await acceleration.start({device,stop:stopWorker,closing:()=>quitting,
-            failed:()=>{fallback=true;mode='cpu';try{fs.writeFileSync(prefs,'cpu')}catch{}},
-            launch:target=>{
-              const worker=launchEngine(root,runtime,port,{...config,key,device:target,id:model.id,
-                file:model===starter?undefined:path.join(dir,model.files[0].name)})
-              starting=worker.child
-              return worker
-            }})
-        }finally{starting=undefined}
-      }
-      async function boot(){
-        if(quitting)throw Error('Closing')
-        if(initial!==starter){
-          updateSplash('Loading '+initial.id+'…')
-          try{engine=await load(initial,storage,key);return}
-          catch(error){
-            if(quitting)throw error
-            await prepareStarter()
-          }
-        }
-        updateSplash('Loading '+starter.id+'…')
-        engine=await load(starter,base,key)
-      }
-      try{await boot()}catch(e){
-        engine?.child.kill()
+      config.idle=require('./care.cjs').idleMode(config.idle)
+      engine={idle:config.idle,takeDraft:()=>loader?.takeDraft()||''}
+      const early=process.platform==='win32' && !smoke && await require('./model-library.cjs').available(base,starter)
+      async function initialize(){
+        const initial=await plan
         if(quitting)return
-        const dir=path.join(root,'model')
-        const {models,repair}=require('./care.cjs')
-        const {fileHash}=require('./release.cjs')
-        const valid=await Promise.all(models.map(async ([name,hash])=>await fileHash(path.join(dir,name)).catch(()=>null)===hash))
-        if(valid.every(Boolean)){
-          if(/memory|allocat|paging file/i.test(e.message))throw Error('Windows could not allocate memory for the model. Close memory-heavy apps and restart X1 Chat.')
-          throw e
+        if(initial===starter)await prepareStarter()
+        let devices=discovery?await discovery:[]
+        if(quitting)return
+        if(!['auto','cpu',...devices.map(d=>d.id)].includes(mode))mode='auto'
+        const stopWorker=async child=>{
+          if(!child.pid||child.exitCode!==null||child.signalCode!==null)return
+          const ended=new Promise(resolve=>child.once('exit',resolve))
+          child.kill()
+          await ended
         }
-        const choice=await nativeDialog.showOpenDialog({title:'Repair X1 Chat · Choose a folder containing both original GGUF files',properties:['openDirectory']})
-        if(choice.canceled)throw Error('Repair cancelled. Reopen X1 Chat while online to restore the local model. Chats are stored separately.')
-        await repair(dir,choice.filePaths[0])
-        await boot()
+        let starting
+        app.on('before-quit',()=>starting?.kill())
+        async function load(model,dir,key){
+          const device=acceleration.choose(devices,mode,model.files[0].bytes)
+          try{
+            return await acceleration.start({device,stop:stopWorker,closing:()=>quitting,
+              failed:()=>{fallback=true;mode='cpu';try{fs.writeFileSync(prefs,'cpu')}catch{}},
+              launch:target=>{
+                const worker=launchEngine(root,runtime,port,{...config,key,device:target,id:model.id,
+                  file:model===starter?undefined:path.join(dir,model.files[0].name)})
+                starting=worker.child
+                return worker
+              }})
+          }finally{starting=undefined}
+        }
+        async function boot(){
+          if(quitting)throw Error('Closing')
+          if(initial!==starter){
+            updateSplash('Loading '+initial.id+'…')
+            try{Object.assign(engine,await load(initial,storage,key));return}
+            catch(error){
+              if(quitting)throw error
+              await prepareStarter()
+            }
+          }
+          updateSplash('Loading '+starter.id+'…')
+          Object.assign(engine,await load(starter,base,key))
+        }
+        try{await boot()}catch(e){
+          engine?.child?.kill()
+          if(quitting)return
+          const dir=path.join(root,'model')
+          const {models,repair}=require('./care.cjs')
+          const {fileHash}=require('./release.cjs')
+          const valid=await Promise.all(models.map(async ([name,hash])=>await fileHash(path.join(dir,name)).catch(()=>null)===hash))
+          if(quitting)return
+          if(valid.every(Boolean)){
+            if(/memory|allocat|paging file/i.test(e.message))throw Error('Windows could not allocate memory for the model. Close memory-heavy apps and restart X1 Chat.')
+            throw e
+          }
+          const choice=await nativeDialog.showOpenDialog({title:'Repair X1 Chat · Choose a folder containing both original GGUF files',properties:['openDirectory']})
+          if(choice.canceled)throw Error('Repair cancelled. Reopen X1 Chat while online to restore the local model. Chats are stored separately.')
+          await repair(dir,choice.filePaths[0])
+          await boot()
+        }
+        if (quitting) return
+        const monitor=worker=>worker.child.once('exit',()=>{
+          if (!quitting && engine.child===worker.child && !switching) {
+            void dialog.showMessageBox(mainWindow,{type:'error',message:'The local model stopped',detail:'Please restart X1 Chat.'}).finally(()=>app.quit())
+          }
+        })
+        let switching=false
+        const original=engine.key
+        engine.hardware=async()=>{
+          discovery??=acceleration.probe(runtime)
+          devices=await discovery
+          return {devices,mode,fallback,backend:engine.backend,sample:engine.sample}
+        }
+        engine.processor=value=>{
+          if(!['auto','cpu',...devices.map(d=>d.id)].includes(value))throw Error('Invalid processor')
+          fs.writeFileSync(prefs,value)
+          mode=value
+          fallback=false
+        }
+        engine.benchmark=async()=>engine.sample=await acceleration.measure(engine)
+        const activate=async (model,dir)=>{
+          if(quitting)throw Error('Closing')
+          const next=await load(model,dir,original)
+          Object.assign(engine,next)
+          monitor(next)
+        }
+        engine.switchTo=async (model,dir)=>{
+          if(switching||quitting)throw Error('Busy')
+          if(engine.id===model.id)return
+          switching=true
+          const previous=catalog.find(m=>m.id===engine.id)
+          try{
+            await stopWorker(engine.child)
+            try{
+              await activate(model,dir)
+              fs.writeFileSync(selection(),model.id)
+            }catch(error){
+              if(!quitting){
+                await stopWorker(engine.child)
+                await activate(previous,path.join(app.getPath('userData'),'models'))
+              }
+              throw error
+            }
+          }finally{switching=false}
+        }
+        monitor({...engine})
+        if(quitting)return
+        if(engine.child.exitCode!==null)throw Error('The model did not start. Please restart X1 Chat.')
+        if(selected!==engine.id)fs.writeFileSync(selection(),engine.id)
       }
-      if (quitting) return
-      const monitor=worker=>worker.child.once('exit',()=>{
-        if (!quitting && engine.child===worker.child && !switching) {
-          void dialog.showMessageBox(mainWindow,{type:'error',message:'The local model stopped',detail:'Please restart X1 Chat.'}).finally(()=>app.quit())
+      await require('./startup.cjs').openWorkspace({
+        engine, initialize, early, closing:()=>quitting,
+        open:async()=>{
+          updateSplash('Opening your workspace…')
+          const {url,error}=await server
+          if(error)throw error
+          if(quitting)return
+          await createWindow(url)
+          opening=false
+          loader?.close()
+          splash?.destroy()
+          splash=null
+        },
+        offline:async error=>{
+          if(mainWindow)await dialog.showMessageBox(mainWindow,{type:'error',
+            message:'The local model could not start',
+            detail:error.message+' You can still read chats and write drafts.'})
         }
       })
-      let switching=false
-      const original=engine.key
-      engine.hardware=async()=>{
-        discovery??=acceleration.probe(runtime)
-        devices=await discovery
-        return {devices,mode,fallback,backend:engine.backend,sample:engine.sample}
-      }
-      engine.processor=value=>{
-        if(!['auto','cpu',...devices.map(d=>d.id)].includes(value))throw Error('Invalid processor')
-        fs.writeFileSync(prefs,value)
-        mode=value
-        fallback=false
-      }
-      engine.benchmark=async()=>engine.sample=await acceleration.measure(engine)
-      const activate=async (model,dir)=>{
-        if(quitting)throw Error('Closing')
-        const next=await load(model,dir,original)
-        Object.assign(engine,next)
-        monitor(next)
-      }
-      engine.switchTo=async (model,dir)=>{
-        if(switching||quitting)throw Error('Busy')
-        if(engine.id===model.id)return
-        switching=true
-        const previous=catalog.find(m=>m.id===engine.id)
-        try{
-          await stopWorker(engine.child)
-          try{
-            await activate(model,dir)
-            fs.writeFileSync(selection(),model.id)
-          }catch(error){
-            if(!quitting){
-              await stopWorker(engine.child)
-              await activate(previous,path.join(app.getPath('userData'),'models'))
-            }
-            throw error
-          }
-        }finally{switching=false}
-      }
-      monitor({...engine})
-      if(quitting)return
-      if(engine.child.exitCode!==null)throw Error('The model did not start. Please restart X1 Chat.')
-      if(selected!==engine.id)fs.writeFileSync(selection(),engine.id)
-      updateSplash('Opening your workspace…')
-      const {url,error}=await server
-      if(error)throw error
-      if (quitting) return
-      await createWindow(url)
-      opening=false
-      loader?.close()
-      splash?.destroy()
-      splash = null
     } catch (err) {
       if(smoke){console.error(err.message);process.exitCode=1;app.quit();return}
       if (!quitting) {
@@ -387,6 +408,6 @@ if (!app.requestSingleInstanceLock()) {
     quitting = true
     loader?.close()
     serverProcess?.kill()
-    engine?.child.kill()
+    engine?.child?.kill()
   })
 }

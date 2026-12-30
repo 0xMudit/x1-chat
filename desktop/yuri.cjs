@@ -38,23 +38,40 @@ function plan(text) {
   return {kind:'question'}
 }
 
-function speech(request, onReady=()=>{}) {
+function speech(request, onReady=()=>{}, onPrepared=()=>{}) {
   const script = fs.readFileSync(path.join(__dirname,'yuri-speech.ps1'),'utf8').replace('__INPUT__',()=>fs.readFileSync(path.join(__dirname,'YuriInput.cs'),'utf8'))
   const child = spawn(path.join(system,'WindowsPowerShell','v1.0','powershell.exe'),
     ['-NoProfile','-NonInteractive','-Command',script],
     {windowsHide:true,stdio:['pipe','pipe','ignore']})
+  let timeout, prepared=false
+  function expire(ms){
+    clearTimeout(timeout)
+    timeout=setTimeout(()=>child.kill(),ms)
+  }
+  function begin(){
+    if(!prepared || child.killed || child.exitCode!==null || !child.stdin.writable)return false
+    prepared=false
+    expire(24000)
+    child.stdin.end('BEGIN\n')
+    return true
+  }
   const done = new Promise((resolve,reject)=>{
-    const timeout = request.mode==='wake' ? undefined : setTimeout(()=>child.kill(),request.mode === 'listen' ? 24000 : request.mode==='guard' ? 155000 : 90000)
+    if(request.mode!=='wake')expire(request.prepare ? 30000 : request.mode === 'listen' ? 24000 : request.mode==='guard' ? 155000 : 90000)
     let data = '', ready = false
     child.stdout.setEncoding('utf8')
     child.stdout.on('data',chunk=>{
       data+=chunk
+      if(request.prepare && /^PREPARED\r?\n/.test(data)){
+        data=data.replace(/^PREPARED\r?\n/,'')
+        prepared=true
+        onPrepared()
+      }
       if (!ready && /READY\r?\n/.test(data)) {
         ready=true
         onReady()
       }
     })
-    child.on('error', reject)
+    child.on('error', error=>{clearTimeout(timeout);reject(error)})
     child.on('close',code=>{
       clearTimeout(timeout)
       if (code !== 0) return reject(Error('Windows speech is unavailable'))
@@ -63,9 +80,46 @@ function speech(request, onReady=()=>{}) {
     })
     child.stdin.on('error',()=>{})
     child.stdin.write(JSON.stringify(request)+'\n')
-    if(!['test','hold'].includes(request.mode))child.stdin.end()
+    if(!request.prepare && !['test','hold'].includes(request.mode))child.stdin.end()
   })
-  return {done,release:()=>child.stdin.end(), cancel:()=>child.kill()}
+  return {done,begin,release:()=>child.stdin.end(), cancel:()=>child.kill()}
+}
+
+// Keep at most one short-lived recognizer between English turns in a live session.
+// It has no input device until a matching follow-up is authorized by the listen handler.
+function followUpSpeech(live, launch=speech, free=()=>require('node:os').freemem()){
+  let next
+  function clear(){
+    const previous=next
+    next=undefined
+    previous?.task.cancel()
+  }
+  function capture(request,ready){
+    if(request.mode!=='listen'||request.pcm||request.dictate||!live())return launch(request,ready)
+    const key=JSON.stringify(request)
+    const pending=next
+    let task
+    if(pending?.key===key && pending.prepared && pending.task.begin()){
+      next=undefined
+      pending.ready=ready
+      task=pending.task
+    }else{
+      clear()
+      task=launch(request,ready)
+    }
+    let cancelled=false
+    void task.done.then(result=>{
+      if(cancelled||!result.text||!live()||free()<256*1024**2)return
+      clear()
+      const entry={key,prepared:false}
+      entry.task=launch({...request,prepare:true},()=>entry.ready?.(),()=>{entry.prepared=true})
+      next=entry
+      const forget=()=>{if(next===entry)next=undefined}
+      void entry.task.done.then(forget,forget)
+    }).catch(()=>{})
+    return {...task,cancel:()=>{cancelled=true;task.cancel()}}
+  }
+  return {clear,capture}
 }
 
 function openProgram(file, args=[]) {
@@ -90,8 +144,9 @@ function attachYuri(win, url, engine) {
   if (process.platform !== 'win32') return
   const { app, shell, ipcMain } = require('electron')
   const dialog = require('./popup.cjs')
-  let running, device='', watching
-  const stop = () => { watching?.cancel(); watching=undefined; running?.cancel(); running = undefined }
+  let running, device='', watching, followUp
+  const stopActive = () => { watching?.cancel(); watching=undefined; running?.cancel(); running = undefined }
+  const stop = () => { stopActive(); followUp?.clear() }
   const channels=[]
   win.once('closed',()=>channels.forEach(ch=>ipcMain.removeHandler(ch)))
   function register(operation,fn) {
@@ -104,6 +159,11 @@ function attachYuri(win, url, engine) {
     channels.push(channel)
   }
   require('./synth.cjs').renderer(win,register,app)
+  register('startup-draft',()=>engine.takeDraft?.()||'')
+  const wakeModel=require('./engine.cjs').wakeOnInput(engine)
+  register('draft-started',()=>{if(win.isFocused())return wakeModel()})
+  register('engine-idle',()=>engine.idle)
+  register('engine-ready',()=>engine.initialized)
   register('ocr',image=>{
     if(!win.isFocused())throw Error('Focus X1 Chat first.')
     return require('./ocr.cjs').readText(image)
@@ -121,12 +181,13 @@ function attachYuri(win, url, engine) {
   })
   require('./model-library.cjs').attachModels({register,win,app,root:app.isPackaged?process.resourcesPath:path.join(__dirname,'..'),
     engine,active:()=>engine.id,switchTo:(model,dir)=>engine.switchTo(model,dir)})
-  const capture=require('./multilingual.cjs').attach({app,win,register,speech})
+  followUp=followUpSpeech(()=>session.live())
+  const capture=require('./multilingual.cjs').attach({app,win,register,speech:followUp.capture})
   const cancelTool=require('./connections.cjs').attach({win,register,session,app,dialog,safeStorage:require('electron').safeStorage})
   register('stop',()=>{cancelTool();session.stop(false,true)})
   require('./web-ipc.cjs').attachWeb({win,register,session,engine,app,dialog})
   async function voice(request) {
-    stop()
+    stopActive()
     const task = capture({...request,device:request.mode==='speak'?'':device},()=>{
       if (running === task && !win.isDestroyed()) win.webContents.send('yuri:ready')
     })
@@ -153,6 +214,7 @@ function attachYuri(win, url, engine) {
   register('performance',async ({mode,idle})=>{
     if(!win.isFocused()||!['Quiet','Balanced','Fast'].includes(mode)||![1,0,5,15,30].includes(idle))return false
     await fs.promises.writeFile(path.join(app.getPath('userData'),'performance.json'),JSON.stringify({mode,idle}))
+    engine.idle=idle
     return true
   })
   register('verify',async()=>{
@@ -278,4 +340,4 @@ function attachYuri(win, url, engine) {
   })
   return session
 }
-module.exports={attachYuri,plan,commands,speech,wakeResult}
+module.exports={attachYuri,plan,commands,speech,wakeResult,followUpSpeech}

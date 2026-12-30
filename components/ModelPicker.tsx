@@ -22,6 +22,7 @@ export function ModelPicker() {
   const {items,selected}=useApi()
   const temporary=useStore(s=>s.activeId?.startsWith('temp-'))
   const api=temporary?undefined:selected
+  const chatBusy=useStore(s=>!!s.replies[s.activeId || ""])
   const auto=useDesk(s=>s.autoLocal)
   const [routing,route]=useState(false)
   const { selectedModel, setSelectedModel, generating } = useStore()
@@ -96,10 +97,10 @@ export function ModelPicker() {
             <Button size="sm" variant="outline" onClick={()=>{setOpen(false);window.dispatchEvent(new Event('x1-api'))}}>Manage APIs</Button></div>
           {temporary?<p>Temporary chats only use local models.</p>:<>
             <p className="text-xs text-muted-foreground">API models send text and selected skill instructions to the provider. Charges may apply.</p>
-            {items.map(m=><Button key={m.id} variant="outline" disabled={generating || busy || !!progress || api?.id===m.id}
+            {items.map(m=><Button key={m.id} variant="outline" disabled={chatBusy || busy || !!progress || api?.id===m.id}
               onClick={()=>{selectApi(m);setOpen(false)}}><span className="truncate">{m.host} · {m.model}</span>{api?.id===m.id&&<Check/>}</Button>)}
           </>}
-          {api && <Button variant="outline" disabled={generating} onClick={()=>{selectApi();setOpen(false)}}>Use local model</Button>}
+          {api && <Button variant="outline" disabled={chatBusy || busy || !!progress} onClick={()=>{selectApi();setOpen(false)}}>Use local model</Button>}
         </div>
         <div className="flex flex-wrap items-center justify-between"><strong>Local models</strong>
           <Button size="sm" disabled={busy||generating||!!progress} variant="outline" onClick={()=>manage('import')}>Import GGUF</Button>

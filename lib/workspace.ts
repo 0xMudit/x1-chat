@@ -28,6 +28,10 @@ async function loadDesk(){
  for(const k of Object.keys(defaults) as (keyof Desk)[]){
    if(v[k]!=null&&typeof v[k]===typeof defaults[k]&&Array.isArray(v[k])===Array.isArray(defaults[k]))Object.assign(init,{[k]:v[k]})
  }
+ if(typeof window!=='undefined' && window.yuri?.engineIdle){
+   const idle=await window.yuri.engineIdle().catch(()=>undefined)
+   if(typeof idle==='number' && [0,1,5,15,30].includes(idle))init.idle=idle
+ }
  if(v.meter && typeof v.meter==='object')init.meter=v.meter
  init.templates=init.templates.filter(s=>typeof s==='string'&&s.trim()&&s.length<=500).slice(-20)
  init.reminders=init.reminders.filter(r=>r&&typeof r.id==='string'&&/^[a-f0-9-]{36}$/.test(r.id)&&typeof r.title==='string'&&r.title.length<=160&&Number.isFinite(r.at)&&r.at>0&&r.at<8640000000000000).slice(0,50)

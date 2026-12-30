@@ -124,16 +124,14 @@ jobs:
           if ($files.Count -ne 5) { throw 'Missing release assets' }
           $assets = @($files.FullName)
           $notes = @'
-          ## Beta 25 · Pick up where you left off
+          ## Beta 26 · Start writing sooner
 
-          - Use Ctrl+Shift+Space on Windows for a temporary local question. Keep up to eight saved chat tabs and queue up to five local follow-ups per chat.
-          - Select Auto to choose among compatible installed models. Import a trusted single-file text GGUF or choose automatic idle unloading in Settings.
-          - Open Today for reminders and drafts. Press Ctrl+K for privacy controls, spreadsheet analysis, Google drafts or Canvas exports to DOCX and PPTX.
-          - Code can keep an encrypted project index on Windows. Reselect the folder to refresh it. PDF excerpts now cover up to 300 pages. Research includes available scholarly abstracts.
-          - Yuri supports read-only shared windows, Windows OCR on approved snapshots, continuing local voice follow-ups and reviewed recovery of eligible remaining steps. Scheduled requests open for review.
-          - Existing Beta 24 installs can use a smaller patch when the installed files match. Quit normally to apply a staged update. Both update paths reuse the local model.
-
-          Existing Windows beta installations download a signed update in the background and reuse both local Qwen files. Quit normally to apply it, or choose Restart to update.
+          - Start a draft in the Windows startup window. Your text carries into the new chat for review. Nothing is sent automatically.
+          - On repeat launches, read conversations while the local model starts. Scroll through earlier messages in smaller groups and jump back to the latest reply.
+          - Use an API model in another chat while a local reply is running. Each request keeps its own destination. Temporary chats stay local.
+          - PCs with up to 8 GiB of RAM default to automatic idle release unless you saved a preference. Typing a local prompt can wake the model early without forwarding your text.
+          - Yuri can prepare the next English voice turn during a live session. Preparation does not open the microphone.
+          - Beta 25 installations can receive a small patch when the installed files match. Quit normally after staging or choose Restart to update. The updater reuses both local model files.
 
           For a new Windows x64 installation, download the **X1-Chat-Setup** executable and check SHA256SUMS.txt. Windows may show an unknown publisher warning.
           '@

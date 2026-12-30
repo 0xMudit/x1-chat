@@ -15,6 +15,10 @@ declare global {
       onApiDelta?(fn:(event:{request:string;delta:string})=>void):()=>void
       apiChat(arg:{id:string;request:string;messages:{role:string;content:string}[]}):Promise<{text?:string;error?:string}>
       apiCancel(request:string):Promise<void>
+      startupDraft?():Promise<string>
+      draftStarted?():Promise<void>
+      engineIdle?():Promise<number>
+      engineReady?():Promise<boolean>
       modelLibrary():Promise<import('./ModelPicker').Library>
       manageModel(input:{op:string;id?:string}):Promise<{error?:string}>
       language(value?:string):Promise<{language:string;error?:string}>

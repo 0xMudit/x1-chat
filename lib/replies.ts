@@ -27,3 +27,28 @@ export class ReplyQueue {
     }
   }
 }
+
+// Paint the first text immediately, then coalesce fast bursts of tokens.
+// No pending timer may overwrite final stats, a stopped answer or the next reply.
+export function streamUpdates(write: (text: string) => void) {
+  let pending: ReturnType<typeof setTimeout> | undefined
+  let latest = ''
+  let last = -Infinity
+  function cancel() {
+    if (pending !== undefined) clearTimeout(pending)
+    pending = undefined
+  }
+  function flush() {
+    cancel()
+    last = performance.now()
+    write(latest)
+  }
+  function push(text: string) {
+    if (!text || text === latest) return
+    latest = text
+    const delay = 48 - (performance.now() - last)
+    if (delay <= 0) flush()
+    else pending ??= setTimeout(flush, delay)
+  }
+  return { push, cancel }
+}

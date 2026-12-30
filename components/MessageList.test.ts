@@ -225,3 +225,29 @@ it('supports focusOnError=false directly on ErrorBoundary', () => {
     outside.remove()
   }
 })
+
+it('only mounts the latest page of a long conversation and jumps to an absolute bookmark', () => {
+  const messages = Array.from({length: 10000}, (_, i) => ({role:'user' as const, content:'Row ' + i}))
+  useStore.setState({
+    activeId:'long', replies:{},
+    chats:[{id:'long',title:'Synthetic',createdAt:1,pinned:false,messages}],
+  })
+  act(() => root.render(createElement(TooltipProvider, null, createElement(MessageList, {onRegenerate:vi.fn()}))))
+  expect(host.querySelectorAll('article')).toHaveLength(60)
+  expect(host.querySelector('article:last-of-type')?.textContent).toBe('Row 9999')
+  const scroll = vi.fn()
+  const oldScroll = HTMLElement.prototype.scrollIntoView
+  const oldAnimate = HTMLElement.prototype.animate
+  try {
+    HTMLElement.prototype.scrollIntoView = scroll
+    HTMLElement.prototype.animate = vi.fn()
+    act(() => { window.dispatchEvent(new CustomEvent('x1-reveal-message',{detail:107})) })
+    expect(scroll).toHaveBeenCalledOnce()
+    expect(host.querySelectorAll('article')[30].textContent).toBe('Row 107')
+    expect(host.querySelectorAll('article')).toHaveLength(60)
+    expect(host.textContent).not.toContain('Row 9999')
+  } finally {
+    HTMLElement.prototype.scrollIntoView = oldScroll
+    HTMLElement.prototype.animate = oldAnimate
+  }
+})
