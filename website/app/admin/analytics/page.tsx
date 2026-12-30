@@ -71,11 +71,13 @@ export default async function Page({searchParams}:{searchParams:{denied?:string}
     <div className="private-label"><LockKeyhole size={14}/> X1 Chat &nbsp; / &nbsp; Owner access</div>
     {unavailable?<section><h1>Reports unavailable</h1><p>Check the Supabase connection and refresh.</p></section>:
       report?<Dashboard s={report}/>:<section className="private-login">
-        <h1>Private analytics</h1><p>Use your owner key to view installation and activity reports.</p>
+        <h1>Private analytics</h1><p>Sign in to the Supabase project as its owner. Run this query in the SQL editor to get a single-use code.</p>
+        <p style={{marginTop:16}}><code>select x1_metrics.owner_code();</code></p>
+        <a style={{marginTop:12}} target="_blank" rel="noreferrer" href="https://supabase.com/dashboard/project/jetleskqwzppvhxrrrup/sql/new">Open SQL editor <ArrowUpRight size={16}/></a>
         <form method="post" action="/admin/session">
-          <label htmlFor="owner">Owner key</label>
-          <input id="owner" type="password" required autoComplete="current-password" name="password" maxLength={100}/>
-          {searchParams.denied && <p role="alert">That key was not accepted.</p>}
+          <label htmlFor="owner">Owner code · valid for five minutes</label>
+          <input id="owner" type="password" required autoComplete="one-time-code" name="password" maxLength={100}/>
+          {searchParams.denied && <p role="alert">Invalid or expired code. Generate a fresh one.</p>}
           <button>View dashboard <ArrowUpRight size={17}/></button>
         </form><small>Access expires after eight hours.</small>
       </section>}

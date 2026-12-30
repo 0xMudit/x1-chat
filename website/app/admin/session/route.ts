@@ -9,7 +9,7 @@ export async function POST(req:Request) {
   const form=new URLSearchParams(await req.text())
   const logout=form.get("action")==="out"
   let token=null
-  try { if (!logout) token=unlock(form.get("password")) } catch { return new Response("Owner access unavailable",{status:503}) }
+  try { if (!logout) token=await unlock(form.get("password")) } catch { return new Response("Owner access unavailable",{status:503}) }
   const reply=NextResponse.redirect(new URL("/admin/analytics"+(!token&&!logout?"?denied=1":""),url),303)
   reply.headers.set("Cache-Control","private, no-store")
   reply.cookies.set(cookieName,token||"",{httpOnly:true,secure:true,path:"/",sameSite:"strict",maxAge:token?lifetime:0})

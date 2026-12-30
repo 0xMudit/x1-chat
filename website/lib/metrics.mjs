@@ -5,7 +5,7 @@ export const lifetime = 8 * 60 * 60
 export function config() {
   const c = JSON.parse(process.env.X1_ANALYTICS || "{}")
   if (!/^https:\/\/[a-z]{20}\.supabase\.co$/.test(c.url) || !c.key ||
-      ![c.owner,c.session,c.read,c.write].every(v => typeof v === "string" && /^[a-f0-9]{64}$/.test(v))) {
+      ![c.session,c.read,c.write].every(v => typeof v === "string" && /^[a-f0-9]{64}$/.test(v))) {
     throw Error("Analytics unavailable")
   }
   return c
@@ -13,9 +13,10 @@ export function config() {
 const hash = v => createHash("sha256").update(v).digest("hex")
 const sign = (key, text) => createHmac("sha256", key).update(text).digest("hex")
 const same = (a,b) => a.length===b.length && timingSafeEqual(Buffer.from(a,"utf8"),Buffer.from(b,"utf8"))
-export function unlock(password, now = Date.now()) {
+export async function unlock(password, now = Date.now()) {
   const c = config()
-  if (typeof password !== "string" || !same(hash(password), c.owner)) return null
+  if (typeof password !== "string" || !/^[0-9a-f]{20}$/.test(password.trim())) return null
+  if (await rpc(c,"x1_redeem",{secret:c.read,code_hash:hash(password.trim())}) !== true) return null
   const body = (now + lifetime*1000)+"."+randomBytes(16).toString("hex")
   return body+"."+sign(c.session,body)
 }

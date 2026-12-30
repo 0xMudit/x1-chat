@@ -1,21 +1,28 @@
 const {test}=require("node:test")
 const assert=require("node:assert/strict")
-const {createHash,randomUUID}=require("node:crypto")
+const {randomUUID}=require("node:crypto")
 test("owner sessions fail closed, expire and cannot be altered",async()=>{
   const {isOwner,unlock,overview,lifetime}=await import("../lib/metrics.mjs")
-  const secret=randomUUID()
-  const c={url:"https://"+"a".repeat(20)+".supabase.co",key:"public",owner:createHash("sha256").update(secret).digest("hex"),session:"f".repeat(64),read:"a".repeat(64),write:"b".repeat(64)}
+  const secret=randomUUID().replaceAll('-','').slice(0,20)
+  const c={url:"https://"+"a".repeat(20)+".supabase.co",key:"public",session:"f".repeat(64),read:"a".repeat(64),write:"b".repeat(64)}
   delete process.env.X1_ANALYTICS
   assert.equal(await overview(null),null)
-  assert.throws(()=>unlock(secret))
+  await assert.rejects(unlock(secret))
   process.env.X1_ANALYTICS=JSON.stringify(c)
   const now=Date.now()
-  const session=unlock(secret,now)
+  const original=global.fetch
+  let session
+  try {
+    global.fetch=async()=>new Response("true")
+    session=await unlock(secret,now)
+    global.fetch=async()=>new Response("false")
+    assert.equal(await unlock(secret,now),null)
+  } finally { global.fetch=original }
   assert.ok(isOwner(session,now))
-  assert.equal(unlock("bad"),null)
+  assert.equal(await unlock("bad"),null)
   assert.equal(isOwner(session,now+lifetime*1000),false)
   assert.equal(await overview("1"+session),null)
-  assert.equal(await overview(session.slice(0,-5)+"eeeee".replace(/e/g,session.endsWith("eeeee")?"d":"e")),null)
+  assert.equal(await overview(session.slice(0,-1)+(session.endsWith("e")?"d":"e")),null)
 })
 test("reports reject sensitive or unbounded data",async()=>{
   const {valid}=await import("../lib/metrics.mjs")
