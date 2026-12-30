@@ -10,6 +10,7 @@ import { remember, recall, memoryContext } from '@/lib/memory'
 import { localHistory, lookup, lookupRequest, providers } from '@/lib/online'
 import {useOutbox,removeQueued,pickLocal} from '@/lib/session'
 import { ReplyQueue, streamUpdates } from '@/lib/replies'
+import { NdjsonStreamParser, extractStreamPerf, type StreamEvent } from '@/lib/stream'
 import { useStore } from '@/store'
 import { uid, autoTitle } from '@/lib/utils'
 import { buildContextWindow, replyReserve } from '@/lib/context'
@@ -150,72 +151,41 @@ export function useGenerate() {
 
       const reader  = r.body.getReader()
       const decoder = new TextDecoder()
-      let buffer = ''
+      const parser = new NdjsonStreamParser()
+
+      const handleEvent = (item: StreamEvent) => {
+        if (item.error) throw new Error(String(item.error))
+        content += typeof item.message?.content === 'string' ? item.message.content : ''
+        done = done || item.done === true
+
+        // Preserve the final event even when the last line had no trailing newline.
+        if (item.done) {
+          stream.cancel()
+          store.updateLastAssistant(chatId, { content })
+        } else stream.push(content)
+
+        // Perf on final chunk
+        const perfData = extractStreamPerf(item)
+        if (perfData) {
+          useStore.getState().updateLastAssistant(chatId, { content, perf: perfData })
+          if (settings.showPerf && useStore.getState().activeId===chatId) window.dispatchEvent(new CustomEvent('qq-perf', { detail: perfData }))
+        }
+      }
 
       while (true) {
         const { value, done: ended } = await reader.read()
         if (ended) break
-        buffer += decoder.decode(value, { stream: true })
-        let pos: number
-        while ((pos = buffer.indexOf('\n')) >= 0) {
-          const line = buffer.slice(0, pos).trim()
-          buffer = buffer.slice(pos + 1)
-          if (!line) continue
-          let item: Record<string, any>
-          try {
-            item = JSON.parse(line)
-          } catch {
-            continue
-          }
-          if (item.error) throw new Error(String(item.error))
-          content += item.message?.content || ''
-          done = done || item.done === true
-
-          // Live update
-          if (item.done) {
-            stream.cancel()
-            store.updateLastAssistant(chatId, { content })
-          } else stream.push(content)
-
-          // Perf on final chunk
-          if (item.done && item.eval_count && item.eval_duration) {
-            const tps = item.eval_count / (item.eval_duration / 1e9)
-            const perfData = {
-              tps,
-              evalCount: item.eval_count,
-              promptTokens: item.prompt_eval_count || 0,
-              totalMs: Math.round((item.total_duration || 0) / 1e6),
-            }
-            useStore.getState().updateLastAssistant(chatId, { content, perf: perfData })
-            if (settings.showPerf && useStore.getState().activeId===chatId) window.dispatchEvent(new CustomEvent('qq-perf', { detail: perfData }))
-          }
+        for (const item of parser.push(decoder.decode(value, { stream: true }))) {
+          handleEvent(item)
         }
       }
 
-      // Flush any remaining content in buffer (handles streams without trailing newline)
-      if (buffer.trim()) {
-        const line = buffer.trim()
-        try {
-          const item = JSON.parse(line)
-          if (item.error) throw new Error(String(item.error))
-          content += item.message?.content || ''
-          done = done || item.done === true
-          if (item.done) {
-            stream.cancel()
-            store.updateLastAssistant(chatId, { content })
-          } else stream.push(content)
-          if (item.done && item.eval_count && item.eval_duration) {
-            const tps = item.eval_count / (item.eval_duration / 1e9)
-            const perfData = {
-              tps,
-              evalCount: item.eval_count,
-              promptTokens: item.prompt_eval_count || 0,
-              totalMs: Math.round((item.total_duration || 0) / 1e6),
-            }
-            useStore.getState().updateLastAssistant(chatId, { content, perf: perfData })
-            if (settings.showPerf && useStore.getState().activeId===chatId) window.dispatchEvent(new CustomEvent('qq-perf', { detail: perfData }))
-          }
-        } catch { /* ignore malformed trailing line */ }
+      // Flush any trailing UTF-8 bytes and buffered content (handles streams without trailing newline)
+      for (const item of parser.push(decoder.decode())) {
+        handleEvent(item)
+      }
+      for (const item of parser.flush()) {
+        handleEvent(item)
       }
 
       if (!done) throw new Error('The local model stopped before completing its reply. Try again.')
