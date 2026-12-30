@@ -2,7 +2,7 @@
 import { confirmAction, confirmClearMemory } from '@/lib/dialogs'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowLeft, AudioLines, Check, Cpu, MessageSquare, Monitor, Moon, RefreshCw, Sun } from 'lucide-react'
+import { ShieldCheck, ArrowLeft, AudioLines, Check, Cpu, MessageSquare, Monitor, Moon, RefreshCw, Sun } from 'lucide-react'
 import { DEFAULTS, useStore } from '@/store'
 import { saveDesk, useDesk } from '@/lib/workspace'
 import type { Settings } from '@/types'
@@ -29,6 +29,7 @@ const pages = [
   { title: 'Updates', icon: RefreshCw, detail: 'Manage updates for the Windows beta.' },
   { title:'Skills', icon:Sparkles, detail:'Use a slash command in chat to apply instructions to one message. Type /cmd for local folder commands.' },
   { title:'API models', icon:Cloud, detail:'Use an API key or keep chatting locally.' },
+  { title:'Privacy', icon:ShieldCheck, detail:'Choose what you share with X1 Chat.' },
 ] as const
 
 function Row({ title, hint, children, wide }: { title: string; hint: string; children: ReactNode; wide?: boolean }) {
@@ -333,6 +334,30 @@ function YuriSettings() {
   </>
 }
 
+function Privacy() {
+  const [enabled,set]=useState<boolean>()
+  const [busy,wait]=useState(false)
+  const [error,fail]=useState(false)
+  useEffect(()=>{window.x1Metrics?.consent().then(set).catch(()=>fail(true))},[])
+  async function change(value:boolean){
+    wait(true)
+    try {
+      const saved=await window.x1Metrics?.consent(value)
+      set(saved)
+      fail(saved!==value)
+    } catch { fail(true) } finally {wait(false)}
+  }
+  return <>
+    <h3>Optional analytics</h3>
+    <Row title="Share usage statistics" hint="Off by default. Helps the developer count active installations, measure reliability and improve Yuri.">
+      <Switch aria-label="Share usage statistics" checked={!!enabled} disabled={busy||enabled===undefined} onCheckedChange={change}/>
+    </Row>
+    {error && <p role="alert">Could not save or read this choice. Check storage and try again.</p>}
+    <p className="pref-help">When enabled, X1 sends a random installation ID, platform, version, startup time and daily activity to X1 Chat and Supabase. Reports include which built-in models you used, API or other model usage, Yuri use, crashes and update results.</p>
+    <p className="pref-help">No chat content, files, API keys, recordings or hardware identifiers. A daily network hash limits abuse. Daily summaries expire after 90 days and inactive IDs after 365 days. Turning this off stops reporting and removes the local ID.</p>
+  </>
+}
+
 function Updates() {
   return <>
     <h3>Windows beta</h3>
@@ -375,6 +400,7 @@ export function SettingsPage({ onBack, start='Appearance' }: { onBack: () => voi
         {index === 5 && <Updates />}
         {index === 6 && <Skills/>}
         {index === 7 && <ApiModels/>}
+        {index === 8 && <Privacy/>}
       </div>
     </main>
   </div>

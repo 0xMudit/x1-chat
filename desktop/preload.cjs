@@ -1,6 +1,10 @@
 // Preload bridge for the desktop shell: exposes the auto-updater to the UI.
 const { contextBridge, ipcRenderer } = require('electron')
 
+contextBridge.exposeInMainWorld('x1Metrics', {
+  consent: on => ipcRenderer.invoke('metrics:consent',on),
+  model: id => ipcRenderer.send('metrics:model',id),
+})
 contextBridge.exposeInMainWorld('x1Updater', {
   getState: () => ipcRenderer.invoke('updater:get-state'),
   pause:()=>ipcRenderer.invoke('updater:pause'),
