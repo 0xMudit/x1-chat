@@ -95,7 +95,9 @@ export default async function ChangelogPage() {
   const [releases, beta] = await Promise.all([getReleases(), getLatestRelease()]);
   if (!releases.some(item => item.tag_name === "v" + beta.version)) {
     releases.unshift({ tag_name: "v" + beta.version, name: "Windows public beta", published_at: "",
-      body: beta.version === "2.0.2-beta.24"
+      body: beta.version === "2.0.2-beta.25"
+        ? "Windows Beta 25 adds X1 Quick, saved chat tabs, automatic selection among installed local models and local spreadsheet analysis. Export Canvas to Word or PowerPoint. Choose read-only windows for Yuri, extract text from approved snapshots and save eligible steps to review after restarting. Beta 24 can update in the background and reuse both local model files."
+        : beta.version === "2.0.2-beta.24"
         ? "Windows Beta 24 adds model comparison, API usage estimates, monthly request limits, a conversation tree and reminders. Compare excerpts from up to eight documents or ask a question about a locally indexed folder. Export a Canvas draft to RTF. Yuri checks for visible changes after clicks and can listen for an optional local follow-up. Existing installations keep downloaded models."
         : beta.version === "2.0.2-beta.23"
         ? "Windows Beta 23 brings a sunrise to new chats. Press Ctrl+K for dictation, saved prompts, Canvas and exports. Compare up to four documents locally or use /research for a brief with source links. API replies can stream, and saving keys with Windows encryption is optional. Yuri shows live progress and can resume eligible tasks after review. Existing installations reuse downloaded models."
