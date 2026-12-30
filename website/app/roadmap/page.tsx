@@ -71,14 +71,14 @@ export default function Roadmap() {
         <div className="kicker">Released</div>
         <h2>Available today.</h2>
         <div className="release-grid">
-          <a href={REPO + "/releases/tag/v2.0.2-beta.22"}>
+          <a href={REPO + "/releases/tag/v2.0.2-beta.23"}>
             <span>
               <CheckCircle2 size={18} />
-              Windows · Beta 22
+              Windows · Beta 23
             </span>
-            <h3>Prompt history and more models</h3>
+            <h3>Canvas and Yuri task recovery</h3>
             <p>
-              Use ↑ and ↓ to revisit your prompts. Keep local Qwen or browse models from nine providers and custom endpoints.
+              Compare documents locally, edit replies in Canvas and open Commands with Ctrl+K. Yuri can resume eligible tasks after a window changes.
             </p>
             <strong>Release notes ↗</strong>
           </a>
