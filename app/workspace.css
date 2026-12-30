@@ -157,6 +157,17 @@
 .composer-tools > button[aria-label="Search online"]:hover { background:hsl(var(--accent)) }
 .composer-tools > button[aria-label="Search online"][aria-pressed="true"] { color:hsl(var(--primary)); background:hsl(var(--primary)/.12) }
 .prompt-box[data-search=true] { border-color:hsl(var(--primary)/.65) }
+.prompt-box[data-dragging=true] {
+  border-color:hsl(var(--primary));
+  border-style:dashed;
+  background:linear-gradient(hsl(var(--primary)/.08),hsl(var(--primary)/.08)),hsl(var(--card));
+  box-shadow:0 0 0 3px hsl(var(--primary)/.16);
+}
+.drop-hint {
+  grid-column:1/-1; margin:4px 5px 0; padding-top:8px;
+  border-top:1px dashed hsl(var(--primary)/.45);
+  font-size:.79rem; font-weight:500; color:hsl(var(--foreground));
+}
 .lookup-hint {
   grid-column:1/-1; grid-row:3; display:flex; align-items:center; gap:7px;
   margin:4px 5px 0; padding-top:9px; border-top:1px solid hsl(var(--border));
@@ -244,6 +255,8 @@ html[data-theme=light] .user-message { background:hsl(var(--secondary)); }
 }
 @media (forced-colors:active) {
   .quick-card, .prompt-box { border:1px solid ButtonText }
+  .prompt-box[data-dragging=true] { border:2px dashed Highlight; outline:2px solid Highlight; outline-offset:2px }
+  .drop-hint { color:Highlight }
 }
 @media (max-width:960px) {
   .composer-tools .model-picker span, .composer-tools .model-picker svg:last-child { display:none }

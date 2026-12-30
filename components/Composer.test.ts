@@ -206,3 +206,125 @@ it('recalls only prompt text from the current chat and restores the draft and ca
     vi.unstubAllGlobals()
   }
 })
+
+it('shows drag-over feedback for file drags, tracks nested leaves, and clears on drop or blur', async () => {
+  vi.stubGlobal('React', React)
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  const host = document.createElement('div')
+  const root = createRoot(host)
+  const dragEvent = (type: string, types: string[], files: NodeFile[] = []) => {
+    const event = new Event(type, { bubbles: true, cancelable: true })
+    const dataTransfer = { types, files, dropEffect: 'uninitialized' }
+    Object.defineProperty(event, 'dataTransfer', { value: dataTransfer })
+    return { event, dataTransfer }
+  }
+  try {
+    act(() => root.render(createElement(TooltipProvider, null, createElement(Composer, { onSubmit: vi.fn(), onStop: vi.fn() }))))
+    const box = host.querySelector<HTMLDivElement>('.prompt-box')!
+    const textarea = host.querySelector<HTMLTextAreaElement>('#promptInput')!
+
+    const textDrag = dragEvent('dragenter', ['text/plain'])
+    act(() => { box.dispatchEvent(textDrag.event) })
+    expect(textDrag.event.defaultPrevented).toBe(false)
+    expect(box.getAttribute('data-dragging')).toBeNull()
+    expect(host.textContent).not.toContain('Drop files to attach locally')
+
+    const enterBox = dragEvent('dragenter', ['Files'])
+    const enterChild = dragEvent('dragenter', ['Files'])
+    act(() => { box.dispatchEvent(enterBox.event) })
+    act(() => { textarea.dispatchEvent(enterChild.event) })
+    expect(enterBox.event.defaultPrevented).toBe(true)
+    expect(enterChild.event.defaultPrevented).toBe(true)
+    expect(box.getAttribute('data-dragging')).toBe('true')
+    expect(host.textContent).toContain('Drop files to attach locally')
+
+    const over = dragEvent('dragover', ['Files'])
+    act(() => { box.dispatchEvent(over.event) })
+    expect(over.event.defaultPrevented).toBe(true)
+    expect(over.dataTransfer.dropEffect).toBe('copy')
+
+    act(() => { textarea.dispatchEvent(dragEvent('dragleave', ['Files']).event) })
+    expect(box.getAttribute('data-dragging')).toBe('true')
+    act(() => { box.dispatchEvent(dragEvent('dragleave', []).event) })
+    expect(box.getAttribute('data-dragging')).toBeNull()
+
+    // Clearing on window blur and re-entering via dragover keeps dragDepth synced across child transitions.
+    act(() => { box.dispatchEvent(dragEvent('dragenter', ['Files']).event) })
+    expect(box.getAttribute('data-dragging')).toBe('true')
+    act(() => { window.dispatchEvent(new Event('blur')) })
+    expect(box.getAttribute('data-dragging')).toBeNull()
+    act(() => { box.dispatchEvent(dragEvent('dragover', ['Files']).event) })
+    expect(box.getAttribute('data-dragging')).toBe('true')
+    act(() => { textarea.dispatchEvent(dragEvent('dragenter', ['Files']).event) })
+    act(() => { textarea.dispatchEvent(dragEvent('dragleave', ['Files']).event) })
+    expect(box.getAttribute('data-dragging')).toBe('true')
+    act(() => { window.dispatchEvent(new Event('dragend')) })
+    expect(box.getAttribute('data-dragging')).toBeNull()
+
+    act(() => { box.dispatchEvent(dragEvent('dragenter', ['Files']).event) })
+    expect(box.getAttribute('data-dragging')).toBe('true')
+    const drop = dragEvent('drop', ['Files'], [new NodeFile(['Dropped note'], 'dropped.txt')])
+    await act(async () => { box.dispatchEvent(drop.event) })
+    expect(drop.event.defaultPrevented).toBe(true)
+    expect(box.getAttribute('data-dragging')).toBeNull()
+    expect(host.querySelector('summary')?.textContent).toContain('dropped.txt')
+  } finally {
+    act(() => root.unmount())
+    vi.unstubAllGlobals()
+  }
+})
+
+it('shows blocked drop feedback and ignores overlapping drops while files are reading', async () => {
+  vi.stubGlobal('React', React)
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  let finishImage: (() => void) | undefined
+  vi.stubGlobal('FileReader', class {
+    result = 'data:image/png;base64,AA=='
+    onload?: () => void
+    readAsDataURL() { finishImage = () => this.onload?.() }
+  })
+  const host = document.createElement('div')
+  const root = createRoot(host)
+  const dragEvent = (type: string, files: (NodeFile | File)[] = []) => {
+    const event = new Event(type, { bubbles: true, cancelable: true })
+    const dataTransfer = { types: ['Files'], files, dropEffect: 'uninitialized' }
+    Object.defineProperty(event, 'dataTransfer', { value: dataTransfer })
+    return { event, dataTransfer }
+  }
+  try {
+    act(() => root.render(createElement(TooltipProvider, null, createElement(Composer, { onSubmit: vi.fn(), onStop: vi.fn() }))))
+    const box = host.querySelector<HTMLDivElement>('.prompt-box')!
+
+    await act(async () => {
+      box.dispatchEvent(dragEvent('drop', [new File([], 'first.png', { type: 'image/png' })]).event)
+      await new Promise(resolve => setTimeout(resolve, 0))
+    })
+    expect(host.textContent).toContain('Reading files locally')
+
+    act(() => { box.dispatchEvent(dragEvent('dragenter').event) })
+    const over = dragEvent('dragover')
+    act(() => { box.dispatchEvent(over.event) })
+    expect(over.event.defaultPrevented).toBe(true)
+    expect(over.dataTransfer.dropEffect).toBe('none')
+    expect(host.textContent).toContain('Wait for the current files to finish reading before adding more.')
+
+    const secondDrop = dragEvent('drop', [new NodeFile(['ignored'], 'second.txt')])
+    await act(async () => {
+      box.dispatchEvent(secondDrop.event)
+    })
+    expect(secondDrop.event.defaultPrevented).toBe(true)
+    expect(box.getAttribute('data-dragging')).toBeNull()
+    expect(host.textContent).toContain('Wait for the current files to finish reading before adding more.')
+    expect(host.textContent).toContain('Reading files locally')
+    expect(host.querySelector<HTMLButtonElement>('[aria-label="Send message"]')?.disabled).toBe(true)
+    expect(host.querySelector('summary')).toBeNull()
+
+    await act(async () => { finishImage?.() })
+    expect(host.textContent).not.toContain('Reading files locally')
+    expect(host.querySelector('[aria-label="Remove first.png"]')).not.toBeNull()
+    expect(host.querySelector('summary')).toBeNull()
+  } finally {
+    act(() => root.unmount())
+    vi.unstubAllGlobals()
+  }
+})
