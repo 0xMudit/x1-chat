@@ -210,6 +210,7 @@ export function useGenerate() {
     if ((!store.online && !api && !/^\/cmd(?:\s|$)/i.test(text)) || store.changingModel || store.replies[store.activeId||'']) return
     const { chats, activeId, settings } = store
 
+    if(activeId && store.failedChats.includes(activeId))return
     let chatId = activeId
     if (!chatId || !chats.find(c => c.id === chatId)) {
       const newChat = {

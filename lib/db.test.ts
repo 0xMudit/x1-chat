@@ -1,4 +1,6 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import Database from 'better-sqlite3'
+import {readPreferences,workspaceData} from '@/lib/db'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -26,6 +28,24 @@ afterEach(() => {
   closeDb()
   delete process.env.X1_DB_PATH
   fs.rmSync(dir, { recursive: true, force: true })
+})
+
+it('recovers optional fields without modifying or logging damaged content',async()=>{
+  const chat=await createChat('Example')
+  await addMessage({chatId:chat.id,role:'user',content:'visible'})
+  const db=new Database(process.env.X1_DB_PATH!)
+  const warning=vi.spyOn(console,'warn').mockImplementation(()=>{})
+  try{
+    const broken='{PRIVATE_DATA'
+    db.prepare('UPDATE messages SET images=?,perf=?').run(broken,broken)
+    db.prepare('INSERT OR REPLACE INTO preferences (id,value) VALUES(1,?),(2,?)').run(broken,broken)
+    expect((await listMessages(chat.id))[0]).toMatchObject({content:'visible',images:undefined,perf:undefined})
+    expect(readPreferences()).toEqual({})
+    expect(workspaceData()).toBe('{}')
+    expect(warning).toHaveBeenCalledTimes(4)
+    expect(JSON.stringify(warning.mock.calls)).not.toContain('PRIVATE_DATA')
+    expect(db.prepare('SELECT value FROM preferences WHERE id=2').get()).toEqual({value:broken})
+  }finally{db.close();warning.mockRestore()}
 })
 
 describe('chats', () => {
