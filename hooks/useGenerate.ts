@@ -8,6 +8,7 @@ import {assignCategory,recordPrompt,saveDesk,useDesk} from '@/lib/workspace'
 import { useEffect, useRef } from 'react'
 import { remember, recall, memoryContext } from '@/lib/memory'
 import { localHistory, lookup, lookupRequest, providers } from '@/lib/online'
+import {useOutbox,removeQueued,pickLocal} from '@/lib/session'
 import { ReplyQueue } from '@/lib/replies'
 import { useStore } from '@/store'
 import { uid, autoTitle } from '@/lib/utils'
@@ -33,7 +34,8 @@ export function useGenerate() {
     const store = useStore.getState()
     const chat = store.chats.find(c => c.id === chatId)
     if (!chat || ctrl.signal.aborted) return
-    const { settings, selectedModel } = store
+    const { settings } = store
+    let selectedModel=store.selectedModel
 
     // Build local model message history: stable system prompt first, newest messages
     // that fit in the context window, oldest messages dropped.
@@ -72,6 +74,23 @@ export function useGenerate() {
       release = await queue.current.acquire(ctrl.signal)
       ctrl.signal.throwIfAborted()
       store.replyState(chatId,'running')
+      if(!api&&desk.autoLocal&&window.yuri?.modelLibrary){
+        const needsVision=history.some(m=>m.images?.length)
+        const target=pickLocal(await window.yuri.modelLibrary(),question,needsVision)
+        ctrl.signal.throwIfAborted()
+        selectedModel=useStore.getState().selectedModel
+        if(target && target.id!==selectedModel){
+          useStore.setState({changingModel:true})
+          try{
+            const switched=await window.yuri.selectModel(target.id,true)
+            if(switched.id)store.setSelectedModel(switched.id)
+            if(switched.error || switched.id!==target.id)throw Error(switched.error||'Choose a local model and try again.')
+            selectedModel=target.id
+          }finally{useStore.setState({changingModel:false})}
+        }
+        if(needsVision&&!target?.vision)throw Error('No installed vision model is ready.')
+        ctrl.signal.throwIfAborted()
+      }
       if(api){
         const messages=apiInput(api,thread.slice(0,-1),skill?.question||question,skill?.skill.instruction)
         try{
@@ -335,7 +354,8 @@ export function useGenerate() {
         }
       }
       if(!api && !skill && !replace && !localOnly && !images.length && !ctrl.signal.aborted){
-        const confirmation = remember(chatId,text)
+        const confirmation = await remember(chatId,text,ctrl.signal)
+        if(ctrl.signal.aborted)return
         if(confirmation){push({role:'assistant',content:confirmation});return}
         recordPrompt(chatId,text)
       }
@@ -345,6 +365,19 @@ export function useGenerate() {
         store.pushMessage(chatId,{role:'assistant',content:'Request stopped.',stopped:true})
       jobs.current.delete(chatId)
       store.replyState(chatId)
+      const next=useOutbox.getState()[chatId]?.[0]
+      if(next){
+        const current=useStore.getState()
+        const chat=current.chats.find(c=>c.id===chatId)
+        if(ctrl.signal.aborted||!current.online||!chat||chat.messages.at(-1)?.stopped){
+          if(chat&&!ctrl.signal.aborted)current.appendLocalMessage(chatId,{role:'assistant',content:'Queued questions cancelled after an interrupted reply.',stopped:true})
+          removeQueued(chatId)
+        }else{
+          removeQueued(chatId,0)
+          current.pushMessage(chatId,{role:'user',content:next})
+          await run(chatId,next,[],false,true)
+        }
+      }
     }
   }
 
@@ -390,7 +423,9 @@ export function useGenerate() {
   }
 
   function stop() {
-    jobs.current.get(useStore.getState().activeId||'')?.abort()
+    const id=useStore.getState().activeId||''
+    removeQueued(id)
+    jobs.current.get(id)?.abort()
   }
 
   async function regenerate() {

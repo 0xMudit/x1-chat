@@ -1,4 +1,4 @@
-import {confirmClearMemory} from './dialogs'
+import {confirmAction,confirmClearMemory} from './dialogs'
 import { saveDesk, useDesk } from './workspace'
 
 export type Memory = { chat: string; key: string; text: string }
@@ -24,12 +24,17 @@ export function learn(text: string, chat: string, existing: Memory[]): Memory[] 
   return next.filter(m => m.key !== 'Question' || ++questions <= 8).slice(0, 24)
 }
 
-export function remember(chatId: string, text: string) {
+export async function remember(chatId: string, text: string, signal?:AbortSignal) {
   const { memoryOn, memories } = useDesk.getState()
   if (!memoryOn) return
   const next = learn(text, chatId, memories)
   if (next === memories) return
-  saveDesk({ memories: next })
+  if(useDesk.getState().reviewMemory){
+    if(next[0].key==='Question')return
+    const ok=await confirmAction('Remember this preference?', 'Remember locally', {label:'Memory',detail:next[0].text,note:'Use in saved local chats. Edit or forget it in Settings → Chat.'},signal)
+    if(!ok||signal?.aborted||!useDesk.getState().memoryOn)return
+  }
+  saveDesk({ memories: learn(text,chatId,useDesk.getState().memories) })
   if (next[0].key !== 'Question' && !/[?;]|[.!] .|\b(then|also|please|can you|could you|help me|tell me|write|explain)\b/i.test(text.replace(/^please remember/i,''))) {
     return 'Saved to local memory. You can edit or remove this in Settings → Chat.'
   }

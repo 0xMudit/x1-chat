@@ -128,6 +128,7 @@ async function createWindow(url) {
   // Maximizing a hidden window can show it, so defer that step for --tray.
   if (trayLaunch) mainWindow.once('show', () => mainWindow?.maximize())
   initUpdater(mainWindow)
+  if(!smoke)require('./quick.cjs').attach(mainWindow,url)
   mainWindow.setMaxListeners(32)
   const yuri = require('./yuri.cjs').attachYuri(mainWindow, url, engine)
   if(yuri) {
@@ -226,6 +227,7 @@ if (!app.requestSingleInstanceLock()) {
       const {validFile}=require('./release.cjs')
       updateSplash('Verifying local model…')
       const selected=fs.existsSync(selection())?fs.readFileSync(selection(),'utf8').trim():''
+      await require('./import-model.cjs').discover(path.join(app.getPath('userData'),'models'),catalog)
       const saved=catalog.find(m=>m.id===selected)
       const storage=path.join(app.getPath('userData'),'models')
       const plan=initialModel({starter,saved,storage,free:require('node:os').freemem(),validFile})

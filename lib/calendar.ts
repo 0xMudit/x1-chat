@@ -25,3 +25,13 @@ export function wordDocument(text:string){
  })
  return '{\\rtf1\\ansi\\uc1\\deff0{\\fonttbl{\\f0 Calibri;}}\\f0\\fs24 '+rtf+'}'
 }
+
+export function googleDraft(subject:string,body:string,to:string,at?:number){
+ if(!subject.trim()||subject.length>120||body.length>1500||/[\r\n]/.test(subject))return ''
+ const utc=(ms:number)=>new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g,'')
+ if(at!==undefined&&(!Number.isFinite(at)||Math.abs(at)>8e15))return ''
+ if(at===undefined&&!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(to))return ''
+ const link=at===undefined?'https://mail.google.com/mail/?'+new URLSearchParams({view:'cm',fs:'1',to,su:subject,body}):
+  'https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:subject,details:body,dates:utc(at)+'/'+utc(at+1800000)})
+ return link.length<=8000?link:''
+}

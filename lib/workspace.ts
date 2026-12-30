@@ -3,7 +3,8 @@ import { HISTORY_LIMIT, learnPrompt, validExample, type PromptExample } from './
 import type { Memory } from './memory'
 import {create} from 'zustand'
 export const defaults={
- reminders:[] as {id:string;at:number;title:string;shown:boolean}[],
+ reviewMemory:false, autoLocal:false, tabs:[] as string[],
+ reminders:[] as {id:string;at:number;title:string;shown:boolean;task?:string}[],
  meter:undefined as import('./usage').Meter|undefined,
  parents:{} as Record<string,string>,
  snippets:[] as string[],accent:'sunrise',compact:false,
@@ -28,7 +29,10 @@ async function loadDesk(){
    if(v[k]!=null&&typeof v[k]===typeof defaults[k]&&Array.isArray(v[k])===Array.isArray(defaults[k]))Object.assign(init,{[k]:v[k]})
  }
  if(v.meter && typeof v.meter==='object')init.meter=v.meter
+ init.templates=init.templates.filter(s=>typeof s==='string'&&s.trim()&&s.length<=500).slice(-20)
  init.reminders=init.reminders.filter(r=>r&&typeof r.id==='string'&&/^[a-f0-9-]{36}$/.test(r.id)&&typeof r.title==='string'&&r.title.length<=160&&Number.isFinite(r.at)&&r.at>0&&r.at<8640000000000000).slice(0,50)
+ init.tabs=Array.from(new Set(init.tabs.filter(id=>typeof id==='string' && id.length<=100 && !id.startsWith('temp-')))).slice(-8)
+ init.reminders=init.reminders.map(r=>({...r,task:typeof r.task==='string'&&r.task.length<=500?r.task:undefined}))
  init.snippets=init.snippets.filter(s=>typeof s==='string'&&s.length<=12000).slice(0,50)
  init.skills=init.skills.filter(validSkill)
  init.categories=categoryNames(init)
@@ -73,7 +77,7 @@ export function forget(id:string){
  const d=useDesk.getState(),folders={...d.folders},pins={...d.pins},drafts={...d.drafts}
  delete folders[id];delete drafts[id]
  for(const k in pins)if(k.startsWith(id+'/'))delete pins[k]
- saveDesk({folders,pins,drafts,promptHistory:d.promptHistory.filter(p=>p.chat!==id),memories:d.memories.filter(m=>m.chat!==id)})
+ saveDesk({tabs:d.tabs.filter(t=>t!==id),folders,pins,drafts,promptHistory:d.promptHistory.filter(p=>p.chat!==id),memories:d.memories.filter(m=>m.chat!==id)})
 }
 
 // Existing Workspace labels and new empty categories share one name list.

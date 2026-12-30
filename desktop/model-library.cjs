@@ -127,13 +127,22 @@ function attachModels({register,app,root,win,active,switchTo,engine}){
     if(!win.isFocused()||controller)return {error:'Return to X1 and wait for the current operation.'}
     controller=new AbortController()
     try{
-      if(input?.op==='remove'){
+      if(input?.op==='import'){
+        const pick=await require('electron').dialog.showOpenDialog(win,{title:'Copy a trusted text GGUF into X1 Chat',properties:['openFile'],filters:[{name:'GGUF model',extensions:['gguf']}]})
+        if(!pick.canceled){
+          try{await require('./import-model.cjs').importModel(path.join(app.getPath('userData'),'models'),pick.filePaths[0],catalog)}
+          catch(e){return {error:e.message.startsWith('Choose ')||e.message.startsWith('Free up')?e.message:'Could not import this model. Check its GGUF header and available storage.'}}
+        }
+      }else if(input?.op==='remove'){
         const item=catalog.find(m=>m.id===input.id)
         if(!item||item===starter||item.id===active())throw Error()
         const answer=await require('./popup.cjs').showMessageBox(win,{type:'question',title:'X1 Chat',
           message:'Remove '+item.id+' from this PC?',detail:'This also clears any partial download. Your chats will stay.',
           buttons:['Cancel','Remove model'],cancelId:0,defaultId:0})
-        if(answer.response===1)await removeModel(path.join(app.getPath('userData'),'models'),item.id,active())
+        if(answer.response===1){
+          await removeModel(path.join(app.getPath('userData'),'models'),item.id,active())
+          if(item.local)catalog.splice(catalog.indexOf(item),1)
+        }
       }else if(input?.op==='processor')engine.processor(input.id)
       else if(input?.op==='benchmark')await engine.benchmark()
       else throw Error()
@@ -143,7 +152,9 @@ function attachModels({register,app,root,win,active,switchTo,engine}){
   })
   register('model-cancel',()=>{if(phase?.stage==='Downloading')controller?.abort()})
   win.once('closed',()=>controller?.abort())
-  register('model-select',async id=>{
+  register('model-select',async input=>{
+    const installedOnly=typeof input!=='string'
+    const id=installedOnly?input?.installed:input
     const model=catalog.find(m=>m.id===id)
     if(!model||controller||!win.isFocused())return {error:'Focus X1 Chat and wait for any active download.'}
     controller=new AbortController()
@@ -153,7 +164,9 @@ function attachModels({register,app,root,win,active,switchTo,engine}){
       const dir=model===starter?path.join(root,'model'):path.join(app.getPath('userData'),'models')
       let last=0
       notify({id,stage:row.cached?'Verifying':'Downloading',received:0,total:row.bytes})
-      await download(dir,model,{signal:controller.signal,progress:(received,total,stage='Downloading')=>{
+      if(installedOnly||model.local){
+        for(const spec of model.files)if(!await validFile(path.join(dir,spec.name),spec))return {error:'This local model needs repair. Choose another model.'}
+      }else await download(dir,model,{signal:controller.signal,progress:(received,total,stage='Downloading')=>{
         if(Date.now()-last>200||stage!=='Downloading'||received===total){notify({id,stage,received,total});last=Date.now()}
       }})
       if(controller.signal.aborted)throw Error('Cancelled')

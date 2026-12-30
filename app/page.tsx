@@ -1,5 +1,6 @@
 'use client'
 import {focusAfterRender} from '@/lib/focus'
+import {ChatTabs} from '@/components/ChatTabs'
 import { WebProgress } from '@/components/WebProgress'
 import {DeskInit} from '@/components/Projects'
 import {HomeWorkspace} from '@/components/HomeWorkspace'
@@ -235,6 +236,7 @@ export default function Home() {
             onExportJson={exportJson}
           />
 
+          <ChatTabs/>
           <WebProgress/>
           <div id="chat-search-slot" />
           {!home && <MessageList onRegenerate={regenerate} />}

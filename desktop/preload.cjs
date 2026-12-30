@@ -35,7 +35,9 @@ if (process.platform === 'win32') {
       ipcRenderer.on('yuri:dock-voice',toggle)
       return ()=>{ipcRenderer.removeListener('yuri:draft',editing);ipcRenderer.removeListener('yuri:prompt',submit);ipcRenderer.removeListener('yuri:dock-voice',toggle)}
     },
-    startTasks: tokens => ipcRenderer.invoke('yuri:start-tasks',tokens),
+    startTasks: (tokens,readOnly) => ipcRenderer.invoke('yuri:start-tasks',{tokens,readOnly}),
+    checkpoint: op=>ipcRenderer.invoke('yuri:checkpoint',op),
+    ocr: image=>ipcRenderer.invoke('yuri:ocr',image),
     webTask:text=>ipcRenderer.invoke('yuri:web-task',text),
     modelLibrary:()=>ipcRenderer.invoke('yuri:model-library'),
     manageModel:input=>ipcRenderer.invoke('yuri:model-manage',input),
@@ -46,7 +48,7 @@ if (process.platform === 'win32') {
       return ()=>ipcRenderer.removeListener('yuri:voice-download',update)
     },
     pauseTask:value=>ipcRenderer.invoke('yuri:pause-task',value),
-    selectModel:id=>ipcRenderer.invoke('yuri:model-select',id),
+    selectModel:(id,installedOnly)=>ipcRenderer.invoke('yuri:model-select',installedOnly?{installed:id}:id),
     cancelModel:()=>ipcRenderer.invoke('yuri:model-cancel'),
     onModelProgress:callback=>{
       const fn=(_,progress)=>callback(progress)

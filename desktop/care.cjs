@@ -24,7 +24,8 @@ function flags(settings,cores=require('node:os').availableParallelism()){
    const n=String(settings.mode==='Quiet'?Math.max(1,Math.floor(cores/4)):Math.max(1,cores-1))
    args.push('--threads',n,'--threads-batch',n)
  }
- if([5,15,30].includes(settings.idle))args.push('--sleep-idle-seconds',String(settings.idle*60))
+ const minutes=settings.idle===1?(require('node:os').freemem()<3*1024**3?2:10):settings.idle
+ if([1,5,15,30].includes(settings.idle))args.push('--sleep-idle-seconds',String(minutes*60))
  return args
 }
 module.exports={repair,flags,models}

@@ -86,7 +86,7 @@ function updateChat(change: Partial<Settings>) {
 }
 
 function Personalization() {
-  const { suggestions, memoryOn, memories, autoWeather, learnSuggestions, promptHistory } = useDesk()
+  const { suggestions, memoryOn, memories, autoWeather, learnSuggestions, promptHistory, reviewMemory } = useDesk()
   const without=(text:string)=>promptHistory.filter(p=>p.text.toLowerCase()!==text.toLowerCase())
   return <>
     <h3>Personalization</h3>
@@ -95,6 +95,7 @@ function Personalization() {
       hint="Press Tab to complete a draft or Esc to dismiss suggestions."/>
     <Toggle title="Local memory" value={memoryOn} change={memoryOn=>saveDesk({memoryOn})}
       hint="Use preferences and up to eight recent questions in saved chats. Temporary chats always skip memory."/>
+    <Toggle title="Review new memories" hint="Ask before remembering preferences. Skip automatic question memories. Prompt suggestions have separate controls." value={reviewMemory} change={reviewMemory=>saveDesk({reviewMemory})}/>
     <p className="pref-help">{memoryOn ? 'Try “I prefer short answers”. Avoid saving sensitive details.' : 'Memory is paused. Saved items are kept until you remove them.'}</p>
     {!!memories.length && <details><summary>Review memory <span>{memories.length} of 24</span></summary>
       {memories.map((item,i)=><div key={i} className="memory-item">
@@ -243,6 +244,7 @@ function Engine() {
     </Row>
     <Row title="Idle memory release" hint="Free memory when X1 is idle. Your next reply may take longer." wide>
       <select aria-label="Idle memory release" disabled={busy} value={config.idle} onChange={e => { setIdle(+e.target.value); setStatus('') }}>
+        <option value={1}>Auto · 2 or 10 minutes based on available RAM at startup</option>
         {[0, 5, 15, 30].map(v => <option value={v} key={v}>{v ? 'After ' + v + ' minutes' : 'Keep in memory'}</option>)}
       </select>
     </Row>
@@ -325,7 +327,7 @@ function YuriSettings() {
       </select>
     </Row>
     <Toggle title="Wake sound" hint="Play a chime after “Hey Yuri”." value={chime} change={chime => saveDesk({ chime })} />
-    <Toggle title="Listen for a follow-up" hint="After a wake-mode question, listen once more without the wake phrase. Follow-ups only go to local chat." value={followWake} change={followWake=>saveDesk({followWake})} />
+    <Toggle title="Listen for a follow-up" hint="After a wake-mode question, listen for follow-ups without repeating the wake phrase. Follow-ups only go to local chat." value={followWake} change={followWake=>saveDesk({followWake})} />
     <Toggle title="Interrupt with “Wait”" hint="Listen for “Wait” during live replies. Use headphones to avoid feedback." value={barge} change={barge => saveDesk({ barge })} />
     <p className="pref-help" role="status">{notice}</p>
   </>

@@ -5,7 +5,9 @@ const blocked=/^(?:\.|node_modules$|dist(?:-electron)?$|build$|target$|vendor$|c
 const allowed=/\.(?:[cm]?[jt]sx?|py|rb|rs|c|cpp|cc|h|hpp|cs|go|swift|kt|java|html?|css|scss|less|vue|svelte|mdx?|txt|sql|xml|yaml|yml|json|toml|php|dart|lua|r|scala|sh|ps1)$/i
 const sensitive=/(?:^|[-_.])(?:id_rsa|secrets?|credentials?|passwords?|keys?|tokens?|private|service[-_]?account|auth|env)(?:$|[-_.])/i
 const digest=bytes=>crypto.createHash('sha256').update(bytes).digest('hex')
-async function project(root,storage){
+async function project(root,storage,vault){
+ const cacheFile=path.join(storage,'index-'+digest(await fs.realpath(root))+'.bin')
+ const persistent=vault?.isEncryptionAvailable()===true
  root=await fs.realpath(root)
  const files=new Set(), opened=new Map()
  let count=0
@@ -37,10 +39,25 @@ async function project(root,storage){
   if(text.includes('\0')||!Buffer.from(text).equals(bytes))throw Error('Choose a UTF-8 text file.')
   return {file,text,hash:digest(bytes),mode:stat.mode}
  }
- // Keep only a bounded in-memory index. Recheck each matching file before returning text.
+ // Reopen only after the user reselects the folder. Never retain document bodies.
+ async function restore(){
+   if(!persistent)return false
+   try{
+     const stat=await fs.lstat(cacheFile)
+     if(!stat.isFile()||stat.size>16000000)return false
+     const entries=JSON.parse(vault.decryptString(await fs.readFile(cacheFile)))
+     const known=new Map(entries.map(row=>[row.file,row]))
+     await build(known)
+     return true
+   }catch{return false}
+ }
+ async function forget(){
+   clear()
+   await fs.unlink(cacheFile).catch(e=>{if(e.code!=='ENOENT')throw e})
+ }
  let index=[],generation=0
  function clear(){generation++;index=[]}
- async function build(){
+ async function build(known=new Map()){
   clear()
   const epoch=generation, rows=[]
   let bytes=0
@@ -50,12 +67,32 @@ async function project(root,storage){
    const doc=await inspect(file).catch(()=>null)
    if(!doc)continue
    bytes+=Buffer.byteLength(doc.text)
+   const cached=known.get(file)
+   if(cached?.hash===doc.hash&&Array.isArray(cached.words)){
+     rows.push({...cached,words:new Set(cached.words)})
+     continue
+   }
    const terms=doc.text.toLowerCase().match(/[\p{L}\p{N}_]{3,50}/gu)||[]
    rows.push({file,hash:doc.hash,words:new Set(terms.slice(0,4000))})
   }
   if(epoch!==generation)throw Error('Indexing cancelled.')
+  let saved=false
+  if(persistent){
+    const data=JSON.stringify(rows.map(row=>({...row,words:[...row.words]})))
+    if(Buffer.byteLength(data)<10000000){
+      await fs.mkdir(storage,{recursive:true})
+      const tmp=cacheFile+'.'+crypto.randomUUID()
+      try{
+        await fs.writeFile(tmp,vault.encryptString(data),{flag:'wx',mode:0o600})
+        if(epoch!==generation)throw Error('Indexing cancelled.')
+        await fs.rename(tmp,cacheFile)
+        saved=true
+      }finally{await fs.unlink(tmp).catch(()=>{})}
+    }else await fs.unlink(cacheFile).catch(()=>{})
+  }
+  if(epoch!==generation)throw Error('Indexing cancelled.')
   index=rows
-  return {count:rows.length}
+  return saved?{count:rows.length,saved}:{count:rows.length}
  }
  async function query(question){
   const epoch=generation
@@ -100,25 +137,26 @@ async function project(root,storage){
    return backup
   }finally{await fs.unlink(tmp).catch(()=>{})}
  }
- return {name:path.basename(root),files:[...files].sort(),read,save,build,clear,query}
+ return {name:path.basename(root),files:[...files].sort(),read,save,build,clear,query,restore,forget,count:()=>index.length}
 }
 function attach(register,win){
  const {dialog,app}=require('electron')
  let current
  register('project',async arg=>{
   if(!win.isFocused())throw Error('Focus X1 Chat first.')
-  if(arg?.op==='close'){current?.clear();current=undefined;return}
+  if(arg?.op==='close'){await current?.forget();current=undefined;return}
   if(arg?.op==='open'){
     const pick=await dialog.showOpenDialog(win,{title:'Choose a local project folder',properties:['openDirectory']})
     if(pick.canceled)return null
     current?.clear()
-    current=await project(pick.filePaths[0],path.join(app.getPath('userData'),'project-backups'))
-    return {name:current.name,files:current.files}
+    current=await project(pick.filePaths[0],path.join(app.getPath('userData'),'project-backups'),require('electron').safeStorage)
+    const restored=await current.restore()
+    return {name:current.name,files:current.files,indexed:restored?current.count():undefined}
   }
   if(!current)throw Error('Open a project first.')
   if(arg.op==='index')return current.build()
   if(arg.op==='query')return current.query(arg.text)
-  if(arg.op==='clear')return current.clear()
+  if(arg.op==='clear')return current.forget()
   if(arg.op==='read')return current.read(arg.key)
   if(arg.op==='save'){
    const target=current
