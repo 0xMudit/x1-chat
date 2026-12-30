@@ -272,7 +272,7 @@ function YuriSettings() {
     void window.yuri.language().then(r=>setLanguage(r.language)).catch(()=>{})
     return window.yuri.onVoiceDownload(setProgress)
   },[])
-  const { voice, speed, chime, barge, device } = useDesk()
+  const { voice, speed, chime, barge, device, followWake } = useDesk()
   const [devices, setDevices] = useState<string[]>([])
   const [voices, setVoices] = useState<string[]>([])
   const [notice, setNotice] = useState('')
@@ -325,6 +325,7 @@ function YuriSettings() {
       </select>
     </Row>
     <Toggle title="Wake sound" hint="Play a chime after “Hey Yuri”." value={chime} change={chime => saveDesk({ chime })} />
+    <Toggle title="Listen for a follow-up" hint="After a wake-mode question, listen once more without the wake phrase. Follow-ups only go to local chat." value={followWake} change={followWake=>saveDesk({followWake})} />
     <Toggle title="Interrupt with “Wait”" hint="Listen for “Wait” during live replies. Use headphones to avoid feedback." value={barge} change={barge => saveDesk({ barge })} />
     <p className="pref-help" role="status">{notice}</p>
   </>

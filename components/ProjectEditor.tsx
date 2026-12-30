@@ -16,10 +16,11 @@ export function ProjectEditor(){
  const [open,show]=useState(false),[folder,set]=useState<Folder>(),[files,select]=useState<Record<string,string>>({})
  const [key,pick]=useState(''),[question,ask]=useState(''),[text,write]=useState(''),[search,filter]=useState('')
  const [reply,tell]=useState(''),[busy,wait]=useState(false)
+ const [indexed,indexCount]=useState<number>()
  const abort=useRef<AbortController>()
  const diff=changeLines(files[key]||'',text)
  const changed=key&&text!==files[key]
- function reset(){select({});write('');tell('');pick('');filter('');ask('')}
+ function reset(){indexCount(undefined);select({});write('');tell('');pick('');filter('');ask('')}
  function choose(name:string,data:Record<string,string>){
    pick(name);write(data[name]||'');tell('')
  }
@@ -27,8 +28,9 @@ export function ProjectEditor(){
   wait(true);tell('')
   try{await fn()}catch(e){tell((e as Error).message)}finally{wait(false)}
  }
- async function submit(edit:boolean){
-   const ctx=Object.entries(files).map(([file,content])=>({file,content}))
+ async function submit(edit:boolean,whole=false){
+   const ctx:{file:string;content:string;line?:number}[]=whole?await window.yuriFiles!({op:'query',text:question}):Object.entries(files).map(([file,content])=>({file,content}))
+   if(!ctx.length)throw Error('No matching indexed files. Try a specific term or refresh the index.')
    if(JSON.stringify(ctx).length>14000)throw Error('Use smaller files. The local context here is limited to 14,000 characters.')
    if(edit&&files[key].length>5000)throw Error('Use a shorter file for AI edits. You can edit the text manually.')
    const control=new AbortController();abort.current=control
@@ -43,7 +45,7 @@ export function ProjectEditor(){
      const proposal=answer.replace(/^```[^\n]*\n|\n```$/g,'').replace(/\r?\n/g,eol)
      write(proposal+(original.endsWith('\n')?eol:''))
      tell('Review the entire change. Small models can omit code.')
-   }else tell(answer)
+   }else tell(whole?answer+'\n\nLocal excerpts\n'+ctx.map(c=>c.file+' · line '+c.line).join('\n'):answer)
  }
  return <>
  <button onClick={()=>show(true)} className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 hover:bg-accent"><FileCode2 size={14}/>Code</button>
@@ -55,6 +57,15 @@ export function ProjectEditor(){
  const d=await window.yuriFiles({op:'open'});if(d){set(d);reset()}
  })}>Open folder</Button>
  {folder&&<><strong>{folder.name} · {folder.files.length} files</strong><button disabled={busy} onClick={async()=>{if(changed&&!await confirmAction('Discard your changes?', 'Discard', {kind:'danger',label:'Code',note:'This proposal has not been saved to the file.'}))return;void window.yuriFiles?.({op:'close'});set(undefined);reset()}}>Forget folder</button></>}</div>
+ {folder&&<div className="space-y-2 rounded-xl border p-3 text-sm">
+ <div className="flex flex-wrap items-center gap-3"><Button size="sm" variant="outline" disabled={busy} onClick={()=>void run(async()=>{
+ indexCount(undefined)
+ const result=await window.yuriFiles!({op:'index'});indexCount(result.count)
+ })}>{indexed===undefined?'Index folder locally':'Refresh index'}</Button>
+ <span>{indexed===undefined?'Session only · up to 600 listed text files or 12 MB':indexed+' of '+folder.files.length+' files indexed · local model only'}</span></div>
+ {!!indexed&&<div className="flex gap-2"><input placeholder="Ask about indexed files…" maxLength={1200} value={question} className="flex-1 rounded-lg border bg-background p-2" onChange={e=>ask(e.target.value)}/><Button disabled={busy||!question.trim()} onClick={()=>void run(()=>submit(false,true))}>Ask folder</Button></div>}
+ {busy&&<button onClick={()=>{abort.current?.abort();indexCount(undefined);void window.yuriFiles?.({op:'clear'})}}>Stop and clear index</button>}
+ </div>}
  {folder&&<div className="grid gap-4 text-sm md:grid-cols-[240px_minmax(0,1fr)]">
  <div><input className="w-full rounded-lg border bg-background p-2" placeholder="Filter files" value={search} onChange={e=>filter(e.target.value)}/>
  <div className="mt-2 max-h-[53vh] overflow-auto">{folder.files.filter(f=>f.toLowerCase().includes(search.toLowerCase())).map(f=><button key={f} disabled={busy} title={f} className="block w-full truncate rounded-lg px-2 py-1.5 text-left hover:bg-accent aria-pressed:bg-primary/15" aria-pressed={key===f} onClick={()=>void run(async()=>{

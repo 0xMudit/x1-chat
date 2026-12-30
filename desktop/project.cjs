@@ -37,6 +37,47 @@ async function project(root,storage){
   if(text.includes('\0')||!Buffer.from(text).equals(bytes))throw Error('Choose a UTF-8 text file.')
   return {file,text,hash:digest(bytes),mode:stat.mode}
  }
+ // Keep only a bounded in-memory index. Recheck each matching file before returning text.
+ let index=[],generation=0
+ function clear(){generation++;index=[]}
+ async function build(){
+  clear()
+  const epoch=generation, rows=[]
+  let bytes=0
+  for(const file of files){
+   if(epoch!==generation)throw Error('Indexing cancelled.')
+   if(rows.length>=600||bytes>=12000000)break
+   const doc=await inspect(file).catch(()=>null)
+   if(!doc)continue
+   bytes+=Buffer.byteLength(doc.text)
+   const terms=doc.text.toLowerCase().match(/[\p{L}\p{N}_]{3,50}/gu)||[]
+   rows.push({file,hash:doc.hash,words:new Set(terms.slice(0,4000))})
+  }
+  if(epoch!==generation)throw Error('Indexing cancelled.')
+  index=rows
+  return {count:rows.length}
+ }
+ async function query(question){
+  const epoch=generation
+  const terms=[...new Set(String(question).toLowerCase().match(/[\p{L}\p{N}_]{3,50}/gu)||[])].filter(w=>!['what','show','which','the','does','how','where','why','from','for','are','can','this'].includes(w)).slice(0,25)
+  const matches=index.map(row=>({...row,score:terms.reduce((n,t)=>n+(row.words.has(t)?1:0)+(row.file.toLowerCase().includes(t)?2:0),0)})).filter(r=>r.score).sort((a,b)=>b.score-a.score).slice(0,6)
+  const result=[]
+  for(const {file,hash} of matches){
+   const doc=await inspect(file).catch(()=>null)
+   if(epoch!==generation)throw Error('Folder closed.')
+   if(!doc||doc.hash!==hash)throw Error('A matching file changed. Update the index and try again.')
+   const lines=doc.text.split('\n')
+   let top=0,high=0
+   for(let i=0;i<lines.length;i++){
+    const line=lines[i].toLowerCase()
+    const score=terms.filter(t=>line.includes(t)).length
+    if(score>high){top=i;high=score}
+   }
+   const start=Math.max(0,top-2)
+   result.push({file,line:start+1,content:lines.slice(start,start+30).join('\n').slice(0,1200)})
+  }
+  return result
+ }
  async function read(key){
   const v=await inspect(key)
   opened.set(key,v.hash)
@@ -59,21 +100,25 @@ async function project(root,storage){
    return backup
   }finally{await fs.unlink(tmp).catch(()=>{})}
  }
- return {name:path.basename(root),files:[...files].sort(),read,save}
+ return {name:path.basename(root),files:[...files].sort(),read,save,build,clear,query}
 }
 function attach(register,win){
  const {dialog,app}=require('electron')
  let current
  register('project',async arg=>{
   if(!win.isFocused())throw Error('Focus X1 Chat first.')
-  if(arg?.op==='close'){current=undefined;return}
+  if(arg?.op==='close'){current?.clear();current=undefined;return}
   if(arg?.op==='open'){
     const pick=await dialog.showOpenDialog(win,{title:'Choose a local project folder',properties:['openDirectory']})
     if(pick.canceled)return null
+    current?.clear()
     current=await project(pick.filePaths[0],path.join(app.getPath('userData'),'project-backups'))
     return {name:current.name,files:current.files}
   }
   if(!current)throw Error('Open a project first.')
+  if(arg.op==='index')return current.build()
+  if(arg.op==='query')return current.query(arg.text)
+  if(arg.op==='clear')return current.clear()
   if(arg.op==='read')return current.read(arg.key)
   if(arg.op==='save'){
    const target=current

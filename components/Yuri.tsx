@@ -54,6 +54,7 @@ export function Yuri({home=false}:{home?:boolean}) {
   const [webResult,setWebResult]=useState('')
   const [webStatus,setWebStatus]=useState('')
   useEffect(()=>window.yuri?.onWeb(s=>setWebStatus(s.finished?'':(s.total?s.index+' / '+s.total+' · ':'')+s.message)),[])
+  const [lastTask,setLastTask]=useState('')
   const [resumable,setResumable]=useState(false)
   const [taskLog,setTaskLog]=useState<string[]>([])
   const [taskStatus,setTaskStatus]=useState('')
@@ -69,6 +70,7 @@ export function Yuri({home=false}:{home?:boolean}) {
   const [progress,setProgress]=useState(0)
   const history=useRef<Turn[]>([])
   const active=useRef(0)
+  const followUntil=useRef(0)
   const controller=useRef<AbortController|null>(null)
   const soundEnabled=useRef(true)
   const [drafting,setDrafting]=useState(false)
@@ -83,10 +85,13 @@ export function Yuri({home=false}:{home?:boolean}) {
     setWakeMode(false)
     setActivation(undefined)
     setDrafting(false)
+    followUntil.current=0
     history.current=[]
     setApps([])
     setChosen([])
     setTaskLog([])
+    setResumable(false)
+    setLastTask('')
     setTaskStatus('')
     setTaskRunning(false)
     setTaskPaused(false)
@@ -149,6 +154,7 @@ export function Yuri({home=false}:{home?:boolean}) {
   async function handle(typed?:string,mode:Mode='request') {
     const api=window.yuri
     if(!api || (busy && mode!=='dock')) return
+    let followQuestion=false
     const turn=++active.current
     const current=()=>turn===active.current
     const abort=new AbortController()
@@ -223,7 +229,8 @@ export function Yuri({home=false}:{home?:boolean}) {
       let text=typed?.trim()
       let uncertain=false
       if(!text) {
-        if(wakeMode && live){
+        if(wakeMode && live && Date.now()>=followUntil.current){
+          setHint('')
           setPhase('waking')
           const event=await api.wake(desk.wakePhrase)
           if(!current())return
@@ -233,11 +240,14 @@ export function Yuri({home=false}:{home?:boolean}) {
           text=event.command
         }
         if(!text)setPhase('starting')
+        const followingWake=wakeMode&&live&&Date.now()<followUntil.current
+        followUntil.current=0
         const heard=text?{text,review:false,error:undefined}:await api.listen()
         if(!current()) return
         if(heard.error) {stop(heard.error);return}
         if(!heard.text) {if(!live)setHint('I didn’t hear anything. Try again.');return}
         text=heard.text
+        followQuestion=followingWake
         uncertain=!!heard.review
       }
       const command=text.trim().replace(/^(?:hey )?yuri[ ,]+/i,'').replace(/^(?:please |can you |could you )/i,'')
@@ -245,6 +255,15 @@ export function Yuri({home=false}:{home?:boolean}) {
       setRequest(text)
       setReply('')
       setWebResult('')
+      if(followQuestion){
+        if(uncertain){setHint('I missed that follow-up. Say the wake phrase to try again.');return}
+        setPhase('answering')
+        const answer=await ask(text,abort.signal,history.current)
+        if(!current())return
+        history.current=[...history.current.slice(-8),{role:'user',content:text},{role:'assistant',content:answer}]
+        await respond(answer)
+        return
+      }
       if(uncertain) {
         setReview(true)
         setInput(text)
@@ -286,6 +305,7 @@ export function Yuri({home=false}:{home?:boolean}) {
         }
       }
       if(apps.length && /^(?:resume (?:the )?task|task\b|automate\b|help me\b|switch to (?!light mode|dark mode)|focus |use |go to |in |on |using |open (?:calculator|notepad|app |window )|launch (?:calculator|notepad)|copy |paste|describe |summarize |what(?:'s| is) (?:on|in) (?:app|window)|read |click |press |hit |select |move |wait |enter |fill |write |type |put |draft |transfer |take .+ from |i (?:want|would like) )/i.test(command)){
+        setLastTask('')
         setTaskLog([])
         setTaskStatus('Checking shared apps…')
         setResumable(false)
@@ -303,6 +323,7 @@ export function Yuri({home=false}:{home?:boolean}) {
           await respond(result.error)
           return
         }
+        setLastTask(text)
         await respond(result.reply)
         return
       }
@@ -344,9 +365,13 @@ export function Yuri({home=false}:{home?:boolean}) {
         setPhase('answering')
         result=await ask(text,abort.signal,history.current,fresh)
         if(!current())return
-        history.current=[...history.current.slice(-4),{role:'user',content:text},{role:'assistant',content:result}]
+        history.current=[...history.current.slice(-8),{role:'user',content:text},{role:'assistant',content:result}]
       }
       await respond(result)
+      if(current()&&live&&wakeMode&&desk.followWake&&action.question&&!view&&!apps.length){
+        followUntil.current=Date.now()+9000
+        setHint('Listening for one follow-up…')
+      }
     } catch(e) {
       if(current()) {
         const message=e instanceof Error?e.message:'Try a shorter request.'
@@ -522,6 +547,12 @@ export function Yuri({home=false}:{home?:boolean}) {
           {!!taskLog.length && <ol className="max-h-28 overflow-y-auto text-muted-foreground">
             {taskLog.map((line,i)=><li key={i} className="truncate">✓ {line}</li>)}
           </ol>}
+          {lastTask&&lastTask.length<=500&&!/^resume /i.test(lastTask)&&!activeId?.startsWith('temp-')&&<Button size="sm" variant="outline" disabled={taskRunning} onClick={async()=>{
+            if(await confirmAction('Save this task for replay?', 'Save template',{kind:'info',label:'Yuri',detail:lastTask,note:'The command text stays on this PC. Reopen it under Reusable requests and verify the app numbers before running.'})){
+              saveDesk({templates:[...desk.templates.filter(t=>t!==lastTask),lastTask].slice(-20)})
+              setLastTask('')
+            }
+          }}>Save completed command</Button>}
           {taskStatus && <p className="text-primary" role="status">{taskStatus}</p>}
           {resumable&&!taskRunning&&<Button size="sm" variant="outline" disabled={!interactive} onClick={()=>void handle('resume task','dock')}>Review &amp; resume</Button>}
           {taskRunning && <div className="flex flex-wrap items-center gap-2">

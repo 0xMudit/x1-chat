@@ -39,6 +39,7 @@ export function Header({
   const [status, setStatus] = useState('Connecting…')
   const [perf, setPerf] = useState<{ tps: number; evalCount: number } | null>(null)
   const loadedRef = useRef(false)
+  const hydrated = useStore(s=>s.hydrated)
 
   function preloadModel(name: string) {
     if (!name) return
@@ -81,21 +82,11 @@ export function Header({
     return () => window.removeEventListener('qq-perf', onPerf)
   }, [])
 
-  // Load after hydration signal from page.tsx
   useEffect(() => {
-    function onHydrated() {
-      if (loadedRef.current) return
-      loadedRef.current = true
-      loadModels()
-    }
-    window.addEventListener('qq-hydrated', onHydrated)
-    // Also fire immediately in case event already fired
-    if (!loadedRef.current) {
-      loadedRef.current = true
-      loadModels()
-    }
-    return () => window.removeEventListener('qq-hydrated', onHydrated)
-  }, [loadModels])
+    if (!hydrated || loadedRef.current) return
+    loadedRef.current = true
+    void loadModels()
+  }, [hydrated, loadModels])
 
   return (
     <header className={'app-header flex h-14 shrink-0 items-center gap-2 bg-background px-4 sm:px-6'+(home?' home-header':'')}>

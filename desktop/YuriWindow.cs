@@ -169,13 +169,13 @@ static class YuriWindow {
             Check(h,q);
             if(GetForegroundWindow()!=h) {
                 SetForegroundWindow(h);
-                Thread.Sleep(220);
+                for(int retry=0;retry<8 && GetForegroundWindow()!=h;retry++){ Check(h,q); Thread.Sleep(45); }
                 if(GetForegroundWindow()!=h) {
                     Check(h,q);
                     try { AutomationElement.FromHandle(h).SetFocus(); }
                     catch(InvalidOperationException) { Guard(h,q); }
                     catch(System.Runtime.InteropServices.COMException) { Guard(h,q); }
-                    Thread.Sleep(180);
+                    for(int retry=0;retry<10 && GetForegroundWindow()!=h;retry++){ Check(h,q); Thread.Sleep(50); }
                 }
             }
             Guard(h,q);
