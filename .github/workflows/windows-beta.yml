@@ -87,10 +87,11 @@ jobs:
           node scripts/check-models.cjs "$env:LOCALAPPDATA/Programs/x1-chat"
           if ($LASTEXITCODE) { throw 'Packaged startup or model inference failed' }
           # Read the previous signed update as data only. Never run it or fetch the model for patch creation.
-          $base = "https://github.com/0xMudit/x1-chat/releases/download/v2.0.2-beta.19"
+          $baseline = (Get-Content scripts/patch-base.json -Raw | ConvertFrom-Json).version
+          $base = "https://github.com/0xMudit/x1-chat/releases/download/v$baseline"
           $prior = Join-Path $env:RUNNER_TEMP 'previous-update'
           New-Item -ItemType Directory -Force -Path $prior | Out-Null
-          foreach ($asset in 'X1-Chat-Update-2.0.2-beta.19.exe','x1-win-x64-v1.json') {
+          foreach ($asset in "X1-Chat-Update-$baseline.exe",'x1-win-x64-v1.json') {
             curl.exe --proto '=https' --proto-redir '=https' -fsSL --retry 3 -o "$prior/$asset" "$base/$asset"
             if ($LASTEXITCODE) { throw 'Baseline download failed' }
           }
@@ -123,12 +124,13 @@ jobs:
           if ($files.Count -ne 5) { throw 'Missing release assets' }
           $assets = @($files.FullName)
           $notes = @'
-          ## Beta 20 · Navigation, prompt suggestions and dialogs
+          ## Beta 23 · Dawn
 
-          - Keep New chat and Search within reach while the sidebar scrolls. Press Ctrl+F to search titles, categories and messages. Enter opens the first result and Escape clears your filter.
-          - Start typing to see local suggestions. Tab completes your draft, arrows select an option and Escape dismisses the list. Suggestions can include recent questions when memory is on. Temporary chats skip them. Turn suggestions off under Settings → Chat.
-          - Review searches, file changes and Yuri actions in redesigned dialogs. Windows still handles file and folder selection.
-          - Beta 19 users can download a small patch. If local app files differ, the fallback download also excludes your model.
+          - Start with a sunrise and open Commands with Ctrl+K for dictation, a saved prompt library, Canvas and export.
+          - Compare up to four documents within the local context window. Pick a suggested follow-up to edit, or type /research and a topic for a source brief. You review the online query first.
+          - Yuri shows task progress, retries a busy window scan once and can resume eligible interrupted tasks with your approval. Try “Hey Yuri open Calculator” with wake listening enabled.
+          - Stream supported API replies and optionally save connections with Windows encryption. Local Qwen remains the default. API providers receive chat text and may charge for usage.
+          - Beta 22 users get a smaller patch when the installed files match. The fallback update also excludes model files.
 
           Existing Windows beta installations download a signed update in the background and reuse both local Qwen files. Quit normally to apply it, or choose Restart to update.
 

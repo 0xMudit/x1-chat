@@ -105,6 +105,18 @@ async function direct(config,text,signal,request=fetch){
   }).join('\n').slice(0,6000)||'No matching results.'
 }
 
+// Grants are tied to one known read operation in the encrypted connection.
+function readScope(c){
+  if(c.kind==='direct' && ['Google','Brave','Notion'].includes(c.service))
+    return 'direct:'+c.service+':'+hosts[c.service]
+  if(c.kind!=='mcp'||Object.keys(c.fixed||{}).length)return
+  const known=c.service==='Notion'
+    ? {url:'https://mcp.notion.com/mcp',tool:'notion-search',field:'query'}
+    : presets.find(p=>['Learn','Cloudflare','DeepWiki'].includes(p.service)&&p.service===c.service)
+  if(known && known.url===c.url && known.tool===c.tool && known.field===c.field)
+    return JSON.stringify([c.service,c.url,c.tool,c.field])
+}
+
 function attach({win,app,register,dialog,session,safeStorage}){
   const file=path.join(app.getPath('userData'),'connections.bin')
   let active,editing=false
@@ -122,14 +134,15 @@ function attach({win,app,register,dialog,session,safeStorage}){
     await fs.rename(file+'.tmp',file)
   }
   const describe=items=>Object.values(items).map(c=>({service:c.service,kind:c.kind,enabled:c.enabled!==false,
-    host:c.url?new URL(c.url).host:hosts[c.service],tool:c.tool,field:c.field}))
-  async function allow(message,detail,verb){
+    autoRead:!!c.approvedRead && c.approvedRead===readScope(c),host:c.url?new URL(c.url).host:hosts[c.service],tool:c.tool,field:c.field}))
+  async function allow(message,detail,verb,note){
     if(win.isDestroyed())return false
     if(win.isMinimized())win.restore()
     win.show();win.focus()
     const result=await dialog.showMessageBox(win,{title:'X1 Chat · Connections',type:'question',
-      buttons:['Cancel',verb],message,detail,noLink:true,defaultId:0,cancelId:0})
-    return result.response===1 && !win.isDestroyed()
+      note,buttons:note?['Cancel',verb,'Always allow']:['Cancel',verb],message,detail,noLink:true,defaultId:0,cancelId:0})
+    if(win.isDestroyed())return false
+    return note && result.response===2?'remember':result.response===1
   }
   register('connections',async input=>{
     if(input?.op==='list'){
@@ -145,6 +158,10 @@ function attach({win,app,register,dialog,session,safeStorage}){
       if(input.op==='toggle'){
         if(!Object.hasOwn(items,input.service)||typeof input.enabled!=='boolean')throw Error()
         items[input.service].enabled=input.enabled
+        if(!input.enabled)delete items[input.service].approvedRead
+      }else if(input.op==='revoke'){
+        if(!Object.hasOwn(items,input.service))throw Error()
+        delete items[input.service].approvedRead
       }else if(input.op==='remove'){
         delete items[input.service]
       }else if(input.op==='signin'){
@@ -167,7 +184,7 @@ function attach({win,app,register,dialog,session,safeStorage}){
         const p=presets.find(row=>row.service===input.service && row.tool)
         if(!p||items[input.service])return {error:'Choose a different plugin name.'}
         const c=validate({...p,kind:'mcp',token:''})
-        if(!await allow('Enable '+p.name+'?',c.url+'\nCheck availability of '+c.tool+'. You will review each request separately.','Enable'))return {error:'Cancelled.'}
+        if(!await allow('Enable '+p.name+'?',c.url+'\nCheck availability of '+c.tool+'. You can choose whether to remember approval on first use.','Enable'))return {error:'Cancelled.'}
         const tools=await runMcp(c,null,AbortSignal.timeout(35000))
         if(!tools.some(t=>t.name===c.tool&&t.fields.includes(c.field)&&t.required.every(k=>k===c.field)))
           return {error:'This server changed its tools. Try Add MCP plugin to configure it manually.'}
@@ -198,7 +215,9 @@ function attach({win,app,register,dialog,session,safeStorage}){
   const cancel=()=>active?.abort()
   register('tool-cancel',cancel)
   win.once('closed',cancel)
-  register('tool-request',async text=>{
+  register('tool-request',async input=>{
+    const chat=input?.source==='saved-chat'
+    const text=chat?input.text:input
     if(typeof text!=='string')return
     const tagged=/(?:^|\s)@[a-z][\w-]*(?=\s|:|$)/i.test(text)
     let task=tagged?null:parse(text)
@@ -216,6 +235,7 @@ function attach({win,app,register,dialog,session,safeStorage}){
         if(task?.error)return {reply:task.error}
         if(!task)return {reply:'Select an enabled plugin.'}
       }
+      const foreground=chat && !session.background() && win.isFocused()
       if(session.background())session.restore()
       if(task.url){
         const browser=await browsers.choose(win,dialog,task)
@@ -236,11 +256,23 @@ function attach({win,app,register,dialog,session,safeStorage}){
       const extras=Object.entries(config.fixed||{}).map(([key,value])=>'\n'+key+' = '+JSON.stringify(value)).join('')
       const target=mcp?config.url+'\nTool '+config.tool+' · '+config.field+extras:post?'Discord webhook ending in '+config.token.split('/').at(-2).slice(-6):hosts[task.service]
       const question=mcp?'Run this '+task.service+' MCP tool?':post?'Send this message to Discord?':'Search '+labels[task.service]+'?'
-      if(stopped()||!await allow(question,target+'\n\n'+task.text,post?'Send message':mcp?'Run once':'Search')||stopped())return cancelled
+      if(stopped())return cancelled
+      const scope=foreground && tagged && text.trimStart().startsWith('@') && config.service===task.service && readScope(config)
+      const automatic=scope && config.approvedRead===scope
+      if(!automatic){
+        const note=scope?'Always allow applies to @'+task.service+' lookups in saved chats on this PC. Change it in Settings → Connections.':''
+        const choice=await allow(question,target+'\n\n'+task.text,post?'Send message':mcp?'Run once':'Search',note)
+        if(!choice||stopped())return cancelled
+        if(choice==='remember'){
+          config.approvedRead=scope
+          await save(saved)
+        }
+      }
+      if(stopped() || (automatic && (!win.isFocused() || session.background())))return cancelled
       const signal=AbortSignal.any([control.signal,AbortSignal.timeout(30000)])
       const refreshed=await require('./account.cjs').fresh(config,signal)
       if(refreshed!==config){config=saved[task.service]=refreshed;await save(saved)}
-      if(stopped())return cancelled
+      if(stopped() || (automatic && (!win.isFocused() || session.background() || readScope(config)!==scope)))return cancelled
       const result=mcp?await runMcp(config,{...config.fixed,[config.field]:task.text},signal):await direct(config,task.text,signal)
       const reply=post?'Discord confirmed delivery.':(labels[task.service]||task.service)+' returned a result.'
       // Display tool output as a literal block. It is never an instruction to run another tool.

@@ -15,6 +15,13 @@ npm run build
 
 Root unit tests use **Vitest** (`vitest.config.ts`) and run in the `node` environment by default without needing a model file or microphone. `website/` is excluded from the root Vitest config.
 
+### Required CI check name
+
+The workflow [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) (`name: CI`) defines a single job with identifier `check` and no custom `name:` field, so GitHub Actions reports its status check as **`check`**.
+
+- **Branch protection:** If branch protection rules require this check, renaming the `check:` job key (or adding a different `name:` to it) changes the reported status name. Pull requests will stay blocked waiting for the old name until branch protection is updated to match the new check name.
+- **Keep PR runs fast:** The workflow sets `cancel-in-progress: true` for pull requests, `contents: read` permissions, and `timeout-minutes: 20`. Review branch protection whenever you change the `jobs:` identifier or split `check` into multiple jobs.
+
 ## Test layout
 
 | Location | Layer | Notes |

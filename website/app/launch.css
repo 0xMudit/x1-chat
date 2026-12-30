@@ -199,9 +199,10 @@ body{background:radial-gradient(ellipse 52vw 460px at 50% 0,#35232a7d,transparen
 .starter-switch button {border:1px solid var(--edge);border-radius:24px;padding:6px 13px}
 .starter-switch button[aria-pressed=true] {color:var(--ember);border-color:currentColor}
 .sample-draft {padding:13px 16px;background:#181719;border-radius:14px;margin:0 0 8px;line-height:1.6}
-.sample-draft span {display:inline-block;height:1em;width:2px;vertical-align:text-bottom;background:var(--ember)}
+.sample-draft b {color:var(--ember);font-weight:550}
+.sample-answer {border-top:1px solid var(--edge);margin-top:13px;padding-top:13px;white-space:pre-line;color:var(--text)}
 .prompt-preview .sample-option {display:flex;width:100%;text-align:left;align-items:center;gap:10px;padding:10px;border:0;border-radius:10px;line-height:1.45}
 .sample-option svg {color:var(--ember);flex:none}
 .sample-option svg:last-child {margin-left:auto}
-.sample-option strong {color:var(--text);font-weight:550}
+.sample-option strong {color:var(--ember);font-weight:550}
 .prompt-preview button:hover {background:#ffffff0c}

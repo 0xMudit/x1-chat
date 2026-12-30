@@ -1,4 +1,5 @@
 'use client'
+import {useApi} from '@/lib/api-models'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Activity, Braces, ChevronDown, MoreHorizontal, FileText, Keyboard, Menu, PanelLeftOpen } from 'lucide-react'
 import { Yuri } from '@/components/Yuri'
@@ -32,6 +33,7 @@ export function Header({
   sidebarOpen, collapsed, onDesktopToggle, onMenuToggle, onShortcuts, onModelInfo,
   exportOpen, onExportOpenChange, onExportMd, onExportJson,
 }: Props) {
+  const cloud=useApi(s=>s.selected)
   const { chats, activeId, settings, online, setOnline, selectedModel, setSelectedModel, generating, replies } = useStore()
   const title = chats.find(c => c.id === activeId)?.title || 'New chat'
   const [status, setStatus] = useState('Connecting…')
@@ -129,7 +131,7 @@ export function Header({
       </Tooltip>}
 
       {!home && !activeId?.startsWith('temp-') && <h2 className="min-w-0 flex-1 truncate px-2 text-sm font-medium">{title}</h2>}
-      {online ? (
+      {cloud && !activeId?.startsWith('temp-') ? <button type="button" className="engine-link max-w-52" onClick={()=>window.dispatchEvent(new Event('x1-api'))}><span className="truncate">API · {cloud.model}</span></button> : online ? (
         <button className="engine-link" type="button" onClick={onModelInfo} aria-label="Model info" title="Running locally · Model details">
           <span className="h-2 w-2 shrink-0 rounded-full bg-success" />
           <span className="truncate">{shortModelName(selectedModel)}</span><ChevronDown size={15}/>

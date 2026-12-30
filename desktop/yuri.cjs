@@ -76,11 +76,14 @@ function openProgram(file, args=[]) {
   })
 }
 
-function wakeResult(result) {
+const wakeActions=commands.filter(x=>/^(?:open |what |tell |help$|light mode|dark mode|switch to (light|dark) mode)/.test(x))
+function wakeResult(result, prefix='hey yuri') {
   if(result.error)return {error:result.error}
   if(result.grammar!=='commands'||!Number.isFinite(result.confidence)||result.confidence<0.76)return {}
   const phrase=result.text?.trim().toLowerCase()
-  return {awake:phrase==='hey yuri',stop:phrase==='stop listening'||phrase==='stop yuri'}
+  const command=phrase?.startsWith(prefix+' ')?phrase.slice(prefix.length+1):''
+  if(command && wakeActions.includes(command))return {awake:true,command}
+  return {awake:phrase===prefix,stop:phrase==='stop listening'||phrase==='stop yuri'}
 }
 
 function attachYuri(win, url, engine) {
@@ -102,6 +105,8 @@ function attachYuri(win, url, engine) {
   }
   require('./synth.cjs').renderer(win,register,app)
   require('./project.cjs').attach(register,win)
+  require('./providers.cjs').attach(register,win,dialog,fetch,require('./api-session.cjs').vault(app,require('electron').safeStorage))
+  require('./terminal.cjs').attach(register,win,dialog)
   win.once('closed',stop)
   app.once('before-quit',stop)
   const session=require('./yuri-session.cjs').connect(win,register,stop,{
@@ -160,12 +165,18 @@ function attachYuri(win, url, engine) {
     }
     return true
   })
-  register('wake',async()=>{
+  register('wake',async value=>{
     if(!session.live()||session.handsFree())return {error:'Start Hey Yuri first.'}
     try {
-      const result=await voice({mode:'wake',commands:['hey yuri','stop listening','stop yuri']})
-      return wakeResult(result)
+      const prefix=typeof value==='string'&&/^[a-z]{2,12} [a-z]{2,12}$/i.test(value)&&!/^stop /i.test(value)?value.toLowerCase():'hey yuri'
+      const result=await voice({mode:'wake',commands:[prefix,'stop listening','stop yuri',...wakeActions.map(action=>prefix+' '+action)]})
+      return wakeResult(result,prefix)
     }catch{return {error:'Check your microphone and Windows speech permissions, or type your request.'}}
+  })
+  register('dictate',async()=>{
+    if(!win.isFocused()||session.live()||running)return {error:'Pause Yuri before dictating.'}
+    const result=await voice({mode:'listen',commands:[] ,dictate:true})
+    return {text:result.text,error:result.error}
   })
   register('listen',async ()=>{
     if (!win.isFocused() && !session.live()) return {error:'Focus X1 Chat to listen.'}

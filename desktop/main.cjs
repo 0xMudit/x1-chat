@@ -10,6 +10,7 @@ const { initUpdater } = require('./updater.cjs')
 const { randomBytes } = require('node:crypto')
 const { initialModel, nativeLoader } = require('./startup.cjs')
 
+const launchVersion = 'v' + app.getVersion().replace(/[^0-9a-zA-Z.+-]/g, '')
 const trayLaunch = process.platform==='win32' && process.argv.includes('--tray')
 const isDev = !app.isPackaged
 const projectRoot = isDev ? path.join(__dirname, '..') : path.join(process.resourcesPath, 'app')
@@ -180,7 +181,7 @@ function updateSplash(label, progress) {
 function fallbackSplash(){
         if (!opening || quitting || splash) return
         splash = new BrowserWindow({
-          width: 440, height: 254, resizable: false, autoHideMenuBar: true,
+          width: 440, height: 288, useContentSize: true, resizable: false, autoHideMenuBar: true,
           title: 'X1 Chat', backgroundColor: '#191817', icon: path.join(projectRoot, 'public/icons/icon-192.png'),
           webPreferences: { sandbox: true, nodeIntegration: false, contextIsolation: true },
         })
@@ -189,7 +190,7 @@ function fallbackSplash(){
         const html = `<body style="margin:0;background:#191817;color:#fff6ef;font:14px system-ui">
           <div style="height:100px;background:url(data:image/webp;base64,${art}) center 47%/cover"></div>
           <div style="display:flex;align-items:center;gap:14px;padding:24px"><img width="44" src="data:image/png;base64,${icon}">
-          <div><b style="font-size:18px">X1 Chat</b><br><span style="color:#d3c9c0">Setting up X1 Chat…</span></div></div>
+          <div><b style="font-size:18px">X1 Chat</b><small style="margin-left:10px;color:#ffa178">${launchVersion}</small><br><span style="color:#d3c9c0">Setting up X1 Chat…</span></div></div>
           <progress style="margin:0 24px;width:calc(100% - 48px);accent-color:#ff8058"></progress></body>`
         splash.webContents.once('did-finish-load', () => {
           if (splashState) updateSplash(splashState.label, splashState.progress)
@@ -205,7 +206,7 @@ if (!app.requestSingleInstanceLock()) {
   if (!trayLaunch && (!smoke || smoke==='loader')) {
     const fallback=()=>{loaderVisible=false;void app.whenReady().then(fallbackSplash)}
     if(process.platform==='win32'){
-      loader=nativeLoader({runtime, cancel:()=>app.quit(), fallback,
+      loader=nativeLoader({runtime, version:launchVersion, cancel:()=>app.quit(), fallback,
         visible:()=>{loaderVisible=true;log('native loader ready')}})
     }else fallback()
   }

@@ -47,6 +47,21 @@ async function search({kind,query}: Lookup, signal: AbortSignal) {
     return {answer:'**'+place+'** · '+c.time.replace('T',' ')+' local time\n\n**'+c.temperature_2m+'°C**, '+weatherCode(c.weather_code)+' · '+c.relative_humidity_2m+'% humidity\n\nToday’s range '+low+'°C to '+high+'°C'+chance+
       '\n\n[Open-Meteo](https://open-meteo.com/) · [GeoNames](https://www.geonames.org/)'}
   }
+  if(kind==='papers'){
+    const response=await get('https://api.crossref.org/works',{'query.bibliographic':query,rows:'5',select:'title,DOI,published'})
+    const raw=await response.text()
+    if(raw.length>500000)throw Error()
+    const data=JSON.parse(raw)
+    const seen=new Set<string>()
+    const rows:string[]=[]
+    for(const paper of data.message?.items||[]){
+      const title=paper.title?.[0],doi=paper.DOI,year=paper.published?.['date-parts']?.[0]?.[0]
+      if(typeof title!=='string'||typeof doi!=='string'||!/^10\.\d{4,9}\/[-._;/:a-z0-9]+$/i.test(doi)||seen.has(doi))continue
+      seen.add(doi)
+      rows.push('- ['+escapeText(title.slice(0,200))+'](https://doi.org/'+doi+')'+(Number.isInteger(year)?' · '+year:''))
+    }
+    return {answer:rows.join('\n')}
+  }
   if (kind === 'news') {
     const feed = await (await get('https://news.google.com/rss/search',{q:query,hl:'en-IN',gl:'IN',ceid:'IN:en'})).text()
     if (feed.length > 1000000 || /<!DOCTYPE/i.test(feed)) throw Error()
@@ -71,7 +86,7 @@ export async function POST(req:Request) {
       (origin && origin !== 'http://'+req.headers.get('host') && origin !== 'https://'+req.headers.get('host')))
     return new Response(null,{status:403})
   const data = await req.json().catch(()=>null)
-  if (!['weather','reference','news'].includes(data?.kind) || typeof data.query !== 'string' ||
+  if (!['weather','reference','news','papers'].includes(data?.kind) || typeof data.query !== 'string' ||
       !data.query.trim() || data.query.length>240 || /[\r\n]/.test(data.query))
     return new Response(null,{status:400})
   try {

@@ -11,6 +11,7 @@ import { useGenerate } from '@/hooks/useGenerate'
 import { Sidebar } from '@/components/Sidebar'
 import { Header } from '@/components/Header'
 import { MessageList } from '@/components/MessageList'
+import { ChatTools } from '@/components/ChatTools'
 import { Composer } from '@/components/Composer'
 import { SettingsPage } from '@/components/SettingsPage'
 import { ModelInfoDialog, ShortcutsDialog } from '@/components/Dialogs'
@@ -34,7 +35,7 @@ export default function Home() {
 
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [showSettings, setShowSettings]   = useState(false)
-  const [settingsStart, setSettingsStart] = useState<'Appearance'|'Connections'|'Chat'>('Appearance')
+  const [settingsStart, setSettingsStart] = useState<'Appearance'|'Connections'|'Chat'|'Yuri'|'Skills'|'API models'>('Appearance')
   const [showShortcuts, setShowShortcuts] = useState(false)
   const [showModelInfo, setShowModelInfo] = useState(false)
   const [showExport, setShowExport]       = useState(false)
@@ -44,8 +45,7 @@ export default function Home() {
 
   // Hydrate store from localStorage then signal Header to load models
   useEffect(() => {
-    hydrate()
-    window.dispatchEvent(new Event('qq-hydrated'))
+    void hydrate().then(()=>window.dispatchEvent(new Event('qq-hydrated')))
   }, [hydrate])
 
   useEffect(() => {
@@ -70,8 +70,11 @@ export default function Home() {
 
   useEffect(()=>{
     const open=()=>{cameFromChat.current=true; setSettingsStart('Connections'); window.location.hash='settings'}
+    const section=(e:Event)=>{cameFromChat.current=true;setSettingsStart(e.type==='x1-yuri'?'Yuri':e.type==='x1-skills'?'Skills':'API models');window.location.hash='settings'}
+    const events=['x1-yuri','x1-skills','x1-api']
+    events.forEach(name=>window.addEventListener(name,section))
     window.addEventListener('x1-plugins',open)
-    return ()=>window.removeEventListener('x1-plugins',open)
+    return ()=>{window.removeEventListener('x1-plugins',open);events.forEach(name=>window.removeEventListener(name,section))}
   },[])
 
   function openSettings() {
@@ -105,7 +108,9 @@ export default function Home() {
       const inInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(
         (document.activeElement as HTMLElement)?.tagName ?? ''
       )
-      if (e.ctrlKey && e.key === '/') {
+      if (e.ctrlKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault(); window.dispatchEvent(new Event('x1-commands'))
+      } else if (e.ctrlKey && e.key === '/') {
         e.preventDefault(); setShowShortcuts(true)
       } else if (e.ctrlKey && e.key === 'n') {
         e.preventDefault()
@@ -192,6 +197,7 @@ export default function Home() {
 
   return (
     <TooltipProvider delayDuration={350}>
+      <ChatTools/>
       {showSettings && <SettingsPage onBack={closeSettings} start={settingsStart} />}
       <div className={cn('h-screen overflow-hidden bg-background', showSettings ? 'hidden' : 'flex')}>
         {/* Mobile sidebar overlay */}

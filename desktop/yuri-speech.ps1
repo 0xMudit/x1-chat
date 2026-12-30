@@ -51,6 +51,7 @@ if (!$info) {
 }
 $engine = [System.Speech.Recognition.SpeechRecognitionEngine]::new($info)
 try {
+  if (!$req.dictate) {
   $choices = [System.Speech.Recognition.Choices]::new([string[]]$req.commands)
   $builder = [System.Speech.Recognition.GrammarBuilder]::new()
   $builder.Culture = $info.Culture
@@ -58,6 +59,7 @@ try {
   $grammar = [System.Speech.Recognition.Grammar]::new($builder)
   $grammar.Name = 'commands'
   $engine.LoadGrammar($grammar)
+  }
   if ($req.mode -in @('listen','hold')) { $engine.LoadGrammar([System.Speech.Recognition.DictationGrammar]::new()) }
   if ($req.wave) { $engine.SetInputToWaveFile($req.wave) }
   elseif($req.device -or $req.mode -eq 'hold'){

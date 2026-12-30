@@ -14,7 +14,7 @@ function mount() {
   const get=(id:string)=>nodes[id]??=element()
   runInNewContext(readFileSync('desktop/yuri-dock.cjs','utf8'),{
     require:()=>({ipcRenderer:ipc}),
-    document:{getElementById:get},
+    document:{body:{dataset:{}},getElementById:get},
     window:{addEventListener:(_:string,init:()=>void)=>init()},
   })
   const input=(text:string)=>{
