@@ -98,7 +98,8 @@ describe('POST /api/chat streaming and caching', () => {
     expect(firstLines[firstLines.length - 1]?.done).toBe(true)
     expect(fetchMock).toHaveBeenCalledTimes(1)
 
-    const second = await post(body)
+    // A stale client label must not split the cache of a single serving engine.
+    const second = await post(body.replace('Qwen3.5-0.8B','stale-client-label'))
     expect(second.status).toBe(200)
     expect(second.headers.get('X-Response-Cache')).toBe('hit')
     const secondLines = parseNdjson(await second.text())

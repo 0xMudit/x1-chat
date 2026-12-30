@@ -1,3 +1,4 @@
+import {recordRequest,tokens} from './usage'
 import {create} from 'zustand'
 export type ApiModel={id:string;provider:string;model:string;host:string;remember?:boolean}
 export type ApiInput={op:'add'|'remove'|'list'|'discover'|'select'|'discard';remember?:boolean;stream?:boolean;format?:string;auth?:string; id?:string;provider?:string;model?:string;url?:string;key?:string}
@@ -41,12 +42,15 @@ export async function askApi(model:ApiModel,messages:Turn[],signal:AbortSignal,o
   const request=crypto.randomUUID()
   const stop=()=>void api.apiCancel(request)
   signal.throwIfAborted()
-  const off=api.onApiDelta?.(e=>{if(e.request===request&&!signal.aborted)onText?.(e.delta)})
+  const finish=recordRequest(messages.reduce((sum,m)=>sum+tokens(m.content),0))
+  let reply=''
+  const off=api.onApiDelta?.(e=>{if(e.request===request&&!signal.aborted){reply+=e.delta;onText?.(e.delta)}})
   signal.addEventListener('abort',stop,{once:true})
   try{
     const result=await api.apiChat({id:model.id,request,messages})
     signal.throwIfAborted()
     if(!result.text)throw Error(result.error||'No text returned.')
+    reply=result.text
     return result.text
-  }finally{if(typeof off==='function')off();signal.removeEventListener('abort',stop)}
+  }finally{finish(reply);if(typeof off==='function')off();signal.removeEventListener('abort',stop)}
 }

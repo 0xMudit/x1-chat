@@ -21,6 +21,7 @@ export function ModelPicker() {
   const {items,selected}=useApi()
   const temporary=useStore(s=>s.activeId?.startsWith('temp-'))
   const api=temporary?undefined:selected
+  const [routing,route]=useState(false)
   const { selectedModel, setSelectedModel, generating } = useStore()
   const [open, setOpen] = useState(false)
   const [info, setInfo] = useState<Library>()
@@ -34,7 +35,7 @@ export function ModelPicker() {
       setInfo(data)
       setProgress(data.phase || null)
       const current = data.rows.find(m => m.active)
-      if (current && !data.phase) setSelectedModel(current.id)
+      if (current && !data.phase && useStore.getState().hydrated) setSelectedModel(current.id)
     } catch { setError('Could not check local models. Try again.') }
   }, [setSelectedModel])
 
@@ -99,6 +100,16 @@ export function ModelPicker() {
           {api && <Button variant="outline" disabled={generating} onClick={()=>{selectApi();setOpen(false)}}>Use local model</Button>}
         </div>
         <strong>Local models</strong>
+        {info?.recommended&&<div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <span>Best fit for this PC · {info.recommended}</span>
+          <Button variant="outline" size="sm" disabled={busy||generating||!!progress||routing} onClick={async()=>{
+            route(true)
+            try{const best=info.rows.find(m=>m.id===info.recommended)
+             if(best?.cached&&!best.reason)await choose(best.id)
+             else setError('Download the recommended model below to use it.')
+            }finally{route(false)}
+          }}>Use best fit</Button>
+        </div>}
         {machine && <div className="rounded-xl bg-secondary/60 p-3 text-[13px] leading-relaxed">
           <strong>{size(machine.total)} RAM · {size(machine.free)} available · {machine.cores} CPU threads</strong>
           <p className="text-muted-foreground">{size(machine.disk)} free disk space · Graphics · {machine.gpu}</p>

@@ -262,7 +262,7 @@ function workspace({apps,invoke=native,launch,confirm,progress,model}) {
         canResume=true
         await checkpoint(signal)
         const app=apps[step.app-1]
-        const label='App '+step.app+' · '+step.op+(step.target?' '+step.target:'')
+        let label='App '+step.app+' · '+step.op+(step.target?' '+step.target:'')
         progress({message:label,index:index+1,total:plan.length,log:[...log]})
         let view
         // Retry a stale read only. Never replay a launch, click or keystroke.
@@ -303,11 +303,21 @@ function workspace({apps,invoke=native,launch,confirm,progress,model}) {
             canResume=false
             await send('write',control,value)
             writes.push({app:step.app,key:control.key,value})
+            label+=' · field verified'
           }else if(step.op==='click'){
             const calc=app.inbox==='Calculator' && /^(?:zero|one|two|three|four|five|six|seven|eight|nine|plus|minus|multiply by|divide by|equals|decimal separator|clear|[0-9])$/i.test(control.name)
             if(!calc&&!control.editable && !proposed)await approve('Click '+JSON.stringify(control.name)+' in '+app.title+'?\nThis may submit information or change the app.')
             canResume=false
             await send('invoke',control)
+            // A successful Invoke is not proof that a remote operation succeeded.
+            await wait(240,undefined,{signal})
+            const after=await inspect(step.app).catch(()=>null)
+            check()
+            const snapshot=v=>JSON.stringify(v.controls.map(c=>[c.key,c.name,c.kind]))
+            const changed=after&&snapshot(view)!==snapshot(after)
+            label+=changed?' · controls changed':' · outcome unconfirmed'
+            if(!changed && index+1<plan.length)
+              await approve('The click on '+JSON.stringify(control.name)+' was sent, but Yuri could not verify a screen change. Check '+app.title+' before continuing. The click will not be repeated.')
           }else if(step.op==='move')await send('move',control)
         }
         check()
@@ -317,15 +327,15 @@ function workspace({apps,invoke=native,launch,confirm,progress,model}) {
       }
       const count=new Set(plan.map(s=>s.app)).size
       const report='Finished '+log.length+(log.length===1?' step':' steps')+' across '+count+(count===1?' app window.':' app windows.')
-      return {log,active,reply:['read','describe'].includes(plan.at(-1).op)?memory:report}
+      return {log,active,reply:['read','describe'].includes(plan.at(-1).op)?memory:report+(plan.some(s=>s.op==='click')?' Check the app for the result of any clicks.':'')}
     }catch(e){
       if(controller.signal.aborted)throw e
       const reason=signal.aborted?'The task timed out.':e.message
       if(canResume&&plan&&!/cancel|denied|removed|refused/i.test(reason)){
-        saved={plan,log:log.slice(),memory,generated,proposed,writes,until:Date.now()+300000}
-        expiry=setTimeout(clearSaved,300000)
+        saved={plan,log:log.slice(),memory,generated,proposed,writes,until:Date.now()+900000}
+        expiry=setTimeout(clearSaved,900000)
         expiry.unref?.()
-        return {log,active,resumable:true,error:reason+' Stopped before step '+(log.length+1)+'. Fix the window, then say “resume task” within five minutes.'}
+        return {log,active,resumable:true,error:reason+' Stopped before step '+(log.length+1)+'. Fix the window, then say “resume task” within fifteen minutes.'}
       }
       return {log,active,error:reason+' Stopped after '+log.length+' completed steps. Check for partial changes.'}
     }finally{running=false;paused=false}

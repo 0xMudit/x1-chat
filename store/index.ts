@@ -35,6 +35,7 @@ interface Store {
   setSettings: (s: Settings) => void
 
   // model
+  hydrated: boolean
   selectedModel: string
   setSelectedModel: (m: string) => void
 
@@ -211,6 +212,7 @@ export const useStore = create<Store>((set, get) => ({
   pendingCategory: '',
   changingModel: false,
   settings: { ...DEFAULTS },
+  hydrated: false,
   selectedModel: '',
   theme: 'dark',
   generating: false,
@@ -431,7 +433,7 @@ export const useStore = create<Store>((set, get) => ({
       const settings = { ...DEFAULTS, ...(prefs.settings ?? JSON.parse(localStorage.getItem('qqchat.settings') || '{}')) }
       const selectedModel = get().selectedModel || localStorage.getItem('qqchat.model') || ''
       const theme = prefs.theme ?? localStorage.getItem('qqchat.theme') ?? 'dark'
-      set({ chats: formattedChats, settings, selectedModel, theme })
+      set({ hydrated:true, chats: formattedChats, settings, selectedModel, theme })
       if (typeof document !== 'undefined')
         document.documentElement.dataset.theme = theme
     } catch (error) {
@@ -442,7 +444,7 @@ export const useStore = create<Store>((set, get) => ({
       const settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('qqchat.settings') || '{}') }
       const selectedModel = localStorage.getItem('qqchat.model') || ''
       const theme = (localStorage.getItem('qqchat.theme') || 'dark') as 'dark' | 'light'
-      set({ chats, activeId, settings, selectedModel, theme })
+      set({ hydrated:true, chats, activeId, settings, selectedModel, theme })
       if (typeof document !== 'undefined')
         document.documentElement.dataset.theme = theme
     }

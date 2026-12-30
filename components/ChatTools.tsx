@@ -4,6 +4,9 @@ import {Bookmark,Command,FileText,Mic,Search,Upload} from 'lucide-react'
 import {useStore} from '@/store'
 import {saveDesk,useDesk} from '@/lib/workspace'
 import {downloadText} from '@/lib/utils'
+import {Reminders,useReminders} from './Reminders'
+import {wordDocument} from '@/lib/calendar'
+import {Compare,Usage} from './ModelLab'
 import {notify} from '@/lib/dialogs'
 import {Button} from './ui/button'
 import {Dialog,DialogTitle,DialogDescription,DialogContent} from './ui/dialog'
@@ -25,6 +28,7 @@ function preview(source:string){
 }
 
 export function ChatTools(){
+  useReminders()
   const [page,show]=useState('')
   const [query,search]=useState('')
   const [text,change]=useState('')
@@ -68,6 +72,9 @@ export function ChatTools(){
   }
   const commands=[
     {name:'Prompt library & bookmarks',action:()=>show('Library')},
+    {name:'Compare models',action:()=>show('Compare models')},
+    {name:'API usage and limits',action:()=>show('API usage')},
+    {name:'Reminders and calendar',action:()=>show('Reminders')},
     {name:'New canvas',action:()=>{change('');setSource('');toggle(false);show('Canvas')}},
     {name:'Deep research',action:()=>run(()=>insert('Deep research on '))},
     {name:recording?'Listening…':'Dictate a prompt',action:dictate},
@@ -88,9 +95,12 @@ export function ChatTools(){
     show('Library')
   }
   return <Dialog open={!!page} onOpenChange={v=>{if(!v&&!recording)show('')}}>
-    <DialogContent className={'max-h-[88vh] overflow-auto '+(page==='Canvas'?'max-w-5xl':'max-w-lg')}>
+    <DialogContent className={'max-h-[88vh] overflow-auto '+(page==='Canvas'||page==='Compare models'?'max-w-5xl':'max-w-lg')}>
       <DialogTitle className="flex items-center gap-2"><Command size={19} className="text-primary"/>{page}</DialogTitle>
-      <DialogDescription>{page==='Canvas'?'Edit a working copy. Export or insert it before closing.':page==='Library'?'Your last 50 saved prompts and replies on this PC.':'Choose a tool or type to filter. Ctrl+K opens this menu.'}</DialogDescription>
+      <DialogDescription>{page==='Reminders'?'Saved separately from chats on this PC. Alerts appear in X1 while open or when you return. Export an event for another calendar.':page==='Compare models'?'Run a single prompt without chat history. Answers disappear when you close this view.':page==='API usage'?'Manage usage across your connected providers.':page==='Canvas'?'Edit a working copy. Export or insert it before closing.':page==='Library'?'Your last 50 saved prompts and replies on this PC.':'Choose a tool or type to filter. Ctrl+K opens this menu.'}</DialogDescription>
+      {page==='Reminders'&&<Reminders/>}
+      {page==='Compare models'&&<Compare/>}
+      {page==='API usage'&&<Usage/>}
       {page==='Commands'&&<>
         <label className="flex items-center gap-2 rounded-xl border px-3"><Search size={16}/><input autoFocus aria-label="Search commands" placeholder="Find a command…" className="w-full bg-transparent py-3 outline-none" value={query} onChange={e=>search(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!recording&&!e.nativeEvent.isComposing)commands[0]?.action()}}/></label>
         <div>{commands.map(c=><button key={c.name} className="flex w-full items-center gap-3 rounded-xl p-2 text-left text-sm hover:bg-accent" disabled={recording} onClick={c.action}>{/Dictate|Listening/.test(c.name)?<Mic size={16}/>:<FileText size={16}/>}{c.name}</button>)}
@@ -111,6 +121,7 @@ export function ChatTools(){
           <Button onClick={()=>run(()=>insert(text))} disabled={!text.trim()}>Insert into chat</Button>
           {!temporary&&<Button variant="outline" disabled={!text.trim()||text.length>12000} onClick={()=>save(text)}><Bookmark size={16}/>Save to library</Button>}
           <Button variant="outline" onClick={()=>toggle(!previewing)}>{previewing?'Original':'Preview HTML'}</Button>
+          <Button variant="outline" disabled={!text.trim()} onClick={()=>downloadText(wordDocument(text),'document.rtf','application/rtf')}>Export for Word</Button>
           <Button variant="outline" onClick={()=>downloadText(text,'canvas.txt','text/plain')}><Upload size={16}/>Export text</Button>
         </div>
       </>}

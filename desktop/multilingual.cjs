@@ -7,8 +7,12 @@ const pack={repo:'ggerganov/whisper.cpp',revision:'5359861c739e955e79d9a303bcbc7
   files:[{name:'ggml-base-q5_1.bin',bytes:59707625,sha256:'422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898'}]}
 const names={'कैलकुलेटर':'calculator','कैल्कुलेटर':'calculator','नोटपैड':'notepad','नोट पैड':'notepad','क्रोम':'chrome','ब्रेव':'brave','फ़ायरफ़ॉक्स':'firefox','फायरफॉक्स':'firefox','सेटिंग्स':'settings','डाउनलोड्स':'downloads','पेंट':'paint'}
 function normalize(text){
-  const s=text.trim().replace(/[।.!?]+$/,'').trim().toLowerCase()
+  const s=text.trim().replace(/^(?:(?:hey |हे )?(?:yuri|यूरी|युरी)[, ]+|please |कृपया )+/i,'').replace(/[।.!?]+$/,'').trim().toLowerCase()
   const alias=new Map([
+    ['डार्क मोड चालू करो','dark mode'],['dark mode chalu karo','dark mode'],['light mode chalu karo','light mode'],
+    ['phir se shuru karo','resume task'],['काम जारी रखें','resume task'],['sunna band karo','stop listening'],['सुनना बंद करो','stop listening'],
+    ['upar jao','scroll up'],['neeche jao','scroll down'],['स्क्रीन पर क्या है','what is on my screen'],
+    ['aaj ki tarikh batao','what is the date'],['samay batao','what time is it'],['abhi kitne baje hain','what time is it'],
     ['पीछे जाओ','go back'],['peeche jao','go back'],['wapas jao','go back'],['आगे जाओ','go forward'],['aage jao','go forward'],
     ['अगला टैब','next tab'],['agla tab','next tab'],['pichla tab','previous tab'],['पिछला टैब','previous tab'],
     ['नीचे स्क्रॉल करो','scroll down'],['neeche scroll karo','scroll down'],['upar scroll karo','scroll up'],['ऊपर स्क्रॉल करो','scroll up'],
@@ -24,6 +28,10 @@ function normalize(text){
   if(/^(?:समय बताओ|कितने बजे हैं|टाइम बताओ|time batao|kitne baje hain)$/.test(s))return 'what time is it'
   if(/^(?:आज की तारीख|तारीख बताओ|date batao)$/.test(s))return 'what is the date'
   if(/^(?:रुक जाओ|रुको|बस करो|ruk jao|ruko)$/.test(s))return 'stop'
+  const research=s.match(/^(.+?) (?:पर रिसर्च करो|par research karo|ke bare mein research karo)$/)
+  if(research)return 'Deep research on '+research[1]
+  const note=text.trim().match(/^(?:नोट लिखो|note likho|note bana do)\s+(.+)$/i)
+  if(note)return 'Take a note: '+note[1]
   const search=s.match(/^(?:गूगल|google) (?:पर|पे|par|pe) (.+) (?:सर्च करो|खोजो|search karo)$/)
   return search?'Search Google for '+search[1]:text
 }

@@ -178,8 +178,8 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
     try {
       for (const f of Array.from(files)) {
         if (/\.(txt|md|csv|pdf|log)$/i.test(f.name)) {
-          if (count >= 4) {
-            errors.push(`${f.name}: attach up to four documents.`)
+          if (count >= 8) {
+            errors.push(`${f.name}: attach up to eight documents.`)
             continue
           }
           try {
@@ -368,7 +368,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
             if (dragDepth.current === 0) return
             if (hasDraggedFiles(e.dataTransfer)) e.preventDefault()
             const nextTarget = e.relatedTarget as Node | null
-            if (nextTarget && !e.currentTarget.contains(nextTarget)) {
+            if (nextTarget && (!(nextTarget instanceof Node)||!e.currentTarget.contains(nextTarget))) {
               clearDrag()
               return
             }

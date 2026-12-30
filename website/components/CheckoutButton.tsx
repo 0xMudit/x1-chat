@@ -42,13 +42,15 @@ export default function CheckoutButton({
         className={className}
         onClick={onClick}
         disabled={loading}
+        aria-busy={loading}
         style={{ width: "100%" }}
       >
         <CreditCard size={16} aria-hidden="true" />
         {loading ? "Redirecting…" : children}
       </button>
+      <span role="status" aria-live="polite" style={{position:"absolute",width:1,height:1,overflow:"hidden"}}>{loading ? "Opening checkout…" : ""}</span>
       {error && (
-        <p style={{ color: "#be2c67", fontSize: 13, marginTop: 8, textAlign: "center" }}>
+        <p role="alert" style={{ color: "#be2c67", fontSize: 13, marginTop: 8, textAlign: "center" }}>
           {error}
         </p>
       )}

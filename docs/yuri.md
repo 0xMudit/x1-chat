@@ -4,7 +4,7 @@ Yuri is the voice and computer-control assistant in [X1 Chat](https://x1-chat-0x
 
 ## Working across windows in Beta 23
 
-Share only windows you want Yuri to use. Review any proposed actions. The floating indicator shows the current step. Yuri can retry a temporarily busy scan once. After an eligible interruption, correct the window and say “resume task” within five minutes. Review the remaining steps. Yuri checks earlier written fields and stops if they changed. An uncertain write or click requires manual review. Stopping or removing access clears recovery information.
+Share only windows you want Yuri to use. Review any proposed actions. The floating indicator shows the current step. Yuri can retry a temporarily busy scan once. After an eligible interruption, correct the window and say “resume task” within fifteen minutes. Review the remaining steps. Yuri checks earlier written fields and stops if they changed. An uncertain write or click requires manual review. Stopping or removing access clears recovery information.
 
 With wake listening enabled, try “Hey Yuri open Calculator” in one breath. For longer commands, say the wake phrase first and wait for listening. The optional multilingual pack recognizes additional Hindi and Hinglish phrases such as “kaam jaari rakho” to resume.
 

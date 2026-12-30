@@ -10,6 +10,24 @@ import {Button} from './ui/button'
 import {Dialog,DialogContent,DialogTitle,DialogDescription} from './ui/dialog'
 import {downloadText} from '@/lib/utils'
 import {Search,Folder,GitBranch,Bookmark,BookmarkCheck,Columns2,Printer,Archive} from 'lucide-react'
+export function branchRows(items:Chat[],parents:Record<string,string>){
+ const known=new Set(items.map(c=>c.id)),children=new Map<string,Chat[]>()
+ for(const c of items){
+  const key=known.has(parents[c.id])?parents[c.id]:''
+  if(!children.has(key))children.set(key,[])
+  children.get(key)!.push(c)
+ }
+ const seen=new Set<string>(),rows:{item:Chat;depth:number}[]=[]
+ // Include orphaned or cyclic branches once, even after history is removed.
+ const stack=[...(children.get('')||[]),...items].reverse().map(item=>({item,depth:0}))
+ while(stack.length){
+  const row=stack.pop()!
+  if(seen.has(row.item.id))continue
+  seen.add(row.item.id);rows.push(row)
+  for(const item of [...(children.get(row.item.id)||[])].reverse())stack.push({item,depth:row.depth+1})
+ }
+ return rows
+}
 export function DeskInit(){
  const {font,calm,contrast}=useDesk()
  const [err,setErr]=useState(false)
@@ -52,7 +70,7 @@ export function Projects({onNavigate}:{onNavigate:()=>void}){
    document.querySelectorAll('main article')[i]?.animate([{backgroundColor:'rgba(255,127,80,.25)'},{backgroundColor:'transparent'}],900)
  }
  useEffect(()=>{if(q&&matches.length)go(matches[at%matches.length])},[q,at]) // eslint-disable-line react-hooks/exhaustive-deps
- async function restore(items:Chat[],names?:string[],stars?:number[][]){
+ async function restore(items:Chat[],names?:string[],stars?:number[][],parent?:string){
   const res=await fetch('/api/workspace',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(items)})
   if(!res.ok)throw Error('Unsupported chat data. No changes made.')
   const saved:Chat[]=await res.json()
@@ -61,7 +79,7 @@ export function Projects({onNavigate}:{onNavigate:()=>void}){
    if(typeof names?.[i]==='string')folders[c.id]=names[i].slice(0,50)
    if(Array.isArray(stars?.[i]))for(const n of stars[i])if(c.messages[n])pins[c.id+'/'+n]=true
   })
-  saveDesk({folders,pins})
+  saveDesk({folders,pins,...(parent?{parents:{...d.parents,[saved[0].id]:parent}}:{})})
   useStore.setState(s=>({chats:[...saved,...s.chats],activeId:saved[0].id}))
   setOpen(false)
  }
@@ -79,6 +97,8 @@ export function Projects({onNavigate}:{onNavigate:()=>void}){
  </div>,document.getElementById('chat-search-slot')!)}
  <Dialog open={open} onOpenChange={setOpen}><DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[640px]">
  <DialogTitle>Workspace</DialogTitle><DialogDescription>Organize saved conversations and control what the local model can use.</DialogDescription>
+ {saved.some(c=>d.parents[c.id])&&<details className="rounded-xl border p-3 text-sm"><summary className="cursor-pointer">Conversation tree</summary>
+ <div className="mt-2 max-h-56 overflow-auto">{branchRows(saved,d.parents).map(({item,depth})=><button key={item.id} className="block w-full truncate rounded-lg py-1.5 text-left hover:bg-accent aria-current:text-primary" style={{paddingLeft:Math.min(depth,12)*16+4}} aria-current={item.id===activeId?'page':undefined} onClick={()=>{setActiveId(item.id);setOpen(false);onNavigate()}}>{depth?'↳ ':''}{item.title}</button>)}</div></details>}
  {chat&&!isTemp&&<div className="space-y-2">
  <div className="flex gap-2"><input className="flex-1 rounded-lg border bg-background p-2 text-sm" value={folder} onChange={e=>setFolder(e.target.value)} list="folders" maxLength={50} placeholder="New or existing project"/>
  <datalist id="folders">{categoryNames(d).map(f=><option key={f} value={f}/>)}</datalist>
@@ -100,7 +120,7 @@ export function Projects({onNavigate}:{onNavigate:()=>void}){
  {chat&&!isTemp&&<details><summary className="cursor-pointer text-sm">Branch, bookmark or compare answers</summary>
  <div className="mt-3 max-h-56 space-y-3 overflow-y-auto">{chat.messages.map((m,i)=>m.role==='assistant'&&<div key={i} className="flex items-center gap-2 text-xs"><span className="flex-1 truncate">{m.content}</span>
  <button aria-label="Bookmark reply" onClick={()=>saveDesk({pins:{...d.pins,[chat.id+'/'+i]:!d.pins[chat.id+'/'+i]}})}>{d.pins[chat.id+'/'+i]?<BookmarkCheck size={18}/>:<Bookmark size={18}/>}</button>
- <button disabled={generating} title="Branch here" aria-label="Branch here" onClick={()=>void restore([{...chat,title:('Branch · '+chat.title).slice(0,190),messages:chat.messages.slice(0,i+1)}],[project]).catch(e=>setNotice(e.message))}><GitBranch size={18}/></button>
+ <button disabled={generating} title="Branch here" aria-label="Branch here" onClick={()=>void restore([{...chat,title:('Branch · '+chat.title).slice(0,190),messages:chat.messages.slice(0,i+1)}],[project],undefined,chat.id).catch(e=>setNotice(e.message))}><GitBranch size={18}/></button>
  <button aria-label="Compare reply" title="Compare reply" onClick={()=>setCompare([...compare.slice(-1),m.content])}><Columns2 size={18}/></button></div>)}</div>
  {!!compare.length&&<div className="mt-2 grid grid-cols-2 gap-3 text-xs">{compare.map((a,i)=><p key={i} className="whitespace-pre-wrap break-words rounded-lg bg-secondary p-2">{a}</p>)}</div>}
  </details>}

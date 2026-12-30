@@ -110,7 +110,8 @@ export async function POST(req: NextRequest) {
     .filter(m => m.role === 'system' && m.content)
     .map(m => m.content)
     .join('\n\n')
-  const { text: system, hit: promptCacheHit } = getCanonicalSystemPrompt(model, rawSystem)
+  const servingModel = activeModel()
+  const { text: system, hit: promptCacheHit } = getCanonicalSystemPrompt(servingModel, rawSystem)
   const windowed = buildContextWindow(typedMessages, { ctx: numCtx, reserve, system })
 
   const options = {
@@ -121,14 +122,14 @@ export async function POST(req: NextRequest) {
   // Response cache is on by default. Clients can opt out with `cache: false`
   // (for example, the Regenerate action must run the model again).
   const useCache = (payload as Record<string, unknown>).cache !== false
-  const key = useCache ? cacheKey(process.env.X1_ACTIVE_MODEL ? activeModel() : model, windowed, options) : ''
+  const key = useCache ? cacheKey(servingModel, windowed, options) : ''
   if (useCache) {
     const cached = getCachedResponse(key)
     if (cached) return replayCachedResponse(cached, promptCacheHit, windowed.length)
   }
 
   const body = {
-    model: activeModel(),
+    model: servingModel,
     messages: windowed.map(({ role, content, images }) => ({
       role,
       content: images?.length ? [{ type: 'text', text: content }, ...images.map(imagePart)] : content,

@@ -2,7 +2,7 @@
 
 **Chat with a local model. Ask Yuri to help across Windows apps.** Draft a reply, ask about an image or move text between two windows you approve. Local chat works without an account, API key or Ollama.
 
-[Windows Beta 23](https://x1-chat-0x-mudit.vercel.app/download) · [Android beta](https://x1-chat-0x-mudit.vercel.app/download#android) · [Build from source](#build-from-source-on-windows-x64) · [Roadmap](https://x1-chat-0x-mudit.vercel.app/roadmap) · [Discussions](https://github.com/0xMudit/x1-chat/discussions)
+[Windows Beta 24](https://x1-chat-0x-mudit.vercel.app/download) · [Android beta](https://x1-chat-0x-mudit.vercel.app/download#android) · [Build from source](#build-from-source-on-windows-x64) · [Roadmap](https://x1-chat-0x-mudit.vercel.app/roadmap) · [Discussions](https://github.com/0xMudit/x1-chat/discussions)
 
 [![Watch Hey Yuri, a 30-second Windows demo](website/public/yuri-poster.jpg)](https://x1-chat-0x-mudit.vercel.app/#watch-yuri)
 
@@ -16,13 +16,14 @@ Start with [a screen reader label for Yuri](https://github.com/0xMudit/x1-chat/i
 
 [Find a first issue by topic](https://x1-chat-0x-mudit.vercel.app/contributors#start) · [Set up your fork](CONTRIBUTING.md) · [Ask for guidance](https://github.com/0xMudit/x1-chat/discussions/categories/q-a)
 
-## Beta 23 · Dawn
+## Beta 24 · Compare and organize
 
-- Start with a sunrise and open Commands with Ctrl+K for dictation, a saved prompt library, Canvas and export.
-- Compare up to four documents within the local context window. Pick a suggested follow-up to edit, or type /research and a topic for a source brief. You review the online query first.
-- Yuri shows task progress, retries a busy window scan once and can resume eligible interrupted tasks with your approval. Try “Hey Yuri open Calculator” with wake listening enabled.
-- Stream supported API replies and optionally save connections with Windows encryption. Local Qwen remains the default. API providers receive chat text and may charge for usage.
-- Beta 22 users get a smaller patch when the installed files match. The fallback update also excludes model files.
+- Press Ctrl+K to compare two installed models or connected APIs on a fresh prompt. Check estimated API usage, set a monthly request limit or choose a spending threshold. Your provider may charge more than the estimate.
+- Review new branches as a tree in Workspace. Compare excerpts from up to eight documents or choose Code to build a session-only index of an approved folder.
+- Personalize next questions on device. Research briefs can add a local summary with source links. Verify claims against the excerpts.
+- Schedule in-app reminders, export calendar events and save Canvas drafts as Word-compatible RTF files.
+- Enable a local voice follow-up in Yuri settings. Save a completed command for review, check the outcome of clicks and resume eligible interrupted tasks within fifteen minutes. More Hindi and Hinglish commands are supported.
+- Beta 23 users get a smaller patch when installed files match. The fallback update also excludes model files.
 
 ## What’s new in Beta 21
 
