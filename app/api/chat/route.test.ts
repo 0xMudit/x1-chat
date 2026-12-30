@@ -30,6 +30,13 @@ function parseNdjson(text: string): Array<Record<string, any>> {
 const okMessage = { role: 'user', content: 'hi' }
 
 describe('POST /api/chat validation', () => {
+  beforeEach(() => clearResponseCache())
+
+  afterEach(() => {
+    clearResponseCache()
+    vi.unstubAllGlobals()
+  })
+
   it('rejects invalid JSON', async () => {
     expect((await post('{not json')).status).toBe(400)
   })
@@ -58,6 +65,61 @@ describe('POST /api/chat validation', () => {
   it('rejects a message that is too long', async () => {
     const long = { role: 'user', content: 'a'.repeat(100001) }
     expect((await post(JSON.stringify({ model: 'Qwen3.5-0.8B', messages: [long] }))).status).toBe(400)
+  })
+
+  it.each([
+    ['spaces only', [{ role: 'user', content: '   ' }]],
+    ['newlines and tabs only', [{ role: 'user', content: '\n\t  ' }]],
+    ['empty user content', [{ role: 'user', content: '' }]],
+    ['whitespace user content with empty images list', [{ role: 'user', content: '   ', images: [] }]],
+    ['trailing whitespace user message in history', [okMessage, { role: 'assistant', content: 'hello' }, { role: 'user', content: '  \n\t ' }]],
+  ])('rejects %s before invoking the model', async (_label, messages) => {
+    const fetchMock = vi.fn().mockRejectedValue(new Error('should not call engine'))
+    vi.stubGlobal('fetch', fetchMock)
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const res = await post(JSON.stringify({ model: 'Qwen3.5-0.8B', messages }))
+      expect(res.status).toBe(400)
+      expect(await res.json()).toEqual({ error: 'Invalid message fields' })
+    }
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('allows attachment-only and non-user whitespace messages', async () => {
+    const okStream = () => ndjsonStream([
+      { choices: [{ delta: { content: 'ok' } }] },
+      { choices: [], usage: { completion_tokens: 1, prompt_tokens: 1 } },
+    ])
+    const fetchMock = vi.fn().mockImplementation(async () =>
+      new Response(okStream(), { status: 200, headers: { 'Content-Type': 'application/x-ndjson' } })
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    const withImage = await post(JSON.stringify({
+      model: 'Qwen3.5-0.8B',
+      messages: [{ role: 'user', content: '   ', images: ['data:image/png;base64,AAAA'] }],
+      cache: false,
+    }))
+    expect(withImage.status).toBe(200)
+    await withImage.text()
+
+    const withWhitespaceSystem = await post(JSON.stringify({
+      model: 'Qwen3.5-0.8B',
+      messages: [{ role: 'system', content: '   ' }, okMessage],
+      cache: false,
+    }))
+    expect(withWhitespaceSystem.status).toBe(200)
+    await withWhitespaceSystem.text()
+
+    const withWhitespaceAssistant = await post(JSON.stringify({
+      model: 'Qwen3.5-0.8B',
+      messages: [okMessage, { role: 'assistant', content: '   ' }, { role: 'user', content: 'follow up' }],
+      cache: false,
+    }))
+    expect(withWhitespaceAssistant.status).toBe(200)
+    await withWhitespaceAssistant.text()
+
+    expect(fetchMock).toHaveBeenCalledTimes(3)
   })
 })
 
