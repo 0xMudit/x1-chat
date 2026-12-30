@@ -71,14 +71,14 @@ export default function Roadmap() {
         <div className="kicker">Released</div>
         <h2>Available today.</h2>
         <div className="release-grid">
-          <a href={REPO + "/releases/tag/v2.0.2-beta.23"}>
+          <a href={REPO + "/releases/tag/v2.0.2-beta.24"}>
             <span>
               <CheckCircle2 size={18} />
-              Windows · Beta 23
+              Windows · Beta 24
             </span>
-            <h3>Canvas and Yuri task recovery</h3>
+            <h3>Compare models and ask a folder</h3>
             <p>
-              Compare documents locally, edit replies in Canvas and open Commands with Ctrl+K. Yuri can resume eligible tasks after a window changes.
+              Compare answers side by side, index a project locally and explore conversation branches. Yuri checks for screen changes after clicks in shared apps.
             </p>
             <strong>Release notes ↗</strong>
           </a>
