@@ -226,3 +226,29 @@ it('AppErrorBoundary returns safely to home and preserves saved chats', () => {
   expect(window.location.hash).toBe('')
   expect(host.textContent).toBe('Home ready')
 })
+
+it('does not let AppErrorBoundary clear a blocked chat while the inner boundary shows the error', () => {
+  vi.useFakeTimers()
+  localStorage.setItem(ACTIVE_CHAT_KEY, 'chat-bad')
+  useStore.setState({ activeId: 'chat-bad' })
+
+  const innerProps = {
+    conversationId: 'chat-bad',
+    resetKey: 'chat-bad',
+    children: createElement(BrokenScreen),
+  }
+  act(() => {
+    root.render(createElement(AppErrorBoundary, null, createElement(ErrorBoundary, innerProps)))
+  })
+
+  // Trigger repeat failure on the inner boundary.
+  act(() => host.querySelector<HTMLButtonElement>('[role="alert"] button')!.click())
+  expect(isConversationBlocked('chat-bad')).toBe(true)
+  expect(JSON.parse(localStorage.getItem(RECOVERY_KEY) || '{}')['chat-bad']?.count).toBe(2)
+
+  // AppErrorBoundary stays error-free, so its timer must NOT erase the block.
+  act(() => { vi.advanceTimersByTime(2000) })
+  expect(isConversationBlocked('chat-bad')).toBe(true)
+  expect(JSON.parse(localStorage.getItem(RECOVERY_KEY) || '{}')['chat-bad']?.count).toBe(2)
+  expect(host.textContent).toContain('will not reopen automatically')
+})

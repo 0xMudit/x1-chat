@@ -114,3 +114,23 @@ it('caps persisted failure records at 20 most recent entries', () => {
   expect(saved['chat-0']).toBeUndefined()
   expect(saved['chat-24']).toBeDefined()
 })
+
+it('ignores unsafe prototype keys and whitespace-only IDs', () => {
+  const tampered = '{"__proto__":{"count":2,"updatedAt":1000},"constructor":{"count":2,"updatedAt":1000},"prototype":{"count":2,"updatedAt":1000},"   ":{"count":2,"updatedAt":1000}}'
+  const storage = makeStorage({ [RECOVERY_KEY]: tampered, [ACTIVE_CHAT_KEY]: 'chat-a' })
+  vi.stubGlobal('localStorage', storage)
+
+  for (const unsafe of ['__proto__', 'constructor', 'prototype', '', '   ']) {
+    expect(isConversationBlocked(unsafe)).toBe(false)
+    expect(recordConversationFailure(unsafe, 1_000)).toEqual({ count: 0, blocked: false })
+    expect(recordConversationFailure(unsafe, 2_000)).toEqual({ count: 0, blocked: false })
+    clearConversationFailure(unsafe)
+  }
+
+  // Trigger a write and ensure tampered unsafe keys are dropped on persistence.
+  expect(recordConversationFailure('chat-a', 3_000)).toEqual({ count: 1, blocked: false })
+  const saved = JSON.parse(storage.getItem(RECOVERY_KEY) || '{}') as Record<string, unknown>
+  expect(Object.keys(saved)).toEqual(['chat-a'])
+  expect(Object.prototype.hasOwnProperty.call(saved, '__proto__')).toBe(false)
+  expect(({} as Record<string, unknown>).count).toBeUndefined()
+})

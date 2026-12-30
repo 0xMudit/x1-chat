@@ -55,3 +55,20 @@ it('still reopens a healthy chat on fallback hydrate',async()=>{
  expect(useStore.getState().activeId).toBe('good-chat')
  expect(useStore.getState().chats).toEqual(saved)
 })
+it('suppresses a blocked activeId and clears qqchat.active on API hydrate',async()=>{
+ const data=new Map<string,string>([
+  [ACTIVE_CHAT_KEY,'bad-chat'],
+  [RECOVERY_KEY,JSON.stringify({'bad-chat':{count:2,updatedAt:Date.now()}})],
+ ])
+ useStore.setState({activeId:'bad-chat'})
+ vi.stubGlobal('fetch',async (url:string)=>{
+  if(url==='/api/chats')return Response.json([{id:'bad-chat',title:'Broken'}])
+  if(url==='/api/preferences')return Response.json({})
+  return Response.json([{id:'m',role:'user',content:'hi'}])
+ })
+ vi.stubGlobal('localStorage',{getItem:(k:string)=>data.get(k)??null,setItem:(k:string,v:string)=>data.set(k,v),removeItem:(k:string)=>data.delete(k)})
+ await useStore.getState().hydrate()
+ expect(useStore.getState().activeId).toBeNull()
+ expect(useStore.getState().chats).toHaveLength(1)
+ expect(data.get(ACTIVE_CHAT_KEY)).toBeUndefined()
+})

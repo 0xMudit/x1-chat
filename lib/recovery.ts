@@ -3,6 +3,7 @@ export const ACTIVE_CHAT_KEY = 'qqchat.active'
 export const REPEAT_FAILURE_LIMIT = 2
 export const FAILURE_WINDOW_MS = 10 * 60 * 1000
 const MAX_TRACKED_CHATS = 20
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 
 interface FailureEntry {
   count: number
@@ -16,6 +17,10 @@ const memoryFailures = new Map<string, FailureEntry>()
 
 function isTempChat(chatId: string): boolean {
   return chatId.startsWith('temp-')
+}
+
+function isSafeChatId(chatId: string): boolean {
+  return chatId.length > 0 && chatId.trim().length > 0 && !UNSAFE_KEYS.has(chatId)
 }
 
 function readStorage(key: string): string | null {
@@ -45,14 +50,14 @@ function removeStorage(key: string): void {
 }
 
 function readFailureMap(): FailureMap {
+  const out: FailureMap = Object.create(null)
   const raw = readStorage(RECOVERY_KEY)
-  if (!raw) return {}
+  if (!raw) return out
   try {
     const parsed: unknown = JSON.parse(raw)
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
-    const out: FailureMap = {}
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return out
     for (const [id, entry] of Object.entries(parsed)) {
-      if (!id || typeof entry !== 'object' || entry === null || Array.isArray(entry)) continue
+      if (!isSafeChatId(id) || typeof entry !== 'object' || entry === null || Array.isArray(entry)) continue
       const count = (entry as { count?: unknown }).count
       const updatedAt = (entry as { updatedAt?: unknown }).updatedAt
       if (typeof count === 'number' && Number.isInteger(count) && count > 0 && typeof updatedAt === 'number' && Number.isFinite(updatedAt)) {
@@ -61,19 +66,20 @@ function readFailureMap(): FailureMap {
     }
     return out
   } catch {
-    return {}
+    return Object.create(null)
   }
 }
 
 function writeFailureMap(map: FailureMap): boolean {
   const entries = Object.entries(map)
+    .filter(([id]) => isSafeChatId(id))
     .sort((a, b) => b[1].updatedAt - a[1].updatedAt)
     .slice(0, MAX_TRACKED_CHATS)
   if (entries.length === 0) {
     removeStorage(RECOVERY_KEY)
     return true
   }
-  const pruned: FailureMap = {}
+  const pruned: FailureMap = Object.create(null)
   for (const [id, entry] of entries) pruned[id] = entry
   return writeStorage(RECOVERY_KEY, JSON.stringify(pruned))
 }
@@ -100,7 +106,7 @@ export function recordConversationFailure(
   chatId: string | null | undefined,
   now = Date.now(),
 ): { count: number; blocked: boolean } {
-  if (!chatId || !chatId.trim()) return { count: 0, blocked: false }
+  if (!chatId || !isSafeChatId(chatId)) return { count: 0, blocked: false }
 
   let entry: FailureEntry
   if (isTempChat(chatId)) {
@@ -108,7 +114,7 @@ export function recordConversationFailure(
     memoryFailures.set(chatId, entry)
   } else {
     const map = readFailureMap()
-    const prev = map[chatId] ?? memoryFailures.get(chatId)
+    const prev = (Object.prototype.hasOwnProperty.call(map, chatId) ? map[chatId] : undefined) ?? memoryFailures.get(chatId)
     entry = nextEntry(prev, now)
     map[chatId] = entry
     if (writeFailureMap(map)) {
@@ -126,15 +132,16 @@ export function recordConversationFailure(
 }
 
 export function isConversationBlocked(chatId: string | null | undefined): boolean {
-  if (!chatId || !chatId.trim()) return false
-  const entry = isTempChat(chatId)
-    ? memoryFailures.get(chatId)
-    : readFailureMap()[chatId] ?? memoryFailures.get(chatId)
+  if (!chatId || !isSafeChatId(chatId)) return false
+  const map = isTempChat(chatId) ? null : readFailureMap()
+  const entry = map
+    ? (Object.prototype.hasOwnProperty.call(map, chatId) ? map[chatId] : undefined) ?? memoryFailures.get(chatId)
+    : memoryFailures.get(chatId)
   return !!entry && entry.count >= REPEAT_FAILURE_LIMIT
 }
 
 export function clearConversationFailure(chatId: string | null | undefined): void {
-  if (!chatId || !chatId.trim()) return
+  if (!chatId || !isSafeChatId(chatId)) return
   memoryFailures.delete(chatId)
   if (isTempChat(chatId)) return
   const map = readFailureMap()

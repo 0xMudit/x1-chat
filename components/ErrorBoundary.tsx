@@ -25,6 +25,7 @@ interface ErrorBoundaryProps {
   focusOnError?: boolean
   resetKey?: unknown
   conversationId?: string | null
+  clearOnHealthy?: boolean
   homeLabel?: string
   onHome?: () => void
   onError?: (error: Error, info?: string) => void
@@ -81,7 +82,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       (prevState.hasError && !this.state.hasError) ||
       prevProps.conversationId !== this.props.conversationId ||
       prevProps.resetKey !== this.props.resetKey ||
-      prevProps.fallback !== this.props.fallback
+      prevProps.fallback !== this.props.fallback ||
+      prevProps.clearOnHealthy !== this.props.clearOnHealthy
     ) {
       this.scheduleHealthyReset()
     }
@@ -100,20 +102,18 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
   private scheduleHealthyReset() {
     this.cancelHealthyReset()
-    const { conversationId, fallback } = this.props
-    if (fallback != null || !conversationId || this.state.hasError) return
+    const { clearOnHealthy, conversationId, fallback } = this.props
+    if (clearOnHealthy === false || fallback != null || !conversationId || this.state.hasError) return
     this.healthyTimer = setTimeout(() => {
       this.healthyTimer = null
-      if (!this.state.hasError && this.props.conversationId === conversationId) {
+      if (!this.state.hasError && this.props.conversationId === conversationId && this.props.clearOnHealthy !== false) {
         clearConversationFailure(conversationId)
       }
     }, HEALTHY_RESET_MS)
   }
 
   private retry = () => {
-    this.setState(({ attempt }) => ({ hasError: false, blocked: false, attempt: attempt + 1 }), () => {
-      this.scheduleHealthyReset()
-    })
+    this.setState(({ attempt }) => ({ hasError: false, blocked: false, attempt: attempt + 1 }))
   }
 
   private goHome = () => {
@@ -186,7 +186,7 @@ export function AppErrorBoundary({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <ErrorBoundary conversationId={activeId} onHome={goHome}>
+    <ErrorBoundary conversationId={activeId} clearOnHealthy={false} onHome={goHome}>
       {children}
     </ErrorBoundary>
   )
