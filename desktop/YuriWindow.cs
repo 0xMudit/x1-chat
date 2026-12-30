@@ -266,13 +266,13 @@ static class YuriWindow {
             if(node.Current.IsOffscreen || node.Current.IsPassword || !node.Current.IsEnabled || Sensitive(node.Current.Name??""))
                 throw new Exception("Control unavailable.");
             if(q.op=="read") return new {text=ReadValue(control)};
-            if(GetForegroundWindow()!=h) { SetForegroundWindow(h); Thread.Sleep(160); }
-            Check(h,q);
+            FocusTarget(h,q);
             if(!node.Current.IsEnabled || node.Current.IsOffscreen || node.Current.IsPassword || Sensitive(node.Current.Name??"")
                || ((node.Current.Name??"").Trim().Length>0 && node.Current.Name.Trim()!=control.name))
                 throw new Exception("Control changed. Stopped.");
             object pattern;
             if(q.op=="invoke") {
+                Guard(h,q);
                 if(node.TryGetCurrentPattern(InvokePattern.Pattern,out pattern)) ((InvokePattern)pattern).Invoke();
                 else if(node.TryGetCurrentPattern(SelectionItemPattern.Pattern,out pattern)) ((SelectionItemPattern)pattern).Select();
                 else if(node.TryGetCurrentPattern(TogglePattern.Pattern,out pattern)) ((TogglePattern)pattern).Toggle();
@@ -285,7 +285,7 @@ static class YuriWindow {
                 throw new Exception("Choose a plain text field.");
             if(ReadValue(control).Length!=0) throw new Exception("The field contains text. I left it unchanged.");
             if(node.TryGetCurrentPattern(ValuePattern.Pattern,out pattern) && !((ValuePattern)pattern).Current.IsReadOnly) {
-                Check(h,q);
+                Guard(h,q);
                 ((ValuePattern)pattern).SetValue(q.text);
                 Thread.Sleep(160);
                 if(ReadValue(control)!=q.text) throw new Exception("The app did not confirm the text. Check the field before retrying.");
@@ -294,7 +294,7 @@ static class YuriWindow {
             if(Inbox(q.pid)!="Notepad") throw new Exception("This app does not support verified writing.");
             q.op="type";
         }
-        if(q.activate && GetForegroundWindow()!=h) { SetForegroundWindow(h); Thread.Sleep(180); }
+        if(q.activate) FocusTarget(h,q);
         Guard(h,q);
         if(node.Current.IsOffscreen || node.Current.IsPassword || !node.Current.IsEnabled) throw new Exception("Control unavailable.");
         if(q.op=="type") {

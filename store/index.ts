@@ -35,6 +35,7 @@ interface Store {
   setSettings: (s: Settings) => void
 
   // model
+  failedChats:string[]
   hydrated: boolean
   selectedModel: string
   setSelectedModel: (m: string) => void
@@ -206,12 +207,23 @@ function queueMessageSave(chatId: string, messageId: string, patch: Partial<Mess
   }
 }
 
+function stored(key:string){
+  try {return localStorage.getItem(key)}catch{return null}
+}
+function legacy<T extends object>(key:string,fallback:T):T {
+  try{
+    const value=JSON.parse(stored(key)||'null')
+    if(!value||typeof value!=='object'||Array.isArray(value)!==Array.isArray(fallback))return fallback
+    return value
+  }catch{return fallback}
+}
 export const useStore = create<Store>((set, get) => ({
   chats: [],
   activeId: null,
   pendingCategory: '',
   changingModel: false,
   settings: { ...DEFAULTS },
+  failedChats:[],
   hydrated: false,
   selectedModel: '',
   theme: 'dark',
@@ -408,7 +420,8 @@ export const useStore = create<Store>((set, get) => ({
 
       const prefsRequest = apiCall('/api/preferences').catch(() => ({}))
       // Limit concurrent reads to avoid flooding the local server with large image histories.
-      let cursor = 0, failures = 0
+      let cursor = 0
+      const failed:string[]=[]
       async function loadMessages(){
         while(cursor < formattedChats.length){
           const chat = formattedChats[cursor++]
@@ -423,27 +436,27 @@ export const useStore = create<Store>((set, get) => ({
             perf: m.perf,
           }))
         } catch {
-          failures++
+          failed.push(chat.id)
         }
         }
       }
       await Promise.all(Array.from({length:Math.min(4,formattedChats.length)},loadMessages))
-      if(failures)void import('@/lib/dialogs').then(({notify})=>notify('Some chats could not load',failures+' conversation(s) could not be read. Restart X1 to retry.'))
+      if(failed.length)void import('@/lib/dialogs').then(({notify})=>notify('Some chats could not load',failed.length+' conversation(s) could not be read. Restart X1 to retry.'))
       const prefs = await prefsRequest
-      const settings = { ...DEFAULTS, ...(prefs.settings ?? JSON.parse(localStorage.getItem('qqchat.settings') || '{}')) }
-      const selectedModel = get().selectedModel || localStorage.getItem('qqchat.model') || ''
-      const theme = prefs.theme ?? localStorage.getItem('qqchat.theme') ?? 'dark'
-      set({ hydrated:true, chats: formattedChats, settings, selectedModel, theme })
+      const settings = { ...DEFAULTS, ...(prefs.settings ?? legacy('qqchat.settings',{})) }
+      const selectedModel = get().selectedModel || stored('qqchat.model') || ''
+      const theme = prefs.theme ?? stored('qqchat.theme') ?? 'dark'
+      set({ hydrated:true, failedChats:failed, chats: formattedChats, settings, selectedModel, theme })
       if (typeof document !== 'undefined')
         document.documentElement.dataset.theme = theme
     } catch (error) {
       console.error('Failed to hydrate from database:', error)
       // Fall back to localStorage
-      const chats = JSON.parse(localStorage.getItem('qqchat.chats') || '[]')
-      const activeId = localStorage.getItem('qqchat.active') || null
-      const settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('qqchat.settings') || '{}') }
-      const selectedModel = localStorage.getItem('qqchat.model') || ''
-      const theme = (localStorage.getItem('qqchat.theme') || 'dark') as 'dark' | 'light'
+      const chats = legacy<Chat[]>('qqchat.chats',[]).filter(c=>c&&typeof c.id==='string'&&typeof c.title==='string'&&Array.isArray(c.messages))
+      const activeId = stored('qqchat.active') || null
+      const settings = { ...DEFAULTS, ...legacy('qqchat.settings',{}) }
+      const selectedModel = stored('qqchat.model') || ''
+      const theme = (stored('qqchat.theme') || 'dark') as 'dark' | 'light'
       set({ hydrated:true, chats, activeId, settings, selectedModel, theme })
       if (typeof document !== 'undefined')
         document.documentElement.dataset.theme = theme

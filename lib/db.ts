@@ -110,13 +110,13 @@ function mapChat(r: ChatRow): LocalChat {
   return { id: r.id, title: r.title, pinned: !!r.pinned, created_at: r.created_at }
 }
 
-function optionalJSON(raw: string | null) {
+function optionalJSON(raw: string | null,table:'preferences'|'messages',id:string|number) {
   if (!raw) return undefined
-  try { return JSON.parse(raw) } catch { return undefined }
+  try { return JSON.parse(raw) } catch { console.warn('Invalid JSON',table,id); return undefined }
 }
 
 function mapMessage(r: MessageRow): LocalMessage {
-  const images = optionalJSON(r.images), perf = optionalJSON(r.perf)
+  const images = optionalJSON(r.images,'messages',r.id), perf = optionalJSON(r.perf,'messages',r.id)
   return {
     id: r.id,
     chatId: r.chat_id,
@@ -304,7 +304,8 @@ export function importChat(title: string, pinned: boolean, messages: Message[]):
 
 export function readPreferences() {
   const row = getDb().prepare('SELECT value FROM preferences WHERE id=1').get() as {value: string} | undefined
-  return optionalJSON(row?.value ?? null) ?? {}
+  const parsed=optionalJSON(row?.value ?? null,'preferences',1)
+  return parsed && typeof parsed==='object' && !Array.isArray(parsed)?parsed:{}
 }
 
 export function savePreferences(value: object) {
@@ -314,7 +315,9 @@ export function savePreferences(value: object) {
 export function workspaceData(json?:string) {
   const conn=getDb()
   if(json!==undefined)conn.prepare('INSERT OR REPLACE INTO preferences (id,value) VALUES (2,?)').run(json)
-  return (conn.prepare('SELECT value FROM preferences WHERE id=2').get() as {value:string}|undefined)?.value ?? '{}'
+  const raw=(conn.prepare('SELECT value FROM preferences WHERE id=2').get() as {value:string}|undefined)?.value ?? '{}'
+  const parsed=optionalJSON(raw,'preferences',2)
+  return parsed&&typeof parsed==='object'&&!Array.isArray(parsed)?raw:'{}'
 }
 
 export function restoreChats(chats: Pick<Chat,'title'|'messages'|'pinned'>[]) {

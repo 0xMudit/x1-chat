@@ -86,6 +86,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
   const autoWeather = useDesk(d=>d.autoWeather)
   const [hasText, setHasText] = useState(false)
 
+  const missing=useStore(s=>!!s.activeId&&s.failedChats.includes(s.activeId))
   const [sources,setSources]=useState<(SourceFile & {size:number})[]>([])
   const source = sources.length > 0
   const perFile = Math.floor(Math.max(350,Math.min(6200,settings.ctx*1.3))/Math.max(sources.length,1))
@@ -220,6 +221,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if(missing)return
     const ta = textareaRef.current
     if (!ta) return
     const text = ta.value.trim()
@@ -311,6 +313,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
       )}
 
       {loading&&<p className="text-center text-xs" role="status">Reading files locally…</p>}
+      {missing&&<p role="alert" className="p-2 text-center text-sm text-primary">This conversation did not load. Restart X1 to retry, or choose another chat.</p>}
       {sources.map((source,i)=><details key={i+source.name} className="mx-auto mb-2 max-w-[772px] rounded-xl border p-2 text-xs"><summary className="cursor-pointer">
         [D{i+1}] {source.name} · {documentSize(source.size)} · {source.pages.length} {source.pages.length === 1 ? 'page' : 'pages'} · Review extracts
         <button type="button" aria-label={'Remove document '+(i+1)} className="float-right" onClick={()=>setSources(prev=>prev.filter((_,n)=>n!==i))}>Remove</button></summary><p>These excerpts are included in your message and saved with this chat.</p><pre className="max-h-44 overflow-y-auto whitespace-pre-wrap">{evidence(source,textareaRef.current?.value||'',perFile)}</pre></details>)}
@@ -462,7 +465,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
                 <Button
                   type="submit"
                   size="icon"
-                  disabled={!online || !hasText || loading || changing}
+                  disabled={missing || !online || !hasText || loading || changing}
                   className="h-9 w-9 shrink-0 rounded-full shadow-none disabled:bg-secondary disabled:text-muted-foreground disabled:opacity-100 disabled:shadow-none"
                   aria-label="Send message"
                 >
