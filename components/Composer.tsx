@@ -368,7 +368,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
             if (dragDepth.current === 0) return
             if (hasDraggedFiles(e.dataTransfer)) e.preventDefault()
             const nextTarget = e.relatedTarget as Node | null
-            if (nextTarget && !e.currentTarget.contains(nextTarget)) {
+            if (nextTarget && (!(nextTarget instanceof Node)||!e.currentTarget.contains(nextTarget))) {
               clearDrag()
               return
             }

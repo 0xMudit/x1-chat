@@ -12,7 +12,7 @@ This guide traces a local chat message from the composer through streaming infer
 3. **Chat creation & orchestration** — [`hooks/useGenerate.ts`](../hooks/useGenerate.ts)
    - `send(text, images, localOnly)` creates a server chat first via `useStore.getState().addChat(...)` when no saved chat is active, waits for the server UUID, pushes the user message via `pushMessage(chatId, userMsg)`, and calls `run(...)`.
    - `run(...)` registers a per-chat `AbortController` in `jobs`, sets `replyState(chatId, 'running')`, and skips optional online lookups, saved recall, Yuri/browser tools, and memory shortcuts when they do not apply (or when `localOnly` is true).
-   - `generate(chatId, ctrl, opts)` builds the context window with `buildContextWindow` and `replyReserve` ([`lib/context.ts`](../lib/context.ts)), strips data-URI prefixes from images, pushes an empty assistant placeholder (or clears the last assistant reply on `regenerate`), waits on `ReplyQueue.acquire(ctrl.signal)` ([`lib/replies.ts`](../lib/replies.ts)), and sends `POST /api/chat`.
+   - `generate(chatId, ctrl, api, opts)` builds the context window with `buildContextWindow` and `replyReserve` ([`lib/context.ts`](../lib/context.ts)), strips data-URI prefixes from images, pushes an empty assistant placeholder (or clears the last assistant reply on `regenerate`), waits on `ReplyQueue.acquire(ctrl.signal)` ([`lib/replies.ts`](../lib/replies.ts)), and sends `POST /api/chat`.
 4. **Client message persistence (SQLite via API)** — [`store/index.ts`](../store/index.ts)
    - `pushMessage` appends a temporary local ID and chains `POST /api/chats/[id]/messages` onto `messageWrites` so user and assistant rows stay in order; once the server UUID returns, it swaps the ID and replays any queued patch. Temporary chats (`temp-*`) stay in memory only.
    - `updateLastAssistant` updates Zustand immediately for live streaming and batches `PUT /api/chats/[id]/messages/[messageId]` saves via `queueMessageSave` (at most once every `500 ms`).
@@ -37,7 +37,7 @@ This guide traces a local chat message from the composer through streaming infer
 - If an external Yuri/browser task is active, the `abort` listener calls `cancelResearch()`, `cancelWeb()`, or `cancelTool()`.
 - When `fetch` or `reader.read()` throws `AbortError`, `generate` keeps the partial `content`, marks `stopped: true`, and `finally` calls `flushLastAssistant(chatId)` and `persist()`. If aborted before any assistant placeholder existed, `run` appends `'Request stopped.'` with `stopped: true`.
 - On the server, `app/api/chat/route.ts` forwards `req.signal` and also aborts its upstream `AbortController` in the `ReadableStream` `cancel()` callback (and after a `300_000 ms` timeout), cancelling the upstream reader.
-- Note: [`app/api/stop/route.ts`](../app/api/stop/route.ts) is a separate rate-limited acknowledgement endpoint (`5` requests/minute/IP); actual stream cancellation happens through `AbortController`.
+- Beta 24 removes the unused stop acknowledgement endpoint. The chat controls cancel the request directly through its abort signal.
 
 ## Error paths
 

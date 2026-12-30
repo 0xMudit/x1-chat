@@ -3,6 +3,7 @@ import { HISTORY_LIMIT, learnPrompt, validExample, type PromptExample } from './
 import type { Memory } from './memory'
 import {create} from 'zustand'
 export const defaults={
+ reminders:[] as {id:string;at:number;title:string;shown:boolean}[],
  meter:undefined as import('./usage').Meter|undefined,
  parents:{} as Record<string,string>,
  snippets:[] as string[],accent:'sunrise',compact:false,
@@ -27,6 +28,7 @@ async function loadDesk(){
    if(v[k]!=null&&typeof v[k]===typeof defaults[k]&&Array.isArray(v[k])===Array.isArray(defaults[k]))Object.assign(init,{[k]:v[k]})
  }
  if(v.meter && typeof v.meter==='object')init.meter=v.meter
+ init.reminders=init.reminders.filter(r=>r&&typeof r.id==='string'&&/^[a-f0-9-]{36}$/.test(r.id)&&typeof r.title==='string'&&r.title.length<=160&&Number.isFinite(r.at)&&r.at>0&&r.at<8640000000000000).slice(0,50)
  init.snippets=init.snippets.filter(s=>typeof s==='string'&&s.length<=12000).slice(0,50)
  init.skills=init.skills.filter(validSkill)
  init.categories=categoryNames(init)

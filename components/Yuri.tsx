@@ -1,5 +1,6 @@
 'use client'
 import { PluginResult } from './PluginResult'
+import {summarizeBrief} from '@/lib/brief'
 import {lookup,lookupRequest,providers} from '@/lib/online'
 import { requestText,confirmAction } from '@/lib/dialogs'
 
@@ -278,7 +279,7 @@ export function Yuri({home=false}:{home?:boolean}) {
       if(!apps.length&&research?.kind==='research'){
         if(research.query.length>240)throw Error('Use a shorter research topic.')
         if(!await confirmAction('Research with '+providers.research+'?', 'Research', {kind:'search',label:'Deep research',detail:research.query,note:'Only your research topic is shared.'},abort.signal))return
-        const brief=await lookup(research,abort.signal)
+        const brief=await summarizeBrief(research.query,await lookup(research,abort.signal),abort.signal)
         if(!current())return
         setWebResult(brief)
         await respond('Your research brief is ready. Review the linked sources.')

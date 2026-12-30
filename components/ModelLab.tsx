@@ -4,6 +4,7 @@ import {useStore} from '@/store'
 import {useDesk,saveDesk} from '@/lib/workspace'
 import {meter,estimate} from '@/lib/usage'
 import {askApi,useApi} from '@/lib/api-models'
+import {localAnswer} from '@/lib/local-answer'
 import {Button} from './ui/button'
 
 export function Usage(){
@@ -22,13 +23,6 @@ export function Usage(){
  </div>
 }
 
-async function localAnswer(model:string,text:string,signal:AbortSignal){
- const res=await fetch('/api/chat',{method:'POST',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({model,cache:false,messages:[{role:'user',content:text}],options:{num_predict:600}})})
- if(!res.ok)throw Error('The local model is unavailable.')
- const rows=(await res.text()).trim().split('\n').map(s=>JSON.parse(s))
- if(!rows.at(-1)?.done||rows.some(row=>row.error))throw Error('Incomplete local answer.')
- return rows.map(row=>row.message?.content||'').join('')
-}
 
 export function Compare(){
  const current=useStore(s=>s.selectedModel)

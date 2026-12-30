@@ -1,4 +1,5 @@
 'use client'
+import {summarizeBrief} from '@/lib/brief'
 import {activeApi,apiInput,askApi,markPair,canRetryApi,type ApiModel} from '@/lib/api-models'
 import {resolveSkill} from '@/lib/skills'
 import {confirmAction,notify} from '@/lib/dialogs'
@@ -73,6 +74,7 @@ export function useGenerate() {
       store.replyState(chatId,'running')
       if(api){
         const messages=apiInput(api,thread.slice(0,-1),skill?.question||question,skill?.skill.instruction)
+        try{
         content=await askApi(api,messages,ctrl.signal,delta=>{
           content+=delta
           store.updateLastAssistant(chatId,{content})
@@ -82,6 +84,17 @@ export function useGenerate() {
         const current=useStore.getState().chats.find(c=>c.id===chatId)
         if(current)markPair(api,current.messages)
         return
+        }catch(error){
+          ctrl.signal.throwIfAborted()
+          if(content||!store.online||useStore.getState().activeId!==chatId)throw error
+          const approved=await confirmAction('Try this prompt locally?', 'Use local model once', {
+            label:'API request failed',kind:'info',detail:(error as Error).message,
+            note:'X1 will use the local model and this chat’s local context. Your selected API stays unchanged. The provider may still charge for the failed attempt.'
+          },ctrl.signal)
+          ctrl.signal.throwIfAborted()
+          if(!approved)throw error
+          content='*Answered locally after the API failed.*\n\n'
+        }
       }
       const r = await fetch('/api/chat', {
         method: 'POST',
@@ -295,7 +308,10 @@ export function useGenerate() {
             if(!replace)result('Online search cancelled. Nothing was sent.')
             return
           }
-          try { result(await lookup(request,ctrl.signal)) }
+          try {
+            const answer=await lookup(request,ctrl.signal)
+            result(kind==='research'?await summarizeBrief(query,answer,ctrl.signal):answer)
+          }
           catch { result('I couldn’t reach '+providers[kind]+'. Check your internet connection and try again. No live answer was verified.') }
           return
         }

@@ -1,5 +1,5 @@
 'use client'
-import {nextQuestions} from '@/lib/dawn'
+import {ReplyIdeas} from './ReplyIdeas'
 import {quiet,say} from '@/lib/voice'
 import {useDesk} from '@/lib/workspace'
 import { notify } from '@/lib/dialogs'
@@ -183,9 +183,7 @@ function AssistantMessage({ msg, isLast, onRegenerate }: { msg: Message; isLast:
             )}
           </div>
         )}
-        {suggestions && isLast && !generating && !msg.stopped && <div className="flex flex-wrap gap-2" aria-label="Follow-up ideas">
-          {nextQuestions(msg.content).map(text=><button key={text} type="button" className="rounded-xl border px-3 py-2 text-left text-xs text-muted-foreground hover:bg-accent hover:text-foreground" onClick={()=>window.dispatchEvent(new CustomEvent('x1-compose',{detail:text}))}>{text}</button>)}
-        </div>}
+        {suggestions && isLast && !generating && !msg.stopped && <ReplyIdeas text={msg.content}/>}
       </div>
     </article>
   )

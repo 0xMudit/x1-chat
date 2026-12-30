@@ -45,7 +45,7 @@ export default function Home() {
 
   // Hydrate store from localStorage then signal Header to load models
   useEffect(() => {
-    void hydrate().then(()=>window.dispatchEvent(new Event('qq-hydrated')))
+    void hydrate().then(()=>{performance.mark('x1-history-ready');window.dispatchEvent(new Event('qq-hydrated'))})
   }, [hydrate])
 
   useEffect(() => {

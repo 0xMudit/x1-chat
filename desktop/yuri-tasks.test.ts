@@ -22,14 +22,14 @@ describe('hands-free tasks',()=>{
     expect(result.resumable).toBe(true)
     const resumed=await manager.run('resume task')
     expect(resumed.log).toHaveLength(2)
-    expect(invoke.mock.calls.map(([q])=>q.op)).toEqual(['inspect','write','inspect','inspect','read','inspect','invoke'])
+    expect(invoke.mock.calls.map(([q])=>q.op)).toEqual(['inspect','write','inspect','inspect','read','inspect','invoke','inspect'])
     expect((await manager.run('resume task')).error).toContain('No unfinished')
   })
   it('retries a busy scan once but does not retry the action',async()=>{
     const {manager,invoke}=setup(true)
     invoke.mockRejectedValueOnce(Error('Window busy'))
     await manager.run('click Send in app two')
-    expect(invoke.mock.calls.map(([q])=>q.op)).toEqual(['inspect','inspect','invoke'])
+    expect(invoke.mock.calls.map(([q])=>q.op)).toEqual(['inspect','inspect','invoke','inspect'])
   })
   it('waits between steps and never replays a write when resumed',async()=>{
     const {manager,invoke,progress}=setup(true)

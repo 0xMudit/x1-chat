@@ -8,7 +8,8 @@ import metadata from '../package.json'
 const {version}=metadata
 
 const releases=[
-  [version,'Dawn','Open Commands with Ctrl+K, save a prompt, or edit a reply in Canvas. Attach up to four documents for local comparison. Try /research and a topic to review online sources. Yuri can resume interrupted tasks in shared windows. API answers can stream as they arrive.'],
+  [version,'Compare and organize','Press Ctrl+K to compare models, check estimated API usage and schedule reminders. Index a folder in Code or browse new branches in Workspace. Enable a local follow-up in Yuri settings.'],
+  ['2.0.2-beta.23','Dawn','Open Commands with Ctrl+K, save a prompt, or edit a reply in Canvas. Attach up to four documents for local comparison. Try /research and a topic to review online sources. Yuri can resume interrupted tasks in shared windows. API answers can stream as they arrive.'],
   ['2.0.2-beta.22','Recall prompts and explore API models','Press ↑ in an empty prompt box to recall your last question. Use ↓ to return to your draft. Settings → API models now lets you browse models from nine providers or use a custom HTTPS endpoint. The startup window shows your version.'],
   ['2.0.2-beta.21','Skills, one-click Yuri and optional APIs','Choose the sparkle beside the model for 100 skills, or create your own. Talk to Yuri starts listening immediately. Find voice controls and optional API models in Settings. Type /cmd open for local file commands. Review learned suggestions in Settings → Chat.'],
   ['2.0.2-beta.20','Faster navigation and prompt suggestions','Find chats with Ctrl+F even when Tools is collapsed. Type two characters for local suggestions, use Tab to complete, or Esc to dismiss. Change suggestions in Settings → Chat. Review searches and Yuri actions in the new dialogs.'],

@@ -66,6 +66,7 @@ export function Header({
       setSelectedModel(sel)
       preloadModel(sel)
       setOnline(true)
+      performance.mark('x1-model-ready')
       setStatus('Connected')
     } catch (e: unknown) {
       setOnline(false)
