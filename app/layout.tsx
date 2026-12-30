@@ -3,7 +3,7 @@ import './globals.css'
 import './workspace.css'
 import './popups.css'
 import {PopupHost} from '@/components/PopupHost'
-import { ErrorBoundary } from '@/components/ErrorBoundary'
+import { AppErrorBoundary } from '@/components/ErrorBoundary'
 
 const description = 'Private local AI chat with built-in Qwen3.5'
 
@@ -47,10 +47,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" data-theme="dark" suppressHydrationWarning>
       <head />
       <body>
-        <ErrorBoundary>
+        <AppErrorBoundary>
           {children}
           <PopupHost/>
-        </ErrorBoundary>
+        </AppErrorBoundary>
       </body>
     </html>
   )
