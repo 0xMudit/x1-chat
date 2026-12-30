@@ -26,10 +26,15 @@ function fixture(){
     stdin:new PassThrough(),stdout:new PassThrough(),pid:123,exitCode:null,kill:vi.fn()
   })
   const cancel=vi.fn(),fallback=vi.fn(),visible=vi.fn()
-  const launch=(()=>child) as unknown as typeof spawn
-  const loader=startup.nativeLoader({runtime:'engine',cancel,fallback,visible,launch})
-  return {loader,child,cancel,fallback,visible}
+  const launch=vi.fn(()=>child)
+  const loader=startup.nativeLoader({runtime:'engine',cancel,fallback,visible,launch:launch as unknown as typeof spawn,version:'v2.0.2-beta.99'})
+  return {loader,child,cancel,fallback,visible,launch}
 }
+it('passes the running version before first paint',()=>{
+  const {launch,loader}=fixture()
+  expect(launch).toHaveBeenCalledWith(expect.stringMatching(/X1Loader.exe$/),['v2.0.2-beta.99'],expect.anything())
+  loader!.close()
+})
 it('reports real progress and closes after handoff without cancelling chat',()=>{
   const {child,loader,cancel,visible,fallback}=fixture()
   child.stdout.write('visi')

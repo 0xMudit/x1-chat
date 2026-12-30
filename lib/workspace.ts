@@ -1,10 +1,13 @@
+import {validSkill,type Skill} from './skills'
+import { HISTORY_LIMIT, learnPrompt, validExample, type PromptExample } from './prompt-history'
 import type { Memory } from './memory'
 import {create} from 'zustand'
 export const defaults={
- suggestions:true, memoryOn:true, memories:[] as Memory[], autoWeather:false,
+ snippets:[] as string[],accent:'sunrise',compact:false,
+ skills:[] as Skill[], suggestions:true, learnSuggestions:true, promptHistory:[] as PromptExample[], memoryOn:true, memories:[] as Memory[], autoWeather:false,
  categories:[] as string[], collapsedGroups:[] as string[],
  drafts:{} as Record<string,string>,folders:{} as Record<string,string>,pins:{} as Record<string,boolean>,notes:{} as Record<string,string>,
- voice:'Yuri',speed:1,device:'',chime:true,barge:false, font:16, calm:false, contrast:false, flows:{} as Record<string,string>, templates:[] as string[],prompts:{} as Record<string,string>,mode:'Balanced',idle:0
+ wakePhrase:'Hey Yuri',voice:'Yuri',speed:1,device:'',chime:true,barge:false, font:16, calm:false, contrast:false, flows:{} as Record<string,string>, templates:[] as string[],prompts:{} as Record<string,string>,mode:'Balanced',idle:0
 }
 export type Desk=typeof defaults
 export const useDesk=create<Desk>(()=>({...defaults}))
@@ -21,10 +24,16 @@ async function loadDesk(){
  for(const k of Object.keys(defaults) as (keyof Desk)[]){
    if(v[k]!=null&&typeof v[k]===typeof defaults[k]&&Array.isArray(v[k])===Array.isArray(defaults[k]))Object.assign(init,{[k]:v[k]})
  }
+ init.snippets=init.snippets.filter(s=>typeof s==='string'&&s.length<=12000).slice(0,50)
+ init.skills=init.skills.filter(validSkill)
  init.categories=categoryNames(init)
  init.collapsedGroups=init.collapsedGroups.filter(key=>typeof key==='string')
  init.memories=init.memories.filter(m=>m && typeof m.text==='string' && m.text.length<=240 &&
    typeof m.key==='string' && typeof m.chat==='string' && !m.chat.startsWith('temp-')).slice(0,24)
+ // On upgrade keep only the questions already eligible for autocomplete.
+ const previous=init.suggestions && init.memoryOn && init.learnSuggestions
+   ? init.memories.filter(m=>m.key==='Question').map(({chat,text})=>({chat,text,uses:1})) : []
+ init.promptHistory=(v.promptHistory===undefined?previous:init.promptHistory).filter(validExample).slice(0,HISTORY_LIMIT)
  useDesk.setState(init);ready=true
 }
 export function saveDesk(patch:Partial<Desk>,delay=0){
@@ -41,6 +50,13 @@ export function saveDesk(patch:Partial<Desk>,delay=0){
  if(delay)timer=setTimeout(flush,delay)
  else flush()
 }
+export function recordPrompt(chat:string,text:string){
+ const d=useDesk.getState()
+ if(!d.suggestions || !d.memoryOn || !d.learnSuggestions)return
+ const promptHistory=learnPrompt(d.promptHistory,chat,text)
+ if(promptHistory!==d.promptHistory)saveDesk({promptHistory},150)
+}
+
 export function draft(id:string,text:string){
  if(id.startsWith('temp-'))return
  const drafts={...useDesk.getState().drafts}
@@ -52,7 +68,7 @@ export function forget(id:string){
  const d=useDesk.getState(),folders={...d.folders},pins={...d.pins},drafts={...d.drafts}
  delete folders[id];delete drafts[id]
  for(const k in pins)if(k.startsWith(id+'/'))delete pins[k]
- saveDesk({folders,pins,drafts,memories:d.memories.filter(m=>m.chat!==id)})
+ saveDesk({folders,pins,drafts,promptHistory:d.promptHistory.filter(p=>p.chat!==id),memories:d.memories.filter(m=>m.chat!==id)})
 }
 
 // Existing Workspace labels and new empty categories share one name list.

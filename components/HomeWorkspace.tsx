@@ -1,6 +1,7 @@
 'use client'
+import {useApi} from '@/lib/api-models'
 
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import {
   BookOpen, CalendarDays, Code2, FileText, GraduationCap, Lightbulb, Lock, Brain, ArrowUpRight,
   PenLine, SearchCode, Shuffle,
@@ -19,7 +20,45 @@ const starts = [
   { icon: SearchCode, title: 'Review code', prompt: 'Review the code I share for correctness and suggest useful tests.' },
 ]
 
+// Sunrise over the water. Scope gradient IDs to this instance of the welcome screen.
+function Sunrise() {
+  const id = useId()
+  return (
+    <svg className="home-emblem" viewBox="0 0 132 90" fill="none" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id={id+'-sun'} x2="0" y2="1">
+          <stop stopColor="#ffe99d"/>
+          <stop offset=".55" stopColor="#ffae58"/>
+          <stop offset="1" stopColor="#ff6843"/>
+        </linearGradient>
+        <radialGradient id={id+'-dawn'}>
+          <stop stopColor="#ff9c48" stopOpacity=".48"/>
+          <stop offset="1" stopColor="#ff753e" stopOpacity="0"/>
+        </radialGradient>
+        <linearGradient id={id+'-horizon'}>
+          <stop stopColor="#c94438"/>
+          <stop offset=".3" stopColor="#ff8250"/>
+          <stop offset=".5" stopColor="#ffdc84"/>
+          <stop offset=".7" stopColor="#ff8250"/>
+          <stop offset="1" stopColor="#c94438"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="66" cy="46" rx="60" ry="44" fill={'url(#'+id+'-dawn)'}/>
+      <g stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+        <path d="M66 5v8 M42 11l4 7 M90 11l-4 7 M24 29l7 4 M108 29l-7 4"/>
+        <path d="M54 12l1 3 M78 12l-1 3 M35 22l2 2 M97 22l-2 2" opacity=".55" strokeWidth="1.6"/>
+      </g>
+      <path d="M36 55a30 30 0 0 1 60 0Z" fill={'url(#'+id+'-sun)'}/>
+      <path d="M9 54Q18 52 30 43T47 42L66 55 82 47Q93 38 99 42T123 55H9Z" fill="#ff9861"/>
+      <path d="M6 56Q24 45 35 48T57 56H6ZM75 56Q89 54 99 47T119 48L128 56Z" fill="#de5540"/>
+      <path d="M7 56H125M24 63H49M83 63H108M36 70H46M86 70H96" stroke={'url(#'+id+'-horizon)'} strokeWidth="2.5" strokeLinecap="round"/>
+      <path d="M47 60H84L76 63H56ZM54 66H78L73 69H59ZM60 73H72L67 76H63ZM63 80H69L66 82Z" fill={'url(#'+id+'-sun)'}/>
+    </svg>
+  )
+}
+
 export function HomeWorkspace({ children, onMemory }: { children?: ReactNode; onMemory?: () => void }) {
+  const cloud=useApi(s=>s.selected)
   const memoryOn = useDesk(d => d.memoryOn)
   const [offset, setOffset] = useState(0)
   const temporary = useStore(s => s.activeId?.startsWith('temp-'))
@@ -27,14 +66,13 @@ export function HomeWorkspace({ children, onMemory }: { children?: ReactNode; on
   return (
     <div className="home-scroll">
       <section className="home-content" aria-labelledby="welcome-title">
-        <div className="valley-intro">
-          <div className="valley-copy">
-            <h1 id="welcome-title">
-              {temporary ? 'Temporary chat' : category || 'What’s on your mind?'}
-            </h1>
-            {category && <p>New chat in this category</p>}
-            {temporary && <p>Memory is off. Messages disappear when you leave.</p>}
-          </div>
+        <div className="home-intro">
+          <Sunrise />
+          <h1 id="welcome-title">
+            {temporary ? 'Temporary chat' : category || 'What’s on your mind?'}
+          </h1>
+          {category && <p>New chat in this category</p>}
+          {temporary && <p>Memory is off. Messages disappear when you leave.</p>}
         </div>
         {children}
         <div className="quick-starts" role="group" aria-label="Quick starts">
@@ -58,8 +96,8 @@ export function HomeWorkspace({ children, onMemory }: { children?: ReactNode; on
         </div>
       </section>
       <div className="home-privacy">
-        <span><Lock size={13} aria-hidden="true" />{temporary ? 'Temporary chat' : 'Chats stay on this device'}</span>
-        {!temporary && onMemory && <button type="button" onClick={onMemory} title="Manage local memory">
+        <span><Lock size={13} aria-hidden="true" />{temporary ? 'Temporary chat' : cloud ? 'API chat · Text shared with provider' : 'Chats stay on this device'}</span>
+        {!temporary && !cloud && onMemory && <button type="button" onClick={onMemory} title="Manage local memory">
           <Brain size={14} aria-hidden="true" />Memory {memoryOn ? 'on' : 'off'}
         </button>}
       </div>

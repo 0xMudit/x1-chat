@@ -14,6 +14,18 @@ async function main() {
   }
   const dir = 'native/startup'
   fs.writeFileSync(path.join(dir,'valley.bgrx'), pixels)
+  // Precompose the app icon against the loader surface at 3x for high-DPI displays.
+  const icon = await decodeBuffer(fs.readFileSync('public/icons/icon-192.png'))
+  const logo = Buffer.from((await resize({image:icon,width:144,height:144})).data)
+  if(logo.length!==144*144*4) throw Error('Unexpected loader icon size')
+  for(let i=0;i<logo.length;i+=4){
+    const a=logo[i+3]/255, r=logo[i]
+    logo[i]=Math.round(logo[i+2]*a+26*(1-a))
+    logo[i+1]=Math.round(logo[i+1]*a+22*(1-a))
+    logo[i+2]=Math.round(r*a+23*(1-a))
+    logo[i+3]=255
+  }
+  fs.writeFileSync(path.join(dir,'logo.bgrx'), logo)
   execFileSync('cargo', ['build','--release','--locked','--target-dir','target'], {cwd:dir,stdio:'inherit'})
   fs.mkdirSync('runtime/win-x64',{recursive:true})
   fs.copyFileSync(path.join(dir,'target/release/x1-fast.exe'),'runtime/win-x64/X1Loader.exe')

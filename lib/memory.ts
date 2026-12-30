@@ -62,7 +62,7 @@ export function recall(chat: string, text: string, signal?:AbortSignal) {
   if (/^(?:forget|clear) (?:my |all )?(?:saved |local )?(?:memory|memories)[.!]?$/i.test(text.trim())) {
     return confirmClearMemory(signal).then(confirmed=>{
       if(!confirmed || signal?.aborted) return 'Local memory is unchanged.'
-      saveDesk({memories:[]})
+      saveDesk({memories:[],promptHistory:[]})
       return 'Local memory cleared. Your original chats are unchanged.'
     })
   }

@@ -9,12 +9,12 @@ function showMessageBox(parent,options){
   return next
 }
 
-function present(parent,{title,message,detail,buttons=['OK'],type}){
+function present(parent,{title,message,detail,note,buttons=['OK'],type}){
   return new Promise(resolve=>{
     if(parent?.isDestroyed())return resolve({response:0})
     const kind=type==='error'?'error':buttons.length===1?'info':
       /^(remove|delete|discard)/i.test(buttons[1])?'danger':'question'
-    const spec={kind,label:title || 'X1 Chat',title:message,detail,buttons}
+    const spec={kind,label:title || 'X1 Chat',title:message,detail,note,buttons}
     const display=parent?screen.getDisplayMatching(parent.getBounds()):screen.getPrimaryDisplay()
     const maxHeight=Math.max(220,display.workAreaSize.height-70)
     const win=new BrowserWindow({

@@ -5,17 +5,55 @@ import DemoVideo from "@/components/DemoVideo";
 import { ArrowDownToLine, ArrowUpRight, AudioLines, Plus, LockKeyhole, Images, WifiOff } from "lucide-react";
 import { getLatestRelease, REPO } from "@/lib/release";
 
+function Sunrise() {
+  const id = 'windows-sunrise'
+  return (
+    <svg width="90" height="62" color="#ff925d" viewBox="0 0 132 90" fill="none" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id={id+'-sun'} x2="0" y2="1">
+          <stop stopColor="#ffe99d"/>
+          <stop offset=".55" stopColor="#ffae58"/>
+          <stop offset="1" stopColor="#ff6843"/>
+        </linearGradient>
+        <radialGradient id={id+'-dawn'}>
+          <stop stopColor="#ff9c48" stopOpacity=".48"/>
+          <stop offset="1" stopColor="#ff753e" stopOpacity="0"/>
+        </radialGradient>
+        <linearGradient id={id+'-horizon'}>
+          <stop stopColor="#c94438"/>
+          <stop offset=".3" stopColor="#ff8250"/>
+          <stop offset=".5" stopColor="#ffdc84"/>
+          <stop offset=".7" stopColor="#ff8250"/>
+          <stop offset="1" stopColor="#c94438"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="66" cy="46" rx="60" ry="44" fill={'url(#'+id+'-dawn)'}/>
+      <g stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+        <path d="M66 5v8 M42 11l4 7 M90 11l-4 7 M24 29l7 4 M108 29l-7 4"/>
+        <path d="M54 12l1 3 M78 12l-1 3 M35 22l2 2 M97 22l-2 2" opacity=".55" strokeWidth="1.6"/>
+      </g>
+      <path d="M36 55a30 30 0 0 1 60 0Z" fill={'url(#'+id+'-sun)'}/>
+      <path d="M9 54Q18 52 30 43T47 42L66 55 82 47Q93 38 99 42T123 55H9Z" fill="#ff9861"/>
+      <path d="M6 56Q24 45 35 48T57 56H6ZM75 56Q89 54 99 47T119 48L128 56Z" fill="#de5540"/>
+      <path d="M7 56H125M24 63H49M83 63H108M36 70H46M86 70H96" stroke={'url(#'+id+'-horizon)'} strokeWidth="2.5" strokeLinecap="round"/>
+      <path d="M47 60H84L76 63H56ZM54 66H78L73 69H59ZM60 73H72L67 76H63ZM63 80H69L66 82Z" fill={'url(#'+id+'-sun)'}/>
+    </svg>
+  )
+}
+
 const features = [
   { icon: WifiOff, title: "Works without Wi-Fi", text: "Download the starter once. Write on the train or study on a flight, even without a signal." },
-  { icon: Images, title: "Ask about a file", text: "Ask about a photo, a PDF or a text file. Open a project folder to review code and approve changes one file at a time." },
-  { icon: LockKeyhole, title: "Keep your own history", text: "Search and pin conversations on your computer. Export any chat as Markdown or JSON whenever you want." },
+  { icon: Images, title: "Ask about a file", text: "Ask about a photo or compare excerpts from up to four documents. Open a project folder to review code and approve changes one file at a time." },
+  { icon: LockKeyhole, title: "Keep your own history", text: "Search and pin conversations on your computer. Save a favorite prompt or export a chat as text, HTML, Markdown or JSON." },
 ];
 const questions = [
-  ["What’s new in Windows Beta 20?", "Find conversations with Ctrl+F, finish drafts with local prompt suggestions and review actions in redesigned dialogs. You can turn suggestions off in Settings → Chat."],
+  ["What’s new in Windows Beta 23?", "Look for a sunrise in new chats. Press Ctrl+K to dictate a question, save prompts or edit a reply in Canvas. Compare up to four documents locally. Yuri shows which step is running and can resume eligible tasks after you review the remaining steps."],
+  ["Can I use a different AI provider?", "Local Qwen is the default. Paste your key in Settings → API models. Check the provider, then choose Find models or enter a model ID. Pick from nine providers or use a custom HTTPS endpoint supporting Chat Completions, Messages or Responses. Your provider receives the current text, selected skill and up to five recent exchanges with that API model. Provider charges may apply. Replies can stream as they arrive. Keys stay in memory by default. You can choose to save a connection with Windows encryption and remove it in Settings."],
+  ["What can /cmd do?", "Type /cmd open to choose a Windows folder. Try /cmd dir to list files or /cmd type notes.txt to read a text file. X1 asks before creating a file or folder. Saved chats keep command output."],
   ["How do I control memory?", "On Windows, select Memory on the home screen or open Settings → Chat. Saved chats can remember preferences and up to eight recent questions. Review, correct, pause or clear them at any time. Anyone using the same Windows profile can see these details. Temporary chats skip memory."],
-  ["What goes online when I search?", "You can review the provider and query before sending. Wikipedia receives topics and Google News receives news queries. For personal, non-commercial weather lookups, Open-Meteo receives the city and its coordinates. Automatic weather is optional. These searches do not send your full chat or local memory."],
+  ["What goes online when I search?", "You can review the provider and query before sending. Wikipedia receives topics and Google News receives news queries. For a research brief, type /research followed by a topic. The approved topic goes to Wikipedia, Crossref and Google News. For personal, non-commercial weather lookups, Open-Meteo receives the city and its coordinates. Automatic weather is optional. These searches do not send your full chat or local memory."],
   ["Can I switch chats during a reply?", "Yes. A reply keeps running when you switch chats. Other local replies wait their turn. Drag chats into categories and give each category its own instructions."],
-  ["How do I try a plugin?", "Open Plugins, enable Microsoft Learn and type @Learn What is DNS? in chat. Review the destination and message before sending. Microsoft Learn, Cloudflare Docs and DeepWiki work without an API key. Other services may require an access token. Plugins use the internet."],
+  ["How do I try a plugin?", "Open Plugins, enable Microsoft Learn and type @Learn What is DNS? in chat. You can remember approval for supported lookups in saved chats. To reset it, choose Ask every time in Settings → Connections. Microsoft Learn, Cloudflare Docs and DeepWiki work without an API key. Other services may require an access token. Plugins use the internet."],
   ["Can I use my GPU?", "Automatic mode tries a compatible Vulkan GPU and checks that it can generate text. If the driver fails the test, X1 switches to CPU. Check the active processor in the model picker."],
   ["Do I need to download the model again?", "Updating in place keeps downloaded models and chat history. On Android, install the APK over the previous public beta. Avoid uninstalling or clearing app data. On Windows Beta 4 and later, choose Restart to update."],
   ["How does Temporary chat work?", "Turn on Temporary chat to start a conversation outside your saved history. Leaving the chat clears its messages. Any files you export or changes you make in other apps stay in place."],
@@ -23,10 +61,10 @@ const questions = [
   ["Can I continue a task by voice?", "Yes. After the first task, tell Yuri “Continue browser then summarize then save notes”. Confirm the save to put a text file in Downloads. Your task window closes after ten idle minutes. During a task, press Ctrl+Alt+Y to stop."],
   ["Can I customize a workflow?", "Open Workflows in Chat or Yuri. Pick a starter, edit the steps or wording, and save a named copy. Put braces around details you want to fill in each time, like {topic}."],
   ["How do I make study notes?", "Choose Research · Save notes and enter a topic. Choose Firefox, Brave or Chrome to open Google. X1 uses English Wikipedia introductions to draft a text file with source links in Downloads. This workflow needs internet access."],
-  ["When does Yuri listen?", "You choose when to start. Hey Yuri listens locally for the phrase for up to 30 minutes. Wait for Listening before asking a question. Press Ctrl+Alt+Y to stop. Starting X1 at sign-in leaves the microphone off."],
+  ["When does Yuri listen?", "Talk to Yuri starts listening when you click it. The optional Hey Yuri mode listens locally for the phrase for up to 30 minutes. Wait for Listening before asking a question. Press Ctrl+Alt+Y to stop. Starting X1 at sign-in leaves the microphone off."],
   ["What do I need to install?", "Choose the APK for 64-bit Android 7 or newer, or the installer for Windows 10 or 11 x64. Connect to Wi-Fi to download your first model. You can then chat offline."],
   ["Is it free?", "Local chat is free and works without an account. Optional connected services can require credentials and charge for usage."],
-  ["Does anything leave my computer?", "Prompts, images and replies are processed on your PC. Chat history is saved in a local SQLite file. X1 checks GitHub for updates and downloads models from Hugging Face. A web search or a task in a connected app can send information outside your PC."],
+  ["Does anything leave my computer?", "Local chat runs on your PC. If you select an API model, text goes to that provider. Chat history is saved in a local SQLite file. X1 checks GitHub for updates and downloads models from Hugging Face. A web search or a task in a connected app can send information outside your PC."],
   ["Which model do I start with?", "On first launch X1 downloads Qwen3.5 0.8B Heretic Uncensored and its vision file. Larger text models are optional. It runs through llama.cpp. This small model can give inaccurate or explicit replies. Check important answers."],
   ["How do I send feedback?", "Open a GitHub issue with your Android or Windows version and the steps to reproduce the problem. Remove private details from logs and screenshots first."],
 ];
@@ -35,9 +73,9 @@ export default async function Home() {
   return (
     <main id="main-content" tabIndex={-1} className="launch">
       <section className="intro">
-        <a className="release-note" href="#windows"><i />Windows Beta 20 is here<ArrowUpRight size={14} /></a>
+        <a className="release-note" href="#windows"><i />Windows Beta 23 is here<ArrowUpRight size={14} /></a>
         <h1>Your AI. <em>On device.</em></h1>
-        <p>Chat offline on your PC or Android phone after one model download. On Windows, X1 can remember your preferences and look things up when you ask.</p>
+        <p>Chat offline on your PC or Android phone after one model download. On Windows, talk to Yuri, try 100 skills or bring your own API key and choose a model.</p>
         <PlatformHint/>
         <div className="launch-actions">
           <a className="pill" href="/download/android"><ArrowDownToLine size={20}/> Android APK</a>
@@ -48,9 +86,10 @@ export default async function Home() {
       <DemoVideo />
       <section className="voice-tour" id="windows" aria-labelledby="windows-title">
         <div>
-          <div className="kicker">Windows · Beta 20</div>
-          <h2 id="windows-title">A little help <em>as you type.</em></h2>
-          <p>Type two characters and press Tab to complete a draft. Suggestions run on your PC. When memory is on, saved chats can suggest recent questions. Temporary chats skip them.</p>
+          <Sunrise />
+          <div className="kicker">Windows · Beta 23</div>
+          <h2 id="windows-title">From notes <em>to a first draft.</em></h2>
+          <p>Compare up to four documents on your PC. Pick one of 100 skills to draft a reply or make flashcards. Open the answer in Canvas to edit it, or press Ctrl+K to save a prompt for next time.</p>
           <a className="quiet-link" href={release.downloadUrl}><ArrowDownToLine size={17}/> Download for Windows · {release.sizeLabel}</a>
           <a className="quiet-link" href={"/changelog#v"+release.version}>Read the release notes <ArrowUpRight size={15}/></a>
         </div>
@@ -75,8 +114,8 @@ export default async function Home() {
       <section id="yuri" className="voice-tour">
         <div>
           <div className="kicker">Meet Yuri</div>
-          <h2>Just say <em>“Hey Yuri”.</em></h2>
-          <p>On Windows, enable Hey Yuri, say the wake phrase and wait for Listening. Try “Switch to light mode.” For tasks across apps, choose the windows you trust first.</p>
+          <h2>One click. <em>Start talking.</em></h2>
+          <p>Click Talk to Yuri and try “Switch to light mode.” For tasks across shared windows, follow each step on the floating indicator. If a scan fails, check the window and say “resume task” when offered. Say “stop Yuri” to finish.</p>
           <a className="quiet-link" href="#watch-yuri">Watch Yuri in 30 seconds ↑</a>
           <a className="quiet-link" href={REPO + "/blob/main/docs/browsers.md"}>Explore browser workflows <ArrowUpRight size={16}/></a>
         </div>

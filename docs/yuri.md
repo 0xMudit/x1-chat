@@ -1,10 +1,20 @@
 # Yuri on Windows
 
-Yuri is the voice and computer-control assistant in [X1 Chat](https://x1-chat-0x-mudit.vercel.app/download). Beta 8 runs English speech recognition on your Windows PC. You can type without a microphone. The model, vision projector and local engine come with the installer.
+Yuri is the voice and computer-control assistant in [X1 Chat](https://x1-chat-0x-mudit.vercel.app/download). X1 runs English speech recognition on your Windows PC. You can type without a microphone. The first launch downloads the model and vision projector.
+
+## Working across windows in Beta 23
+
+Share only windows you want Yuri to use. Review any proposed actions. The floating indicator shows the current step. Yuri can retry a temporarily busy scan once. After an eligible interruption, correct the window and say “resume task” within five minutes. Review the remaining steps. Yuri checks earlier written fields and stops if they changed. An uncertain write or click requires manual review. Stopping or removing access clears recovery information.
+
+With wake listening enabled, try “Hey Yuri open Calculator” in one breath. For longer commands, say the wake phrase first and wait for listening. The optional multilingual pack recognizes additional Hindi and Hinglish phrases such as “kaam jaari rakho” to resume.
 
 ## Your first request
 
-1. Open X1 Chat and finish the welcome screen. Press **Ctrl+Shift+Y** or click **Yuri**.
+Click **Talk to Yuri** for immediate listening. Use **Stop Yuri**, say “stop Yuri” or press **Ctrl+Alt+Y** to end the session. Check uncertain transcripts inline.
+
+For a wake phrase instead, follow these steps.
+
+1. Open **Settings → Yuri**. This section also contains microphone tests, voice settings, window sharing and shortcuts.
 2. Choose **Hey Yuri** to enable local wake listening for this session. Wait for **Say “Hey Yuri”**.
 3. Say **“Hey Yuri”** on its own. When the status changes to **Listening**, ask **“What time is it?”**.
 4. Wait for the reply. After a brief pause, Yuri listens for the wake phrase again. Choose **Pause voice** or press **Ctrl+Alt+Y** when finished.

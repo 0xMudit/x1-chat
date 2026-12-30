@@ -14,7 +14,7 @@ button:disabled{opacity:.5}#stop{background:#943c25}#send{background:#ff895d;col
 input{flex:1;min-width:0;background:#0d0f15;border:1px solid #424754}input::placeholder{color:#afaebc}
 #status{margin:7px 0;line-height:17px;height:68px;overflow:auto;color:#e2d8d2;overflow-wrap:anywhere}
 footer{margin-top:8px;justify-content:space-between;font-size:12px}small{color:#c4c7d3;font-size:11px}
-</style></head>
+body[data-active="yes"] b:before{display:inline-block;color:#ff9867;animation:pulse 1.35s ease-in-out infinite}@keyframes pulse{50%{transform:scale(1.4);opacity:.65}}@media(prefers-reduced-motion:reduce){body[data-active="yes"] b:before{animation:none}}\n</style></head>
 <body><header><b id="title">Yuri</b><button id="show">Open X1</button><button id="stop">Stop · Ctrl+Alt+Y</button></header>
 <section id="panel" hidden><p id="status" role="status"></p>
 <form id="ask"><input id="prompt" maxlength="1000" placeholder="Ask Yuri…" aria-label="Background request" autocomplete="off"><button id="send">Send</button></form>

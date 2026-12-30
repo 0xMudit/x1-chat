@@ -53,8 +53,8 @@ export default async function DownloadPage() {
       <section className="upgrade-beta" aria-labelledby="existing-install">
         <div>
           <h2 id="existing-install">Updating on Windows</h2>
-          <p>Coming from Beta 19? Leave X1 installed. Beta 20 uses a small patch to reuse matching app files on your PC. If they differ, X1 downloads the app-only update and keeps your model.</p>
-          <p>Beta 4 and later download updates in the background and keep your Qwen model. Leave the app running while online, then choose <strong>Restart to update</strong> or quit X1 Chat from the tray.</p>
+          <p>Coming from Beta 22? Keep X1 installed. It checks GitHub in the background. Quit normally after the download finishes to apply Beta 23. Matching installations use a smaller patch. If they differ, X1 downloads the app-only update and keeps your model.</p>
+          <p>Choose <strong>Update</strong> when the verified update is ready or <strong>Later</strong> to keep working. Beta 4 and later download updates in the background and keep your Qwen model. Leave the app running while online, then choose <strong>Restart to update</strong> or quit X1 Chat from the tray.</p>
           <p>In Beta 14 or later, open the three dots beside Settings and choose <strong>Check for updates</strong> to check immediately.</p>
           <p>On Beta 3, close X1 Chat and run this one-time upgrade. It keeps your local model and chats. If the model is missing, use the full installer above.</p>
         </div>

@@ -115,6 +115,10 @@
 }
 
 /* ── Markdown message content ── */
+.plugin-results .msg-content :is(pre, pre code, p) { white-space: pre-wrap; overflow-wrap: anywhere; }
+.plugin-results .msg-content ul { list-style: disc; }
+.plugin-results .msg-content ol { list-style: decimal; }
+
 .msg-content {
   white-space: normal;
   line-height: 1.7;

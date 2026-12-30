@@ -1,17 +1,24 @@
 'use client'
-import {useLayoutEffect,useRef,useState,type RefObject,type KeyboardEvent,type CSSProperties} from 'react'
+import {useLayoutEffect,useMemo,useRef,useState,type RefObject,type KeyboardEvent,type CSSProperties} from 'react'
 import {createPortal} from 'react-dom'
 import {ArrowUpLeft,History,Search,Sparkles} from 'lucide-react'
+import {useStore} from '@/store'
 import {useDesk} from '@/lib/workspace'
 import {predict} from '@/lib/predictions'
 
 export function usePredictions(ref:RefObject<HTMLTextAreaElement|null>, online:boolean, temporary:boolean, blocked:boolean){
-  const {suggestions,memoryOn,memories}=useDesk()
+  const {suggestions,memoryOn,learnSuggestions,promptHistory,folders}=useDesk()
+  const chat=useStore(s=>s.activeId)
+  const pending=useStore(s=>s.pendingCategory)
+  const category=chat?folders[chat]:pending
   const [query,setQuery]=useState('')
   const [selected,select]=useState(-1)
   const [style,position]=useState<CSSProperties>({})
   const list=useRef<HTMLDivElement>(null)
-  const items=suggestions && !blocked && query ? predict(query,online,memoryOn&&!temporary?memories:[]) : []
+  const personalized=memoryOn && learnSuggestions && !temporary
+  const items=useMemo(()=>suggestions && !blocked && query
+    ? predict(query,online,personalized?promptHistory:[],{chat:chat||undefined,category,folders}) : [],
+    [suggestions,blocked,query,online,personalized,promptHistory,chat,category,folders])
   const visible=!!items.length
   const active=selected<items.length ? selected : -1
   function close(){setQuery('');select(-1)}
@@ -66,13 +73,13 @@ export function usePredictions(ref:RefObject<HTMLTextAreaElement|null>, online:b
     <div className="plugin-popup prompt-predictions" ref={list} style={style} id="prompt-options"
       role="listbox" aria-label="Prompt suggestions" onMouseDown={e=>e.preventDefault()}>
       <div className="prediction-heading">Suggestions <span><kbd>Tab</kbd> Complete</span></div>
-      {items.map(({text,recent},i)=>{
+      {items.map(({text,recent,label},i)=>{
         const Icon=recent?History:online?Search:Sparkles
         return <button key={text} type="button" role="option" aria-selected={active===i} id={'prompt-option-'+i}
           tabIndex={-1} onClick={()=>choose(i)} title={text}>
           <Icon size={16} aria-hidden/>
           <span className="min-w-0 flex-1 truncate">{query}<b>{text.slice(query.length)}</b></span>
-          {recent && <small>Recent</small>}<ArrowUpLeft size={16} aria-hidden/>
+          {recent && <small>{label}</small>}<ArrowUpLeft size={16} aria-hidden/>
         </button>
       })}
     </div>,document.body)

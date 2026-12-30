@@ -12,7 +12,7 @@ async function initialModel({starter, saved, storage, free, validFile}){
   } catch { return starter }
 }
 
-function nativeLoader({runtime, cancel, fallback, visible, launch=spawn}){
+function nativeLoader({runtime, version = "", cancel, fallback, visible, launch=spawn}){
   let closed=false, timer, child
   const fail=()=>{
     if(closed)return
@@ -23,7 +23,7 @@ function nativeLoader({runtime, cancel, fallback, visible, launch=spawn}){
     fallback()
   }
   try{
-    child=launch(path.join(runtime,'X1Loader.exe'),[],{
+    child=launch(path.join(runtime,'X1Loader.exe'),[version],{
       cwd:runtime, windowsHide:true, stdio:['pipe','pipe','ignore']
     })
   }catch{fail();return}
