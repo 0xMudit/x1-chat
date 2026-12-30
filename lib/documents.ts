@@ -6,7 +6,7 @@ export async function extract(file:File):Promise<SourceFile>{
   const data=await file.arrayBuffer()
   pages=await new Promise<string[]>((resolve,reject)=>{
     const worker=new Worker('/yuri/pdf.mjs',{type:'module'})
-    const timer=setTimeout(()=>finish('PDF processing timed out.'),40000)
+    const timer=setTimeout(()=>finish('PDF processing timed out.'),70000)
     function finish(error?:string,values?:string[]){worker.terminate();clearTimeout(timer);if(error||!values)reject(Error(error||'Unreadable PDF.'));else resolve(values)}
     worker.onmessage=({data})=>finish(data.error,data.pages)
     worker.onerror=()=>finish('Could not open this PDF locally.')
@@ -33,6 +33,13 @@ export function evidence(source:SourceFile,question:string,budget=4800){
     if(part.trim())snippets.push({page:index+1,text:part,score})
    }
  })
- const chosen=snippets.sort((a,b)=>b.score-a.score).slice(0,Math.ceil(budget/900))
+ const ranked=snippets.sort((a,b)=>b.score-a.score)
+ const seen=new Set<number>()
+ const first=ranked.filter(row=>{
+   if(seen.has(row.page))return false
+   seen.add(row.page);return true
+ })
+ // Prefer multiple matching pages before repeating one overlapping passage.
+ const chosen=[...first.filter(row=>row.score>0),...ranked.filter(row=>row.score===0||!first.includes(row))].slice(0,Math.ceil(budget/900))
  return chosen.map(v=>'[p. '+v.page+'] '+v.text).join('\n').slice(0,budget)
 }

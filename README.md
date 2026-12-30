@@ -2,7 +2,7 @@
 
 **Chat with a local model. Ask Yuri to help across Windows apps.** Draft a reply, ask about an image or move text between two windows you approve. Local chat works without an account, API key or Ollama.
 
-[Windows Beta 24](https://x1-chat-0x-mudit.vercel.app/download) · [Android beta](https://x1-chat-0x-mudit.vercel.app/download#android) · [Build from source](#build-from-source-on-windows-x64) · [Roadmap](https://x1-chat-0x-mudit.vercel.app/roadmap) · [Discussions](https://github.com/0xMudit/x1-chat/discussions)
+[Windows Beta 25](https://x1-chat-0x-mudit.vercel.app/download) · [Android beta](https://x1-chat-0x-mudit.vercel.app/download#android) · [Build from source](#build-from-source-on-windows-x64) · [Roadmap](https://x1-chat-0x-mudit.vercel.app/roadmap) · [Discussions](https://github.com/0xMudit/x1-chat/discussions)
 
 [![Watch Hey Yuri, a 30-second Windows demo](website/public/yuri-poster.jpg)](https://x1-chat-0x-mudit.vercel.app/#watch-yuri)
 
@@ -15,6 +15,17 @@ X1 Chat runs locally on Windows. First launch downloads about 615 MiB for Qwen3.
 Start with [a screen reader label for Yuri](https://github.com/0xMudit/x1-chat/issues/331), [a hint for file attachments](https://github.com/0xMudit/x1-chat/issues/536) or [a model catalog example](https://github.com/0xMudit/x1-chat/issues/465). Check the issue for recent activity and leave a short comment with your plan. The core tests run without a model or microphone.
 
 [Find a first issue by topic](https://x1-chat-0x-mudit.vercel.app/contributors#start) · [Set up your fork](CONTRIBUTING.md) · [Ask for guidance](https://github.com/0xMudit/x1-chat/discussions/categories/q-a)
+
+## Beta 25 · Pick up where you left off
+
+- Use Ctrl+Shift+Space on Windows for a temporary local question. Keep up to eight saved chat tabs and queue up to five local follow-ups per chat.
+- Select Auto to choose among compatible installed models. Import a trusted single-file text GGUF or choose automatic idle unloading in Settings.
+- Open Today for reminders and drafts. Press Ctrl+K for privacy controls, spreadsheet analysis, Google drafts or Canvas exports to DOCX and PPTX.
+- Code can keep an encrypted project index on Windows. Reselect the folder to refresh it. PDF excerpts now cover up to 300 pages. Research includes available scholarly abstracts.
+- Yuri supports read-only shared windows, Windows OCR on approved snapshots, continuing local voice follow-ups and reviewed recovery of eligible remaining steps. Scheduled requests open for review.
+- Existing Beta 24 installs can use a smaller patch when the installed files match. Quit normally to apply a staged update. Both update paths reuse the local model.
+
+[Beta 25 features and limits](docs/beta25.md)
 
 ## Beta 24 · Compare and organize
 

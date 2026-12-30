@@ -1,6 +1,7 @@
 'use client'
 import { useCallback, useEffect, useState } from 'react'
 import { Check, ChevronDown, Cpu, Download } from 'lucide-react'
+import {useDesk,saveDesk} from '@/lib/workspace'
 import {useApi,selectApi} from '@/lib/api-models'
 import { useStore } from '@/store'
 import { Button } from './ui/button'
@@ -21,6 +22,7 @@ export function ModelPicker() {
   const {items,selected}=useApi()
   const temporary=useStore(s=>s.activeId?.startsWith('temp-'))
   const api=temporary?undefined:selected
+  const auto=useDesk(s=>s.autoLocal)
   const [routing,route]=useState(false)
   const { selectedModel, setSelectedModel, generating } = useStore()
   const [open, setOpen] = useState(false)
@@ -58,7 +60,7 @@ export function ModelPicker() {
       const result = await window.yuri.selectModel(id)
       if (result.id) setSelectedModel(result.id)
       if (result.error) setError(result.error)
-      else {selectApi(); setOpen(false)}
+      else {saveDesk({autoLocal:false});selectApi(); setOpen(false)}
     } catch { setError('Could not switch models. Reopen X1 Chat to try again.') }
     finally {
       useStore.setState({ changingModel: false })
@@ -83,7 +85,7 @@ export function ModelPicker() {
   return <>
     <button type="button" className="model-picker" aria-label="Choose model" aria-haspopup="dialog"
       title={progress ? progress.stage + ' ' + progress.id : 'Choose model'} onClick={() => { setOpen(true); void refresh() }}>
-      <Cpu size={16} /><span>{progress ? progress.stage + ' ' + percent + '%' : api?.model||selectedModel}</span><ChevronDown size={13} />
+      <Cpu size={16} /><span>{progress ? progress.stage + ' ' + percent + '%' : api?.model||((auto?"Auto · ":"")+selectedModel)}</span><ChevronDown size={13} />
     </button>
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="max-h-[90dvh] max-w-[600px] overflow-y-auto">
@@ -99,7 +101,11 @@ export function ModelPicker() {
           </>}
           {api && <Button variant="outline" disabled={generating} onClick={()=>{selectApi();setOpen(false)}}>Use local model</Button>}
         </div>
-        <strong>Local models</strong>
+        <div className="flex flex-wrap items-center justify-between"><strong>Local models</strong>
+          <Button size="sm" disabled={busy||generating||!!progress} variant="outline" onClick={()=>manage('import')}>Import GGUF</Button>
+        </div>
+        <p className="text-xs text-muted-foreground">Import copies a trusted single-file text model onto this PC. Compatibility is checked when you load it. Keep the original.</p>
+        <label className="flex items-start gap-3 rounded-xl border p-3 text-sm"><input type="checkbox" className="mt-1 accent-primary" checked={auto&&!api} disabled={busy||generating||!!progress} onChange={e=>{if(e.target.checked)selectApi();saveDesk({autoLocal:e.target.checked})}}/><span>Auto · Installed models only<small className="mt-1 block text-muted-foreground">Use a small model for quick questions, the recommended fit for complex work and vision for images. No automatic downloads.</small></span></label>
         {info?.recommended&&<div className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <span>Best fit for this PC · {info.recommended}</span>
           <Button variant="outline" size="sm" disabled={busy||generating||!!progress||routing} onClick={async()=>{

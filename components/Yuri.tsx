@@ -51,6 +51,8 @@ export function Yuri({home=false}:{home?:boolean}) {
   const [windows,setWindows]=useState<Target[]|null>(null)
   const [apps,setApps]=useState<SharedApp[]>([])
   const [multi,setMulti]=useState(false)
+  const [readOnly,restrict]=useState<string[]>([])
+  const [extracted,extract]=useState('')
   const [chosen,setChosen]=useState<string[]>([])
   const [webResult,setWebResult]=useState('')
   const [webStatus,setWebStatus]=useState('')
@@ -67,6 +69,7 @@ export function Yuri({home=false}:{home?:boolean}) {
     setRecent(items=>[stamp+' · '+kind+' · '+summary,...items].slice(0,20))
   }
   const [view,setView]=useState<View>()
+  useEffect(()=>{extract('')},[view])
   const [steps,setSteps]=useState<Step[]>()
   const [progress,setProgress]=useState(0)
   const history=useRef<Turn[]>([])
@@ -194,7 +197,7 @@ export function Yuri({home=false}:{home?:boolean}) {
 
       if(mode==='start'){
         setPhase('approval')
-        const result=await api.startTasks(chosen)
+        const result=await api.startTasks(chosen,readOnly)
         if(!current())return
         if('error' in result)throw Error(result.error)
         setResumable(false)
@@ -207,6 +210,7 @@ export function Yuri({home=false}:{home?:boolean}) {
         return
       }
       if(mode==='choose'||mode==='multi') {
+        restrict([]);extract('')
         setMulti(mode==='multi')
         setChosen([])
         const result=await api.windows()
@@ -263,6 +267,7 @@ export function Yuri({home=false}:{home?:boolean}) {
         if(!current())return
         history.current=[...history.current.slice(-8),{role:'user',content:text},{role:'assistant',content:answer}]
         await respond(answer)
+        if(current()&&live&&desk.followWake){followUntil.current=Date.now()+9000;setHint('Listening for a local follow-up…')}
         return
       }
       if(uncertain) {
@@ -371,7 +376,7 @@ export function Yuri({home=false}:{home?:boolean}) {
       await respond(result)
       if(current()&&live&&wakeMode&&desk.followWake&&action.question&&!view&&!apps.length){
         followUntil.current=Date.now()+9000
-        setHint('Listening for one follow-up…')
+        setHint('Listening for a local follow-up…')
       }
     } catch(e) {
       if(current()) {
@@ -445,6 +450,15 @@ export function Yuri({home=false}:{home?:boolean}) {
     window.addEventListener('keydown',escape)
     return ()=>window.removeEventListener('keydown',escape)
   },[open,stop])
+  useEffect(()=>{
+    const ready=(event:Event)=>{
+      const text=(event as CustomEvent).detail
+      if(typeof text!=='string'||!text||busy||live||input||(!desk.templates.includes(text)&&!desk.reminders.some(r=>r.task===text))){setHint('Finish the current request before loading another.');return}
+      setInput(text);setReview(true);setOpen(true);setHint('Check the request and selected apps before running.')
+    }
+    window.addEventListener('x1-routine',ready)
+    return ()=>window.removeEventListener('x1-routine',ready)
+  },[busy,live,input,desk.templates,desk.reminders])
   if(!enabled) return null
   function pauseVoice() {
     active.current++
@@ -452,6 +466,15 @@ export function Yuri({home=false}:{home?:boolean}) {
     setPhase('idle')
     setWakeMode(false)
     setLive(false)
+  }
+  async function recovery(op:'save'|'restore'|'forget'){
+    try{
+      if(op==='save'&&!await confirmAction('Keep remaining steps for 24 hours?', 'Save on this PC',{label:'Yuri',note:'Replaces any saved steps. Includes typed text and control names, encrypted on this PC. Select the same apps in order and review before resuming.'}))return
+      const r=await window.yuri!.checkpoint(op)
+      if('error' in r){setHint(r.error);return}
+      if(op==='restore'){setResumable(true);setReview(true)}
+      setHint(op==='save'?'Steps saved for 24 hours.':op==='restore'?'Review the windows and resume when ready.':'Saved steps deleted.')
+    }catch{setHint('Could not access saved steps. Check Windows encryption and app access.')}
   }
   const session=busy || live || !!view || !!apps.length
   const locked=busy || !!steps || !!windows
@@ -485,6 +508,7 @@ export function Yuri({home=false}:{home?:boolean}) {
           <button type="button" className="text-xs text-muted-foreground underline" onClick={()=>window.dispatchEvent(new Event('x1-yuri'))}>Yuri settings</button>
           <button type="button" className="px-1" onClick={()=>{stop();setOpen(false)}}>{session?'Stop':'Close'}</button>
         </div>
+        {phase==='talking'&&<button type="button" className="text-primary" onClick={()=>quiet()}>Interrupt reply</button>}
         {request && <p className="mt-1 truncate text-muted-foreground">{request}</p>}
         {(hint||reply||webStatus||taskStatus) && <p className="mt-1 max-h-24 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere]" aria-live="polite">{hint||webStatus||taskStatus||reply}</p>}
         {(steps||windows) && <button type="button" className="text-primary" onClick={()=>window.dispatchEvent(new Event('x1-yuri'))}>Review in Yuri settings</button>}
@@ -537,9 +561,9 @@ export function Yuri({home=false}:{home?:boolean}) {
           <div className="flex items-center gap-2"><Layers size={15} className="text-primary"/><strong>Hands-free tasks</strong>
             <span className="ml-auto text-muted-foreground">{apps.length} shared</span></div>
           <div className="grid grid-cols-2 gap-1.5">
-            {apps.map(({name,access},i)=><div key={i} className="rounded-md bg-muted px-2 py-1.5">
+            {apps.map(({name,access,readOnly:limited},i)=><div key={i} className="rounded-md bg-muted px-2 py-1.5">
               {name!=='Access removed'&&<button className="float-right text-xs" disabled={!interactive} onClick={async()=>{if(await window.yuri?.remove(i+1))setApps(old=>old.map((v,n)=>n===i?{name:'Access removed',access:null}:v));else setHint('Stop the running task before removing an app.')}}>Remove</button>}
-              <div title={name} className="truncate"><b className="text-primary">App {i+1}</b> · {name}</div>
+              <div title={name} className="truncate"><b className="text-primary">App {i+1}</b> · {name}{limited?' · Read only':''}</div>
               {access && <div className="text-muted-foreground">{access.controls
                 ? access.controls+' controls · '+access.fields+' editable fields at start'
                 : 'No Windows controls found. Try “Summarize app '+(i+1)+'”.'}</div>}
@@ -555,6 +579,10 @@ export function Yuri({home=false}:{home?:boolean}) {
             }
           }}>Save completed command</Button>}
           {taskStatus && <p className="text-primary" role="status">{taskStatus}</p>}
+          {!activeId?.startsWith('temp-')&&<div className="flex flex-wrap gap-2">
+           <Button size="sm" variant="outline" disabled={!interactive||taskRunning} onClick={()=>void recovery(resumable?'save':'restore')}>{resumable?'Save remaining steps':'Load saved steps'}</Button>
+           <Button size="sm" variant="ghost" onClick={()=>void recovery('forget')}>Forget saved steps</Button>
+          </div>}
           {resumable&&!taskRunning&&<Button size="sm" variant="outline" disabled={!interactive} onClick={()=>void handle('resume task','dock')}>Review &amp; resume</Button>}
           {taskRunning && <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" variant="outline" onClick={async()=>setTaskPaused(!!await window.yuri?.pauseTask(!taskPaused))}>
@@ -579,6 +607,7 @@ export function Yuri({home=false}:{home?:boolean}) {
               </button>
             })}
           </div>
+          {chosen.filter(t=>!t.startsWith('new:')).map(t=><label key={t} className="flex items-center gap-2 text-xs"><input type="checkbox" checked={readOnly.includes(t)} onChange={e=>restrict(e.target.checked?[...readOnly,t]:readOnly.filter(x=>x!==t))}/>App {chosen.indexOf(t)+1} · Read only</label>)}
           <Button size="sm" className="w-full" disabled={!chosen.length||busy} onClick={()=>void handle(undefined,'start')}>Start hands-free session</Button>
         </div>}
         {windows && !multi && <div className="rounded-xl border p-3 text-sm">
@@ -603,6 +632,11 @@ export function Yuri({home=false}:{home?:boolean}) {
           </div>
         </div>}
         <div aria-live="polite" className="space-y-2 text-sm">
+          {view?.image&&<><Button variant="outline" size="sm" disabled={busy} onClick={async()=>{
+            const image=view.image!
+            try{extract(await window.yuri!.ocr(image)||'No text recognized.')}catch{extract('Check that an OCR language is installed in Windows.')}
+          }}>Read snapshot text</Button>
+          {extracted&&<pre className="max-h-40 overflow-auto whitespace-pre-wrap text-xs">{extracted}</pre>}</>}
           {request && <p className="break-words text-muted-foreground">{request}</p>}
           {reply && <p className="break-words leading-relaxed">{reply}</p>}
           {hint && <p className="text-primary">{hint}</p>}

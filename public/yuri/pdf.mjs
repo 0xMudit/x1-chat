@@ -8,14 +8,14 @@ self.window={}
 try{self.pdfjsWorker=await import('/offline/pdf.worker.min.mjs')}finally{delete self.window}
 
   const doc=await pdf.getDocument({data,isEvalSupported:false,useSystemFonts:false,disableFontFace:true,stopAtErrors:true}).promise
-  if(doc.numPages>120)throw Error('Choose a PDF with up to 120 pages.')
+  if(doc.numPages>300)throw Error('Choose a PDF with up to 300 pages.')
   const pages=[]
   let size=0
   for(let i=1;i<=doc.numPages;i++){
     const p=await doc.getPage(i),contents=await p.getTextContent()
     const text=contents.items.map(item=>item.str||'').join(' ').replace(/\s+/g,' ').trim()
     size+=text.length
-    if(size>800000)throw Error('The extracted text exceeds 800,000 characters.')
+    if(size>2000000)throw Error('The extracted text exceeds 2,000,000 characters.')
     pages.push(text);p.cleanup()
   }
   await doc.destroy();self.postMessage({pages})

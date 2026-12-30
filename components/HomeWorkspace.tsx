@@ -97,6 +97,7 @@ export function HomeWorkspace({ children, onMemory }: { children?: ReactNode; on
       </section>
       <div className="home-privacy">
         <span><Lock size={13} aria-hidden="true" />{temporary ? 'Temporary chat' : cloud ? 'API chat · Text shared with provider' : 'Chats stay on this device'}</span>
+        {!temporary&&<button type="button" onClick={()=>window.dispatchEvent(new CustomEvent('x1-commands',{detail:'today'}))}><CalendarDays size={14}/>Today</button>}
         {!temporary && !cloud && onMemory && <button type="button" onClick={onMemory} title="Manage local memory">
           <Brain size={14} aria-hidden="true" />Memory {memoryOn ? 'on' : 'off'}
         </button>}

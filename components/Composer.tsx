@@ -10,6 +10,8 @@ import { MAX_IMAGES } from '@/lib/validate'
 import { Button } from '@/components/ui/button'
 import {ImageTools} from './ImageTools'
 import {SkillPicker} from './Skills'
+import {enqueue} from '@/lib/session'
+import {Outbox} from './ChatTabs'
 import {useApi} from '@/lib/api-models'
 import { ModelPicker } from './ModelPicker'
 import { usePredictions } from './usePredictions'
@@ -229,14 +231,23 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
       setAttachError('Use a local chat model for attachments. Remove attachments to continue here.')
       return
     }
-    if (!text || generating || !online || changing) return
+    if (!text || !online || changing) return
+    if(generating){
+      if(!activeId||api||source||attachments.length||loading||!enqueue(activeId,text)){
+        setAttachError('Queue up to five short local text questions in a saved chat. Attachments, tools and API requests need a separate send.')
+        return
+      }
+      recall.current=undefined
+      draft(key,'');ta.value='';measure('');resize();setHasText(false);setAttachError('');predictions.close()
+      return
+    }
     if ((source||attachments.length)&&/(?:^|\s)@[a-z][\w-]*(?=\s|:|$)/i.test(text)) {
       setAttachError('Plugins receive text only. Remove the attachment or the @mention first.')
       return
     }
     plugins.close()
     predictions.close()
-    if (attachments.length && window.yuri?.modelLibrary && useStore.getState().selectedModel !== 'Qwen3.5-0.8B') {
+    if (attachments.length && window.yuri?.modelLibrary && useStore.getState().selectedModel !== 'Qwen3.5-0.8B' && !useDesk.getState().autoLocal) {
       setAttachError('Choose Qwen3.5-0.8B to send pictures.')
       return
     }
@@ -304,6 +315,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
 
   return (
     <div className={home?'home-composer':'thread-composer'}>
+      {activeId&&<Outbox id={activeId}/>}
       {plugins.panel || predictions.panel}
       {attachError && (
         <div className="mx-auto mb-2 flex max-w-[772px] items-center gap-2 rounded-xl border border-destructive/25 bg-destructive/10 px-3 py-2 text-xs text-destructive">
@@ -443,6 +455,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
             <ModelPicker />
           </div>
           <div id="yuri-slot" className="yuri-slot"/>
+          {generating && hasText && !api && !source && !attachments.length && !activeId?.startsWith('temp-') && <Button type="submit" size="sm" variant="secondary">Queue</Button>}
           {generating ? (
             <Tooltip>
               <TooltipTrigger asChild>

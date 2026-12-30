@@ -141,6 +141,12 @@ function prompt(request,views) {
   ]
 }
 
+function checkAccess(plan,apps){
+  for(const step of plan){
+    if(apps[step.app-1]?.readOnly&&!['read','describe','wait'].includes(step.op))
+      throw Error('App '+step.app+' is read-only. Share it again to allow actions.')
+  }
+}
 function workspace({apps,invoke=native,launch,confirm,progress,model}) {
   let active=1, running=false,paused=false,resume
   let saved, expiry
@@ -187,6 +193,22 @@ function workspace({apps,invoke=native,launch,confirm,progress,model}) {
       })
     })
     return [...new Set(['cancel task','resume task',...phrases])].slice(0,200)
+  }
+  function exportRemaining(){
+    if(!saved || running || Date.now()>saved.until)return
+    // Never store pixels, copied values, window handles, control IDs or past writes.
+    const steps=saved.plan.slice(saved.log.length).map(({app,op,target,text})=>({app,op,target,text}))
+    if(steps.some(s=>s.op==='click'||s.op==='paste'||s.op==='move'||(!s.target&&s.op==='write')))return
+    return {steps,count:apps.length,completed:saved.log.length}
+  }
+  function restoreRemaining(data){
+    if(running||!data||data.count!==apps.length||!Array.isArray(data.steps))throw Error('Choose the same number of windows in the original order.')
+    const plan=validatePlan(data.steps,apps,data.steps.map(s=>s.text||'').join(' '))
+    checkAccess(plan,apps)
+    clearSaved()
+    saved={plan,log:[],writes:[],memory:'',generated:false,proposed:true,until:Date.now()+900000}
+    expiry=setTimeout(clearSaved,900000)
+    expiry.unref?.()
   }
   async function run(request) {
     if(running)throw Error('A task is already running.')
@@ -256,6 +278,7 @@ function workspace({apps,invoke=native,launch,confirm,progress,model}) {
         const preview=plan.map(s=>'App '+s.app+' · '+s.op+' '+JSON.stringify(s.target)+(s.text?' ← '+JSON.stringify(s.text):'')).join('\n')
         await approve('Check the local model’s proposed actions.\n'+preview)
       }
+      checkAccess(plan,apps)
       const start=log.length
       for(const [index,step] of plan.entries()){
         if(index<start)continue
@@ -351,6 +374,6 @@ function workspace({apps,invoke=native,launch,confirm,progress,model}) {
     }
     return access
   }
-  return {run,stop,commands,prepare,remove,pause}
+  return {run,stop,commands,prepare,remove,pause,exportRemaining,restoreRemaining}
 }
-module.exports={parseTask,resolveControl,validatePlan,modelPlan,prompt,infer,workspace}
+module.exports={checkAccess,parseTask,resolveControl,validatePlan,modelPlan,prompt,infer,workspace}

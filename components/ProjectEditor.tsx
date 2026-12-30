@@ -16,6 +16,7 @@ export function ProjectEditor(){
  const [open,show]=useState(false),[folder,set]=useState<Folder>(),[files,select]=useState<Record<string,string>>({})
  const [key,pick]=useState(''),[question,ask]=useState(''),[text,write]=useState(''),[search,filter]=useState('')
  const [reply,tell]=useState(''),[busy,wait]=useState(false)
+ const [savedIndex,saved]=useState(false)
  const [indexed,indexCount]=useState<number>()
  const abort=useRef<AbortController>()
  const diff=changeLines(files[key]||'',text)
@@ -51,18 +52,18 @@ export function ProjectEditor(){
  <button onClick={()=>show(true)} className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 hover:bg-accent"><FileCode2 size={14}/>Code</button>
  <Dialog open={open} onOpenChange={v=>{if(!v)abort.current?.abort();show(v)}}><DialogContent className="max-h-[94vh] max-w-[94vw] gap-3 overflow-y-auto sm:max-w-[1050px]">
  <DialogTitle>Local project</DialogTitle><DialogDescription>Select UTF-8 files to share with the local model. Review one target at a time. No commands run.</DialogDescription>
- <div className="flex items-center gap-3 text-sm"><Button size="sm" disabled={busy} onClick={()=>void run(async()=>{
+ <div className="flex flex-wrap items-center gap-3 text-sm"><Button size="sm" disabled={busy} onClick={()=>void run(async()=>{
  if(!window.yuriFiles)throw Error('Open the installed Windows app.')
  if(changed&&!await confirmAction('Discard your changes?', 'Discard', {kind:'danger',label:'Code',note:'This proposal has not been saved to the file.'}))return
- const d=await window.yuriFiles({op:'open'});if(d){set(d);reset()}
+ const d=await window.yuriFiles({op:'open'});if(d){set(d);reset();indexCount(d.indexed);saved(d.indexed!==undefined)}
  })}>Open folder</Button>
  {folder&&<><strong>{folder.name} · {folder.files.length} files</strong><button disabled={busy} onClick={async()=>{if(changed&&!await confirmAction('Discard your changes?', 'Discard', {kind:'danger',label:'Code',note:'This proposal has not been saved to the file.'}))return;void window.yuriFiles?.({op:'close'});set(undefined);reset()}}>Forget folder</button></>}</div>
  {folder&&<div className="space-y-2 rounded-xl border p-3 text-sm">
  <div className="flex flex-wrap items-center gap-3"><Button size="sm" variant="outline" disabled={busy} onClick={()=>void run(async()=>{
  indexCount(undefined)
- const result=await window.yuriFiles!({op:'index'});indexCount(result.count)
+ const result=await window.yuriFiles!({op:'index'});indexCount(result.count);saved(!!result.saved)
  })}>{indexed===undefined?'Index folder locally':'Refresh index'}</Button>
- <span>{indexed===undefined?'Session only · up to 600 listed text files or 12 MB':indexed+' of '+folder.files.length+' files indexed · local model only'}</span></div>
+ <span>{indexed===undefined?'Up to 600 files or 12 MB · saves an encrypted index on this PC when available. Forget folder deletes it.':indexed+' of '+folder.files.length+' files indexed · '+(savedIndex?'Encrypted on this PC · reselect folder to refresh':'Session only')}</span></div>
  {!!indexed&&<div className="flex gap-2"><input placeholder="Ask about indexed files…" maxLength={1200} value={question} className="flex-1 rounded-lg border bg-background p-2" onChange={e=>ask(e.target.value)}/><Button disabled={busy||!question.trim()} onClick={()=>void run(()=>submit(false,true))}>Ask folder</Button></div>}
  {busy&&<button onClick={()=>{abort.current?.abort();indexCount(undefined);void window.yuriFiles?.({op:'clear'})}}>Stop and clear index</button>}
  </div>}
@@ -78,11 +79,14 @@ export function ProjectEditor(){
  <div className="min-w-0 space-y-2">
  <div className="flex flex-wrap gap-2">{Object.keys(files).map(f=><button className="max-w-full truncate rounded-md bg-secondary p-1 text-xs" key={f} disabled={busy} onClick={async()=>{if(f===key&&changed&&!await confirmAction('Discard your changes?', 'Discard', {kind:'danger',label:'Code',note:'This proposal has not been saved to the file.'}))return;const copy={...files};delete copy[f];select(copy);if(key===f)choose(Object.keys(copy)[0]||'',copy)}}>{f} ×</button>)}</div>
  {key&&<><label className="block truncate">Target · {key}</label>
+ <div className="flex flex-wrap gap-2">
+ {['Explain this file with line references','Review for bugs and suggest regression tests','Identify performance bottlenecks and explain the tradeoffs'].map(q=><button key={q} className="rounded-md border px-2 py-1 text-xs hover:bg-secondary" disabled={busy} onClick={()=>ask(q)}>{q.startsWith('Explain')?'Explain file':q.startsWith('Review')?'Review for bugs':'Check performance'}</button>)}
+ </div>
  <textarea spellCheck={false} className="h-44 w-full rounded-xl border bg-background p-3 font-mono text-xs" value={text} onChange={e=>write(e.target.value)} disabled={busy}/>
  {changed&&<div className="rounded-xl border p-2 text-xs">Review from line {diff.start}<pre className="max-h-44 overflow-auto"><span className="text-red-400">{diff.removed.map(l=>'- '+l+'\n')}</span><span className="text-green-500">{diff.added.map(l=>'+ '+l+'\n')}</span></pre>
  <Button size="sm" disabled={busy||!text.trim()} onClick={()=>void run(async()=>{
  const backup=await window.yuriFiles!({op:'save',key,text,expected:files[key]})
- if(backup){select({...files,[key]:text});tell('Saved. Original copy at '+backup)}
+ if(backup){select({...files,[key]:text});indexCount(undefined);tell('Saved. Original copy at '+backup)}
  })}>Review &amp; save</Button> <button disabled={busy} onClick={()=>write(files[key])}>Discard</button></div>}
  <textarea className="w-full rounded-xl border bg-background p-2" placeholder="Explain this function or propose a change…" maxLength={1400} value={question} onChange={e=>ask(e.target.value)}/>
  <div className="flex gap-2">{busy?<Button size="sm" onClick={()=>abort.current?.abort()}>Stop</Button>:['Ask','Suggest edit'].map((s,i)=><Button key={s} size="sm" disabled={!question.trim()||!!changed} onClick={()=>void run(()=>submit(i===1))}>{s}</Button>)}</div></>}

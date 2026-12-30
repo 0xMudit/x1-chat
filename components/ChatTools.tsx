@@ -4,6 +4,8 @@ import {Bookmark,Command,FileText,Mic,Search,Upload} from 'lucide-react'
 import {useStore} from '@/store'
 import {saveDesk,useDesk} from '@/lib/workspace'
 import {downloadText} from '@/lib/utils'
+import {ExportOffice,Spreadsheet} from './Office'
+import {Today,Privacy,GoogleDraft} from './Today'
 import {Reminders,useReminders} from './Reminders'
 import {wordDocument} from '@/lib/calendar'
 import {Compare,Usage} from './ModelLab'
@@ -46,15 +48,17 @@ export function ChatTools(){
     root.dataset.compact=String(compact)
   },[accent,compact])
   useEffect(()=>{
-    const menu=()=>{search('');show('Commands')}
+    const menu=(e:Event)=>{search('');show((e as CustomEvent).detail==='today'?'Daily briefing':'Commands')}
     const canvas=(e:Event)=>{
       const body=(e as CustomEvent<string>).detail
       change(body.match(/\x60{3}(?:html|css|javascript|ts|python)?\s*\n([\s\S]*?)\x60{3}/i)?.[1]||body)
       setSource(body);toggle(false);show('Canvas')
     }
+    const review=()=>{show('');open('x1-yuri')}
+    window.addEventListener('x1-routine',review)
     window.addEventListener('x1-commands',menu)
     window.addEventListener('x1-canvas',canvas)
-    return ()=>{window.removeEventListener('x1-commands',menu);window.removeEventListener('x1-canvas',canvas)}
+    return ()=>{window.removeEventListener('x1-routine',review);window.removeEventListener('x1-commands',menu);window.removeEventListener('x1-canvas',canvas)}
   },[])
   useEffect(()=>{show('');change('');setSource('')},[id])
   function run(fn:()=>void){show('');requestAnimationFrame(fn)}
@@ -75,6 +79,10 @@ export function ChatTools(){
     {name:'Compare models',action:()=>show('Compare models')},
     {name:'API usage and limits',action:()=>show('API usage')},
     {name:'Reminders and calendar',action:()=>show('Reminders')},
+    {name:'Daily briefing',action:()=>show('Daily briefing')},
+    {name:'Privacy center and memory',action:()=>show('Privacy center')},
+    {name:'Analyze spreadsheet · Excel or CSV',action:()=>show('Analyze spreadsheet')},
+    {name:'Gmail draft and Google Calendar',action:()=>show('Google drafts')},
     {name:'New canvas',action:()=>{change('');setSource('');toggle(false);show('Canvas')}},
     {name:'Deep research',action:()=>run(()=>insert('Deep research on '))},
     {name:recording?'Listening…':'Dictate a prompt',action:dictate},
@@ -97,7 +105,11 @@ export function ChatTools(){
   return <Dialog open={!!page} onOpenChange={v=>{if(!v&&!recording)show('')}}>
     <DialogContent className={'max-h-[88vh] overflow-auto '+(page==='Canvas'||page==='Compare models'?'max-w-5xl':'max-w-lg')}>
       <DialogTitle className="flex items-center gap-2"><Command size={19} className="text-primary"/>{page}</DialogTitle>
-      <DialogDescription>{page==='Reminders'?'Saved separately from chats on this PC. Alerts appear in X1 while open or when you return. Export an event for another calendar.':page==='Compare models'?'Run a single prompt without chat history. Answers disappear when you close this view.':page==='API usage'?'Manage usage across your connected providers.':page==='Canvas'?'Edit a working copy. Export or insert it before closing.':page==='Library'?'Your last 50 saved prompts and replies on this PC.':'Choose a tool or type to filter. Ctrl+K opens this menu.'}</DialogDescription>
+      <DialogDescription>{page==='Reminders'?'Saved separately from chats on this PC. Alerts appear in X1 while open or when you return. Export an event for another calendar.':page==='Compare models'?'Run a single prompt without chat history. Answers disappear when you close this view.':page==='API usage'?'Manage usage across your connected providers.':page==='Canvas'?'Edit a working copy. Export or insert it before closing.':page==='Library'?'Your last 50 saved prompts and replies on this PC.':page==='Commands'?'Choose a tool or type to filter. Ctrl+K opens this menu.':'From your workspace on this PC.'}</DialogDescription>
+      {page==='Daily briefing'&&<Today close={()=>show('')}/>}
+      {page==='Privacy center'&&<Privacy close={()=>show('')}/>}
+      {page==='Analyze spreadsheet'&&<Spreadsheet/>}
+      {page==='Google drafts'&&<GoogleDraft/>}
       {page==='Reminders'&&<Reminders/>}
       {page==='Compare models'&&<Compare/>}
       {page==='API usage'&&<Usage/>}
@@ -121,6 +133,7 @@ export function ChatTools(){
           <Button onClick={()=>run(()=>insert(text))} disabled={!text.trim()}>Insert into chat</Button>
           {!temporary&&<Button variant="outline" disabled={!text.trim()||text.length>12000} onClick={()=>save(text)}><Bookmark size={16}/>Save to library</Button>}
           <Button variant="outline" onClick={()=>toggle(!previewing)}>{previewing?'Original':'Preview HTML'}</Button>
+          <ExportOffice text={text}/>
           <Button variant="outline" disabled={!text.trim()} onClick={()=>downloadText(wordDocument(text),'document.rtf','application/rtf')}>Export for Word</Button>
           <Button variant="outline" onClick={()=>downloadText(text,'canvas.txt','text/plain')}><Upload size={16}/>Export text</Button>
         </div>

@@ -1,5 +1,5 @@
 export type DesktopPrefs={keys?:string[];startup:boolean;tray:boolean;installed:boolean;unavailable:string[];error?:string}
-export type SharedApp = {name:string; access:{controls:number;fields:number}|null}
+export type SharedApp = {name:string; readOnly?:boolean; access:{controls:number;fields:number}|null}
 export type Target = {token:string; title:string}
 export type Control = {id:number; name:string; kind:string; editable:boolean}
 export type View = {id:string; title:string; controls:Control[]; image:string|null}
@@ -20,7 +20,7 @@ declare global {
       language(value?:string):Promise<{language:string;error?:string}>
       onVoiceDownload(fn:(value:number)=>void):()=>void
       pauseTask(value:boolean):Promise<boolean>
-      selectModel(id:string):Promise<{id?:string;error?:string}>
+      selectModel(id:string,installedOnly?:boolean):Promise<{id?:string;error?:string}>
       cancelModel():Promise<void>
       onModelProgress(cb:(value:import('./ModelPicker').ModelProgress|null)=>void):()=>void
       connections(input:{op:string;service?:string;kind?:string;url?:string;token?:string;tool?:string;field?:string;clientId?:string;enabled?:boolean;fixed?:Record<string,string>}):Promise<{
@@ -57,7 +57,9 @@ declare global {
       interrupt():Promise<void>
       dockStatus(state:{message:string;locked:boolean;review:boolean;voice?:string}):Promise<void>
       onDock(prompt:(text:string)=>boolean,voice:(enabled:boolean)=>void,draft:(active:boolean)=>void):()=>void
-      startTasks(tokens:string[]):Result<{apps:SharedApp[]}>
+      checkpoint(op:'save'|'restore'|'forget'):Result<{ok:boolean}>
+      ocr(image:string):Promise<string>
+      startTasks(tokens:string[],readOnly?:string[]):Result<{apps:SharedApp[]}>
       webTask(text:string):Promise<{reply:string;content?:string;log?:string[]}|undefined>
       cancelWeb():Promise<void>
       onWeb(handler:(state:{message:string;total?:number;index?:number;finished?:boolean;log:string[]})=>void):()=>void

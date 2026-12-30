@@ -206,21 +206,24 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
     catch(e){if(generation===epoch)stop(false);throw e}
   }))
 
-  register('start-tasks',safe(async tokens=>{
+  register('start-tasks',safe(async input=>{
+    const tokens=Array.isArray(input)?input:input?.tokens
+    const readOnly=Array.isArray(input?.readOnly)?input.readOnly:[]
     requireFocus()
     if(sharing || live || starting)throw Error('Stop the current session first.')
     if(!Array.isArray(tokens)||!tokens.length||tokens.length>6||new Set(tokens).size!==tokens.length)
       throw Error('Choose up to six different apps.')
     const apps=tokens.map(token=>{
+      if(readOnly.includes(token)&&String(token).startsWith('new:'))throw Error('Choose an open window for read-only access.')
       if(token==='new:Notepad'||token==='new:Calculator'){
         const inbox=token.slice(4)
         return {inbox,title:inbox+' (open on request)'}
       }
       const app=desktop.resolve(token)
       if(!app || available.get(token)!==app.title)throw Error('Choose a listed app.')
-      return {...app}
+      return {...app,readOnly:readOnly.includes(token)}
     })
-    const names=apps.map((a,i)=>(i+1)+'. '+a.title).join('\n')
+    const names=apps.map((a,i)=>(i+1)+'. '+a.title+(a.readOnly?' · Read only':' · Allow actions')).join('\n')
     if(names.length>900)throw Error('Choose fewer windows.')
     const epoch=generation
     starting=true
@@ -255,8 +258,29 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
       try{access=await taskSpace.prepare()}
       catch(e){if(epoch===generation)stop(false);throw e}
       if(epoch!==generation)throw Error('Stopped.')
-      return {apps:apps.map((a,i)=>({name:a.title,access:access[i]}))}
+      return {apps:apps.map((a,i)=>({name:a.title,access:access[i],readOnly:!!a.readOnly}))}
     }finally{starting=false}
+  }))
+  const checkpoint=require('node:path').join(appPath(),'yuri-remaining.bin')
+  register('checkpoint',safe(async op=>{
+    requireFocus()
+    const fs=require('node:fs'),vault=require('electron').safeStorage
+    if(op==='forget'){fs.rmSync(checkpoint,{force:true});return {ok:true}}
+    if(!vault.isEncryptionAvailable())throw Error('Windows encryption unavailable.')
+    if(op==='save'){
+      const data=taskSpace?.exportRemaining()
+      if(!data)throw Error('Cannot safely save these steps. Resume in this session instead.')
+      const value=JSON.stringify({...data,until:Date.now()+86400000})
+      fs.writeFileSync(checkpoint,vault.encryptString(value),{mode:0o600})
+      return {ok:true}
+    }
+    if(op!=='restore'||!taskSpace||taskBusy)throw Error('Start a new shared session first.')
+    if(!fs.existsSync(checkpoint))throw Error('No saved steps on this PC.')
+    const data=JSON.parse(vault.decryptString(fs.readFileSync(checkpoint)))
+    if(!(data.until>Date.now())){fs.rmSync(checkpoint,{force:true});throw Error('Saved steps expired.')}
+    taskSpace.restoreRemaining(data)
+    fs.unlinkSync(checkpoint)
+    return {ok:true}
   }))
   register('remove',index=>!taskBusy&&!!taskSpace?.remove(index))
   register('pause-task',value=>win.isFocused()&&taskBusy&&!!taskSpace?.pause(value))

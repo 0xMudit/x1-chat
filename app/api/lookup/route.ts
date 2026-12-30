@@ -48,7 +48,7 @@ async function search({kind,query}: Lookup, signal: AbortSignal) {
       '\n\n[Open-Meteo](https://open-meteo.com/) · [GeoNames](https://www.geonames.org/)'}
   }
   if(kind==='papers'){
-    const response=await get('https://api.crossref.org/works',{'query.bibliographic':query,rows:'5',select:'title,DOI,published'})
+    const response=await get('https://api.crossref.org/works',{'query.bibliographic':query,rows:'5',select:'title,DOI,published,abstract'})
     const raw=await response.text()
     if(raw.length>500000)throw Error()
     const data=JSON.parse(raw)
@@ -58,7 +58,8 @@ async function search({kind,query}: Lookup, signal: AbortSignal) {
       const title=paper.title?.[0],doi=paper.DOI,year=paper.published?.['date-parts']?.[0]?.[0]
       if(typeof title!=='string'||typeof doi!=='string'||!/^10\.\d{4,9}\/[-._;/:a-z0-9]+$/i.test(doi)||seen.has(doi))continue
       seen.add(doi)
-      rows.push('- ['+escapeText(title.slice(0,200))+'](https://doi.org/'+doi+')'+(Number.isInteger(year)?' · '+year:''))
+      const passage=typeof paper.abstract==='string'?paper.abstract.slice(0,5000).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,540):''
+      rows.push('- ['+escapeText(title.slice(0,200))+'](https://doi.org/'+doi+')'+(Number.isInteger(year)?' · '+year:'')+(passage?'\n\n  Abstract excerpt · '+escapeText(passage):' · Citation only'))
     }
     return {answer:rows.join('\n')}
   }

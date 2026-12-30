@@ -104,6 +104,10 @@ function attachYuri(win, url, engine) {
     channels.push(channel)
   }
   require('./synth.cjs').renderer(win,register,app)
+  register('ocr',image=>{
+    if(!win.isFocused())throw Error('Focus X1 Chat first.')
+    return require('./ocr.cjs').readText(image)
+  })
   require('./project.cjs').attach(register,win)
   require('./providers.cjs').attach(register,win,dialog,fetch,require('./api-session.cjs').vault(app,require('electron').safeStorage))
   require('./terminal.cjs').attach(register,win,dialog)
@@ -141,13 +145,13 @@ function attachYuri(win, url, engine) {
   register('barge',async value=>{
     watching?.cancel();watching=undefined
     if(value!==true||!session.live())return false
-    const guard=speech({mode:'guard',commands:['wait','stop speaking','pause Yuri'],device})
+    const guard=speech({mode:'guard',commands:['wait','stop speaking','pause Yuri','hold on','one moment','let me speak'],device})
     watching=guard
     try{const res=await guard.done;return watching===guard&&res.grammar==='commands'&&res.confidence>=0.72}
     catch{return false}finally{if(watching===guard)watching=undefined}
   })
   register('performance',async ({mode,idle})=>{
-    if(!win.isFocused()||!['Quiet','Balanced','Fast'].includes(mode)||![0,5,15,30].includes(idle))return false
+    if(!win.isFocused()||!['Quiet','Balanced','Fast'].includes(mode)||![1,0,5,15,30].includes(idle))return false
     await fs.promises.writeFile(path.join(app.getPath('userData'),'performance.json'),JSON.stringify({mode,idle}))
     return true
   })
