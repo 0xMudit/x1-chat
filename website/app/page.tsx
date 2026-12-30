@@ -47,7 +47,7 @@ const features = [
   { icon: LockKeyhole, title: "Keep your own history", text: "Search and pin conversations on your computer. Save a favorite prompt or export a chat as text, HTML, Markdown or JSON." },
 ];
 const questions = [
-  ["What’s new in Windows Beta 24?", "Press Ctrl+K to compare two models, track API usage or schedule a reminder. Explore new conversation branches in Workspace and ask questions about a selected folder in Code. Yuri now checks for changes after clicks."],
+  ["What’s new in Windows Beta 25?", "Open Today to find drafts and reminders. Press Ctrl+K to review local memory, analyze a spreadsheet or export Canvas to Word and PowerPoint. You can now share read-only windows with Yuri and review eligible unfinished steps after restarting."],
   ["Can I use a different AI provider?", "Local Qwen is the default. Paste your key in Settings → API models. Check the provider, then choose Find models or enter a model ID. Pick from nine providers or use a custom HTTPS endpoint supporting Chat Completions, Messages or Responses. Your provider receives the current text, selected skill and up to five recent exchanges with that API model. Provider charges may apply. Replies can stream as they arrive. Commands includes local usage estimates and a monthly request limit. Estimates can differ from provider bills. Keys stay in memory by default. You can choose to save a connection with Windows encryption and remove it in Settings."],
   ["What can /cmd do?", "Type /cmd open to choose a Windows folder. Try /cmd dir to list files or /cmd type notes.txt to read a text file. X1 asks before creating a file or folder. Saved chats keep command output."],
   ["How do I control memory?", "On Windows, select Memory on the home screen or open Settings → Chat. Saved chats can remember preferences and up to eight recent questions. Review, correct, pause or clear them at any time. Anyone using the same Windows profile can see these details. Temporary chats skip memory."],
@@ -73,7 +73,7 @@ export default async function Home() {
   return (
     <main id="main-content" tabIndex={-1} className="launch">
       <section className="intro">
-        <a className="release-note" href="#windows"><i />Windows Beta 24 is here<ArrowUpRight size={14} /></a>
+        <a className="release-note" href="#windows"><i />Windows Beta 25 is here<ArrowUpRight size={14} /></a>
         <h1>Your AI. <em>On device.</em></h1>
         <p>Chat offline on your PC or Android phone after one model download. On Windows, talk to Yuri, try 100 skills or bring your own API key and choose a model.</p>
         <PlatformHint/>
@@ -87,9 +87,9 @@ export default async function Home() {
       <section className="voice-tour" id="windows" aria-labelledby="windows-title">
         <div>
           <Sunrise />
-          <div className="kicker">Windows · Beta 24</div>
-          <h2 id="windows-title">One question. <em>Two answers.</em></h2>
-          <p>Press Ctrl+K and choose Compare models. Try a prompt with two installed models or include a connected API. Use any of the 100 skills in chat, then refine your draft in Canvas and export it for Word.</p>
+          <div className="kicker">Windows · Beta 25</div>
+          <h2 id="windows-title">A quick question. <em>Right here.</em></h2>
+          <p>Press Ctrl+Shift+Space while X1 is running to ask a question from any Windows app. The answer stays local and disappears when you close the window. Back in X1, pick up a saved chat or turn a draft into a slide deck.</p>
           <a className="quiet-link" href={release.downloadUrl}><ArrowDownToLine size={17}/> Download for Windows · {release.sizeLabel}</a>
           <a className="quiet-link" href={"/changelog#v"+release.version}>Read the release notes <ArrowUpRight size={15}/></a>
         </div>
