@@ -47,7 +47,7 @@ const features = [
   { icon: LockKeyhole, title: "Keep your own history", text: "Search drafts and conversations, archive old chats and restore them from the sidebar. Save a favorite prompt or export a chat as text, HTML, Markdown or JSON." },
 ];
 const questions = [
-  ["What’s new in Windows Beta 31?", "Napolean can search files, export a report and work across named app windows. Try “Find PDFs over 10 MB in Documents” or “Open Notepad then type Meeting notes”. Use Local or API above the message box to change providers without losing your draft."],
+  ["What’s new in Windows Beta 32?", "Type / at the beginning of a message to find Napolean, enabled plugins, built-in skills and your own skills. Use the arrow keys and Enter, Tab or a click to choose. Try /napolean Get Notepad and Calculator ready. If the local model suggests a plan, you can review it before anything runs."],
   ["What can Napolean access?", "On first launch choose files, apps or web searches, or skip all three. Change access in Settings → Yuri. Napolean checks file names and sizes locally. It asks before working across named windows or saving a report. Some Windows controls are unavailable. Shopping requests open results in your browser. You handle sign-in and payment."],
   ["Does project search upload my files?", "Project files stay on your PC. Enabling search by meaning downloads a separate 24 MiB MiniLM model from Hugging Face. Keyword search works without that download. The optional search model is separate from the chat model."],
   ["How do I dictate outside X1?", "Turn on system-wide dictation in Settings → Yuri. Put the cursor in an editable Windows field, press Ctrl+Alt+D and wait for Listening. Speak a short phrase. Press Ctrl+Alt+D again to insert it or Ctrl+Alt+Y to cancel. The preview expires after 15 seconds. Password fields, terminals and some apps are excluded."],
@@ -56,7 +56,7 @@ const questions = [
   ["How do I control memory?", "On Windows, select Memory on the home screen or open Settings → Chat. Saved chats can remember preferences and up to eight recent questions. Turn on Separate project memories to keep preferences and suggestions within their category. You can review, edit or forget memories at any time. Anyone using the same Windows profile can see these details. Temporary chats skip memory."],
   ["What goes online when I search?", "You can review the provider and query before sending. Wikipedia receives topics and Google News receives news queries. For a research brief, type /research followed by a topic. The approved topic goes to Wikipedia, Crossref and Google News. For personal, non-commercial weather lookups, Open-Meteo receives the city and its coordinates. Automatic weather is optional. These searches do not send your full chat or local memory."],
   ["Can I switch chats during a reply?", "Yes. A reply keeps running when you switch chats. Other local replies wait their turn. Drag chats into categories and give each category its own instructions."],
-  ["How do I try a plugin?", "Open Plugins, enable Microsoft Learn and type @Learn What is DNS? in chat. You can remember approval for supported lookups in saved chats. To reset it, choose Ask every time in Settings → Connections. Microsoft Learn, Cloudflare Docs and DeepWiki work without an API key. Other services may require an access token. Plugins use the internet."],
+  ["How do I try a plugin?", "Open Plugins, enable Microsoft Learn and type /learn What is DNS? in chat. You can remember approval for supported lookups in saved chats. To reset it, choose Ask every time in Settings → Connections. Microsoft Learn, Cloudflare Docs and DeepWiki work without an API key. Other services may require an access token. Plugins use the internet."],
   ["Can I use my GPU?", "Automatic mode tries a compatible Vulkan GPU and checks that it can generate text. If the driver fails the test, X1 switches to CPU. Check the active processor in the model picker."],
   ["Do I need to download the model again?", "Updating in place keeps downloaded models and chat history. On Android, install the APK over the previous public beta. Avoid uninstalling or clearing app data. On Windows Beta 4 and later, choose Restart to update."],
   ["How does Temporary chat work?", "Turn on Temporary chat to start a conversation outside your saved history. Leaving the chat clears its messages. Any files you export or changes you make in other apps stay in place."],
@@ -76,7 +76,7 @@ export default async function Home() {
   return (
     <main id="main-content" tabIndex={-1} className="launch">
       <section className="intro">
-        <a className="release-note" href="#windows"><i />Windows Beta 31 is here<ArrowUpRight size={14} /></a>
+        <a className="release-note" href="#windows"><i />Windows Beta 32 is here<ArrowUpRight size={14} /></a>
         <h1>Your AI. <em>On device.</em></h1>
         <p>Chat offline on your PC or Android phone after one model download. On Windows, talk to Yuri, try 100 skills or bring your own API key and choose a model.</p>
         <PlatformHint/>
@@ -90,9 +90,9 @@ export default async function Home() {
       <section className="voice-tour" id="windows" aria-labelledby="windows-title">
         <div>
           <Sunrise />
-          <div className="kicker">Windows · Beta 31</div>
-          <h2 id="windows-title">Meet <em>Napolean.</em></h2>
-          <p>Find the biggest PDFs in Documents, save a report or move text between apps. Type a request or speak to Yuri. Review the windows Napolean finds, then watch it work. <strong>Ctrl+Alt+Y</strong> stops a window task.</p>
+          <div className="kicker">Windows · Beta 32</div>
+          <h2 id="windows-title">Start with <em>/</em></h2>
+          <p>Type <strong>/</strong> to browse commands, plugins and skills. Choose <strong>/napolean</strong> to find files or open apps on your PC. Review any suggested plan before it runs. <strong>Ctrl+Alt+Y</strong> stops a window task.</p>
           <a className="quiet-link" href={release.downloadUrl}><ArrowDownToLine size={17}/> Download for Windows · {release.sizeLabel}</a>
           <a className="quiet-link" href={"/changelog#v"+release.version}>Read the release notes <ArrowUpRight size={15}/></a>
         </div>
@@ -120,7 +120,7 @@ export default async function Home() {
           <h2>One click. <em>Start talking.</em></h2>
           <p>Choose Talk to Yuri and say “Find PDF files over ten megabytes in Documents.” If Yuri is unsure, review the words and correct them before pressing Enter. Type names and longer instructions directly for more precision. Say “stop Yuri” to finish.</p>
           <a className="quiet-link" href="#watch-yuri">Watch Yuri in 30 seconds ↑</a>
-          <a className="quiet-link" href={REPO + "/blob/main/docs/beta31.md"}>Try Napolean tasks <ArrowUpRight size={16}/></a>
+          <a className="quiet-link" href={REPO + "/blob/main/docs/beta32.md"}>Explore slash commands <ArrowUpRight size={16}/></a>
           <a className="quiet-link" href={REPO + "/blob/main/docs/browsers.md"}>Explore browser workflows <ArrowUpRight size={16}/></a>
         </div>
         <div className="voice-demo">
