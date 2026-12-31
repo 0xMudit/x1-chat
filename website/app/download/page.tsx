@@ -17,6 +17,7 @@ export default async function DownloadPage() {
           <Image src="/logo.svg" alt="" width={70} height={70} unoptimized />
           <h1>Download X1 Chat</h1>
           <p>Choose your device. Download your first model in the app.</p>
+          <div><a className="quiet-link" href={REPO + "/blob/main/docs/code-signing.md"}>Code signing policy</a> · <a className="quiet-link" href={REPO + "/blob/main/docs/privacy.md"}>Windows privacy policy</a></div>
           <PlatformHint/>
         </div>
         <div className="device-pair">
@@ -84,7 +85,7 @@ export default async function DownloadPage() {
         </div>
         <div className="verify-file">
           <h3>Verify your installer</h3>
-          <p>Windows may show an unknown publisher warning. Compare the full installer with this SHA-256 before opening it.</p>
+          <p>Beta 32 has no Windows publisher signature. We are seeking SignPath Foundation approval for future Windows builds. Compare the full installer with this SHA-256 before opening it.</p>
           <Checksum value={release.sha256} kind="installer"/>
           <details><summary>How to check in PowerShell</summary>
             <p>Open PowerShell in the download folder and run</p><code>Get-FileHash .\{release.filename} -Algorithm SHA256</code>
