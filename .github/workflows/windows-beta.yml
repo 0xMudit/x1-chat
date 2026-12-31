@@ -53,17 +53,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - name: Require approved SignPath configuration for beta tags
-        if: github.ref_type == 'tag' && contains(github.ref_name, '-beta.')
-        env:
-          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
-          SIGNPATH_ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
-          SIGNPATH_PROJECT_SLUG: ${{ vars.SIGNPATH_PROJECT_SLUG }}
-          SIGNPATH_POLICY_SLUG: ${{ vars.SIGNPATH_POLICY_SLUG }}
-          SIGNPATH_APP_CONFIG: ${{ vars.SIGNPATH_APP_CONFIG }}
-          SIGNPATH_INSTALLERS_CONFIG: ${{ vars.SIGNPATH_INSTALLERS_CONFIG }}
-        run: ./scripts/signpath.ps1 -Mode preflight
-      - name: Validate tag and test sources
+      - name: Validate revision and version
         id: source
         shell: pwsh
         run: |
@@ -74,6 +64,18 @@ jobs:
             if ($LASTEXITCODE) { throw 'Only reviewed commits on main may be released' }
           } elseif ($v -notmatch '-beta\.') { throw 'Rehearsals require a beta' }
           "version=$v" >> $env:GITHUB_OUTPUT
+      - name: Require approved SignPath configuration for beta tags
+        if: github.ref_type == 'tag' && contains(github.ref_name, '-beta.')
+        env:
+          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+          SIGNPATH_ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          SIGNPATH_PROJECT_SLUG: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          SIGNPATH_POLICY_SLUG: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          SIGNPATH_APP_CONFIG: ${{ vars.SIGNPATH_APP_CONFIG }}
+          SIGNPATH_INSTALLERS_CONFIG: ${{ vars.SIGNPATH_INSTALLERS_CONFIG }}
+        run: ./scripts/signpath.ps1 -Mode preflight
+      - name: Test sources
+        run: |
           npm ci
           if ($LASTEXITCODE) { throw 'npm ci failed' }
           npm run typecheck
@@ -151,6 +153,20 @@ jobs:
           node scripts/windows-beta.mjs setup repack
           if ($LASTEXITCODE) { throw 'Setup packaging failed' }
           ./scripts/signpath.ps1 -Mode stage -Group installers
+      - name: Confirm the signature gate rejects unsigned outputs during rehearsal
+        if: github.ref_type == 'branch'
+        run: |
+          New-Item -ItemType Directory -Path signpath-output | Out-Null
+          foreach ($group in 'app','installers') {
+            Copy-Item -LiteralPath "signpath-input/$group" -Destination signpath-output -Recurse
+            try {
+              ./scripts/signpath.ps1 -Mode accept -Group $group
+              throw 'Unexpectedly accepted unsigned output'
+            } catch {
+              if ($_.Exception.Message -notlike 'Invalid or unexpected Windows signature for *') { throw }
+              Write-Output "Rejected unsigned $group as expected"
+            }
+          }
       - name: Upload unsigned installers for SignPath
         id: artifact-installers
         if: github.ref_type == 'tag' && contains(github.ref_name, '-beta.')
@@ -186,6 +202,9 @@ jobs:
           $dir = "dist-electron/$v"
           $p = Start-Process "$dir/setup/X1-Chat-Setup-$v.exe" -ArgumentList '/S' -WindowStyle Hidden -Wait -PassThru
           if ($p.ExitCode) { throw 'Setup failed' }
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $v -match '-beta\.') {
+            ./scripts/signpath.ps1 -Mode installed -InstalledRoot "$env:LOCALAPPDATA/Programs/x1-chat"
+          }
           node scripts/verify-installed.mjs "$env:LOCALAPPDATA/Programs/x1-chat" --first-run
           if ($LASTEXITCODE) { throw 'Clean install verification failed' }
           node scripts/check-models.cjs "$env:LOCALAPPDATA/Programs/x1-chat"
