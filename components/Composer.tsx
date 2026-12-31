@@ -36,6 +36,11 @@ function documentSize(bytes: number) {
   return (bytes / 1024 ** 2).toFixed(1) + ' MiB'
 }
 
+function documentUnits(name: string, count: number) {
+  const unit = /\.(jsonl|ndjson)$/i.test(name) ? 'record' : 'page'
+  return `${count} ${count === 1 ? unit : `${unit}s`}`
+}
+
 // The local vision decoder cannot read WebP. Decode it in Chromium and
 // send a bounded still image that the bundled model can load.
 async function readImage(file: File): Promise<string> {
@@ -184,7 +189,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
     let count = sources.length
     try {
       for (const f of Array.from(files)) {
-        if (/\.(txt|md|csv|pdf|log)$/i.test(f.name)) {
+        if (/\.(txt|md|csv|pdf|log|jsonl|ndjson)$/i.test(f.name)) {
           if (count >= 8) {
             errors.push(`${f.name}: attach up to eight documents.`)
             continue
@@ -199,7 +204,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
           continue
         }
         if (!ALLOWED_IMAGE_TYPES.includes(f.type)) {
-          errors.push(`${f.name}: choose PDF, TXT, Markdown, CSV or an image.`)
+          errors.push(`${f.name}: choose PDF, TXT, Markdown, CSV, JSONL or an image.`)
           continue
         }
         if (f.size > MAX_IMAGE_BYTES) {
@@ -331,7 +336,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
       {loading&&<p className="text-center text-xs" role="status">Reading files locally…</p>}
       {missing&&<p role="alert" className="p-2 text-center text-sm text-primary">This conversation did not load. Restart X1 to retry, or choose another chat.</p>}
       {sources.map((source,i)=><details key={i+source.name} className="mx-auto mb-2 max-w-[772px] rounded-xl border p-2 text-xs"><summary className="cursor-pointer">
-        [D{i+1}] {source.name} · {documentSize(source.size)} · {source.pages.length} {source.pages.length === 1 ? 'page' : 'pages'} · Review extracts
+        [D{i+1}] {source.name} · {documentSize(source.size)} · {documentUnits(source.name, source.pages.length)} · Review extracts
         <button type="button" aria-label={'Remove document '+(i+1)} className="float-right" onClick={()=>setSources(prev=>prev.filter((_,n)=>n!==i))}>Remove</button></summary><p>These excerpts are included in your message and saved with this chat.</p><pre className="max-h-44 overflow-y-auto whitespace-pre-wrap">{evidence(source,textareaRef.current?.value||'',perFile)}</pre></details>)}
       {editing>=0&&attachments[editing]&&<ImageTools src={attachments[editing].dataUrl} close={()=>edit(-1)} change={dataUrl=>setAttachments(prev=>prev.map((a,i)=>i===editing?{...a,dataUrl}:a))}/>}
       {attachments.length > 0 && (
@@ -416,7 +421,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
             id="image-upload"
             ref={fileInputRef}
             type="file"
-            accept="image/*,.txt,.pdf,.md,.log,.csv"
+            accept="image/*,.txt,.pdf,.md,.log,.csv,.jsonl,.ndjson"
             multiple
             className="hidden"
             onChange={e => { if (e.target.files) void addImages(Array.from(e.target.files)); e.target.value='' }}

@@ -328,3 +328,42 @@ it('shows blocked drop feedback and ignores overlapping drops while files are re
     vi.unstubAllGlobals()
   }
 })
+
+it('redacts malformed .jsonl line errors and then attaches corrected records with nonblank count and physical line cites', async () => {
+  vi.stubGlobal('React', React)
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  const host = document.createElement('div')
+  const root = createRoot(host)
+  try {
+    act(() => root.render(createElement(TooltipProvider, null, createElement(Composer, { onSubmit: vi.fn(), onStop: vi.fn() }))))
+    const input = host.querySelector<HTMLInputElement>('#image-upload')!
+    expect(input.accept).toContain('.jsonl')
+    expect(input.accept).toContain('.ndjson')
+    const attach = async (files: NodeFile[]) => {
+      Object.defineProperty(input, 'files', { value: files, configurable: true })
+      await act(async () => { input.dispatchEvent(new Event('change', { bubbles: true })) })
+    }
+
+    const secret = 'synthetic-private-line-payload'
+    await attach([new NodeFile([`\n{"role":"user","text":"alpha"}\n\n${secret}\n`], 'records.jsonl')])
+    expect(host.querySelector('summary')).toBeNull()
+    expect(host.textContent).toContain('records.jsonl: Invalid JSON Lines record on line 4.')
+    expect(host.textContent).not.toContain(secret)
+    expect(host.textContent).not.toMatch(/SyntaxError|Unexpected|position/i)
+
+    await attach([new NodeFile(['\n{"role":"user","text":"alpha"}\n\n{"role":"assistant","text":"cobalt"}\r\n'], 'records.jsonl')])
+    expect(host.textContent).not.toContain('Invalid JSON Lines')
+    expect(host.querySelector('summary')?.textContent).toContain('records.jsonl')
+    expect(host.querySelector('summary')?.textContent).toContain('2 records')
+    expect(host.querySelector('pre')?.textContent).toContain('[p. 2] {"role":"user","text":"alpha"}')
+    expect(host.querySelector('pre')?.textContent).toContain('[p. 4] {"role":"assistant","text":"cobalt"}')
+
+    const textarea = host.querySelector<HTMLTextAreaElement>('#promptInput')!
+    textarea.value = 'line 4'
+    act(() => { textarea.dispatchEvent(new Event('input', { bubbles: true })) })
+    expect(host.querySelector('pre')?.textContent).toMatch(/^\[p\. 4\] \{"role":"assistant","text":"cobalt"\}/)
+  } finally {
+    act(() => root.unmount())
+    vi.unstubAllGlobals()
+  }
+})
