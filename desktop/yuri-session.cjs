@@ -7,7 +7,7 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
   function appPath(){return require('electron').app.getPath('userData')}
   let deadline=0
   register('remaining',()=>Math.max(0,Math.ceil((deadline-Date.now())/1000)))
-  let browserController,webCancel
+  let browserController,webCancel,pcCancel,pcStep
   let starting=false,taskSpace,guard,taskBusy=false
   const dialog=require('./popup.cjs')
   const { app, BrowserWindow, globalShortcut, screen, ipcMain }=require('electron')
@@ -31,6 +31,8 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
     expanded=false
     generation++
     browserController?.abort()
+    pcCancel?.()
+    pcCancel=pcStep=undefined
     webCancel?.()
     webCancel=undefined
     busy=false
@@ -48,7 +50,7 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
     if(notify) emit('ended')
   }
   function badgeState() {
-    if(!webCancel&&!live && !sharing && !expanded) return releaseBadge()
+    if(!pcCancel&&!webCancel&&!live && !sharing && !expanded) return releaseBadge()
     if(!registered) registered=globalShortcut.register(accelerator,()=>stop())
     if(!registered) {stop(false);throw Error('Ctrl+Alt+Y is unavailable. Close the other app using this shortcut.')}
     if (!badge) {
@@ -57,7 +59,7 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
         width:380,height:48,x:area.x+area.width-396,y:area.y+16,backgroundColor:'#231e1a',
         webPreferences:{preload:require('node:path').join(__dirname,'yuri-dock.cjs'),sandbox:true,nodeIntegration:false,contextIsolation:true}})
       const current=badge
-      badge.on('closed',()=>{if(current===badge && (sharing||live||expanded||webCancel))stop()})
+      badge.on('closed',()=>{if(current===badge && (sharing||live||expanded||webCancel||pcCancel))stop()})
       badge.webContents.on('render-process-gone',()=>{if(badge===current)stop()})
       badge.webContents.on('will-navigate',e=>e.preventDefault())
       badge.webContents.setWindowOpenHandler(()=>({action:'deny'}))
@@ -107,7 +109,7 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
   }
   function refresh(){
     if(!badge||badge.isDestroyed())return
-    const title=taskBusy&&taskStep?taskStep:webCancel?'Browser task':live&&indicator?indicator:taskSpace?(live?'Voice + apps':'Apps shared'):live && sharing?'Voice + window':live?'Voice on':sharing?'Window shared':'Background'
+    const title=pcCancel?pcStep:taskBusy&&taskStep?taskStep:webCancel?'Browser task':live&&indicator?indicator:taskSpace?(live?'Voice + apps':'Apps shared'):live && sharing?'Voice + window':live?'Voice on':sharing?'Window shared':'Background'
     const area=screen.getDisplayMatching(badge.getBounds()).workArea
     const [x,y]=badge.getPosition()
     const height=expanded?215:48
@@ -179,6 +181,7 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
     if(live){live=false;stopVoice();badgeState()}
   })
   register('windows',safe(async()=>{
+    if(pcCancel)throw Error('Stop Napolean first.')
     requireFocus()
     if(sharing || starting) throw Error('Stop sharing before switching windows.')
     const windows=await desktop.list()
@@ -359,9 +362,22 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
   win.once('closed',()=>stop(false))
   app.once('before-quit',()=>stop(false))
   const webTask=cancel=>{
+    if(cancel&&pcCancel)throw Error('Napolean is working.')
     webCancel=cancel
     if(!win.isDestroyed())badgeState()
   }
-  return {runSharedTask,webTask,stop,restore,activate:mode=>{restore();emit('activate',mode)},background:()=>expanded,handsFree:()=>!!taskSpace,labels:()=>taskSpace?taskSpace.commands():desktop.labels(),live:()=>live,generation:()=>generation}
+  function pcTask(cancel){
+    if(cancel && (sharing||webCancel||starting||taskBusy))throw Error('Stop sharing or browser tasks first.')
+    pcCancel=cancel
+    pcStep='Napolean'
+    if(!win.isDestroyed())badgeState()
+  }
+  function pcProgress(state){
+    if(!pcCancel)return
+    pcStep=state.index?'Napolean '+state.index+'/'+state.total:'Napolean · Planning'
+    refresh()
+    emit('task-progress',state)
+  }
+  return {pcTask,pcProgress,runSharedTask,webTask,stop,restore,activate:mode=>{restore();emit('activate',mode)},background:()=>expanded,handsFree:()=>!!taskSpace,labels:()=>taskSpace?taskSpace.commands():desktop.labels(),live:()=>live,generation:()=>generation}
 }
 module.exports={connect}

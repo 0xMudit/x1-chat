@@ -31,7 +31,16 @@ async function test(){
       assert.ok(!result.error,result.error)
       return result
     }
-    await run('Type cobalt into Message in app one then copy Message from app one to Message in app two')
+    const {runPC}=require('../desktop/napolean-pc.cjs')
+    const {plan}=require('../desktop/napolean-plan.cjs')
+    const step=plan('Napolean type cobalt into Message in Yuri Test Pad source then copy Message from Yuri Test Pad source to Message in Yuri Test Pad destination').steps[0]
+    assert.equal(step.delegate,'pc')
+    const result=await runPC(step.instruction,{
+      invoke:async q=>q.op==='list'?{windows:apps}:invoke(q),progress:()=>{},signal:new AbortController().signal,
+      confirm:async detail=>detail.startsWith('App 1 · Yuri Test Pad source\nApp 2 · Yuri Test Pad destination')
+    })
+    assert.match(result.reply,/Finished 3 steps across 2 app windows/)
+    console.log('PASS Napolean matched two isolated windows and completed three steps from a single prompt')
     assert.equal((await run('read Message in app two')).reply,'cobalt')
     assert.match((await desk.run('type blue into Message in app two')).error,/unchanged/)
     assert.match((await desk.run('click Apply in app two')).error,/cancelled/)

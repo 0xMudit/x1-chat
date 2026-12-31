@@ -1,7 +1,8 @@
 import {afterEach,beforeEach,expect,it,vi} from 'vitest'
-import {mkdtemp,mkdir,writeFile,rm,symlink,truncate} from 'node:fs/promises'
+import {readdir,readFile,mkdtemp,mkdir,writeFile,rm,symlink,truncate} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
+import {runPC,resolveWindows} from './napolean-pc.cjs'
 import {plan} from './napolean-plan.cjs'
 import {attach,scan} from './napolean.cjs'
 import {localHistory} from '../lib/online'
@@ -15,9 +16,10 @@ function fixture(focused=true){
   const openExternal=vi.fn(),launch=vi.fn(async()=>true),openPath=vi.fn()
   const runBrowserTask=vi.fn(async()=>({reply:'browser done'}))
   const runSharedTask=vi.fn(async()=>({reply:'shared done'}))
-  attach({browserTasks:{runBrowserTask},session:{runSharedTask,handsFree:()=>true},app:{getPath:(name:string)=>name==='userData'?root:join(root,name)},win:{isFocused:()=>focused,once:vi.fn()},
+  const confirm=vi.fn(async()=>true)
+  attach({engine:{},confirm,browserTasks:{runBrowserTask},session:{runSharedTask,handsFree:()=>true},app:{getPath:(name:string)=>name==='userData'?root:join(root,name)},win:{isFocused:()=>focused,once:vi.fn()},
     register:(name:string,fn:typeof handlers[string])=>{handlers[name]=fn},shell:{openExternal,openPath},voice:()=>false,launch})
-  return {runBrowserTask,runSharedTask,openExternal,launch,run:handlers.napolean,access:handlers['napolean-access']}
+  return {confirm,runBrowserTask,runSharedTask,openExternal,launch,run:handlers.napolean,access:handlers['napolean-access']}
 }
 it('recognizes the spoken example and explicit names',()=>{
   for(const q of ['go to my documets and tell me the pdf more than size of 10 mb','Hey Yuri, Napolean, find PDFs over 10 MB in Documents','/napolean list PDF files larger than 10 MB in Documents']){
@@ -88,4 +90,41 @@ it('delegates explicit requests to reviewed browser and shared-window sessions o
   await a.access({...all,web:false})
   await a.run('Napolean browser task open example.org then read page')
   expect(a.runBrowserTask).toHaveBeenCalledTimes(1)
+})
+
+const windows=[{title:'Pad Alpha',pid:1,handle:10},{title:'Draft - Notepad',pid:2,handle:20,inbox:'Notepad'}]
+it('binds only named windows, refuses ambiguity and plans a fresh inbox app',()=>{
+  expect(resolveWindows('Copy Message from Pad Alpha to Notepad',windows)).toEqual(windows)
+  expect(resolveWindows('Open Notepad then type Hello',[])).toEqual([{title:'Notepad (launch)',inbox:'Notepad'}])
+  expect(()=>resolveWindows('Read Message in Notepad',[...windows,{...windows[1],handle:21}])).toThrow(/Several/)
+  expect(()=>resolveWindows('Read Message in Missing',windows)).toThrow(/visible/)
+  expect(plan('Open Notepad and type Friday')?.steps?.[0]).toMatchObject({delegate:'pc',instruction:'Open Notepad then type Friday'})
+  expect(plan('/napolean visit example.org then read page')?.steps?.[0]).toMatchObject({delegate:'browser'})
+})
+it('does not inspect unapproved windows or replay after cancellation',async()=>{
+  const ctrl=new AbortController()
+  const invoke=vi.fn(async()=>({windows})),confirm=vi.fn(async()=>false)
+  const options={invoke,confirm,signal:ctrl.signal,engine:{},launch:vi.fn()}
+  expect((await runPC('Read Message in Pad Alpha',options)).reply).toMatch(/Cancelled/)
+  expect(invoke).toHaveBeenCalledTimes(1)
+  expect((await runPC('Click checkout in Pad Alpha',options)).reply).toContain('yourself')
+  ctrl.abort()
+  await expect(runPC('Read Message in Pad Alpha',options)).rejects.toThrow()
+  expect(invoke).toHaveBeenCalledTimes(1)
+})
+it('writes a new report only after approval',async()=>{
+  const a=fixture()
+  await mkdir(join(root,'documents'));await mkdir(join(root,'downloads'))
+  await writeFile(join(root,'documents','report.pdf'),'not read')
+  const q='Find PDFs in Documents then save the report to Downloads'
+  await a.access(all)
+  a.confirm.mockResolvedValueOnce(false)
+  await a.run(q)
+  expect(await readdir(join(root,'downloads'))).toEqual([])
+  await a.run(q)
+  const [name]=await readdir(join(root,'downloads'))
+  expect(name).toMatch(/^Napolean-.*\.txt$/)
+  const data=await readFile(join(root,'downloads',name),'utf8')
+  expect(data).toContain('report.pdf')
+  expect(data).not.toContain('not read')
 })

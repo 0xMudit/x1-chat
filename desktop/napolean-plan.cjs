@@ -6,7 +6,8 @@ const help='Try “Find PDFs over 10 MB in Documents”, “Open Calculator then
 function files(s) {
   if(!/^(?:go to|look in|check|search|show|list|tell|scan|find|which|what|how many|count|give me|in|my)\b/i.test(s))return
   const dirs=[...s.matchAll(/\b(documents|downloads|desktop|pictures|music|videos)\b/gi)]
-  const type=/\b(pdf|document|image|photo|video|zip|file)s?\b/i.exec(s.replace(/\b(?:in|from|to|check|scan|search) (?:my |the )?(?:documents|videos)\b/ig,''))
+  if(dirs.length>1 && /^(videos|documents)$/i.test(dirs[0][0]) && /\b(?:in|from) (?:my |the )?/i.test(s.slice(dirs[0].index+dirs[0][0].length)))dirs.shift()
+  const type=/\b(pdf|document|image|photo|video|zip|file)s?\b/i.exec(dirs.length?s.slice(0,dirs[0].index)+' '+s.slice(dirs[0].index+dirs[0][0].length):s)
   if(!dirs.length || !type)return
   const [dir]=dirs
   const folder=dir[0].toLowerCase()
@@ -39,6 +40,7 @@ function single(s){
 }
 function plan(text){
   if(typeof text!=='string')return
+  if(text.length>1500)return /^\s*\/?napole[ao]n\b/i.test(text)?{error:help}:undefined
   const stripped=text.trim().replace(/^(?:hey )?yuri[ ,]+/i,'')
   const prefix=/^(?:hey )?\/?napole[ao]n(?=$|[ ,:])[ ,:]*/i.exec(stripped)
   const raw=stripped.slice(prefix?.[0].length||0).replace(/^(?:(?:please|can you|could you|would you) )+/i,'').replace(/[.?!]+$/,'')
@@ -46,14 +48,25 @@ function plan(text){
   const automatic=/^(?:(?:go online|open (?:my |the )?(?:default )?browser|open amazon) (?:and |to )?)?(?:buy|shop for|purchase) (?:me |a |an )/i.test(s) ||
     /^(?:open|launch|start) (?:my |the )?(?:calculator|paint|file explorer|notepad|documents|downloads|desktop|pictures|music|videos)(?: folder)?(?: then |$)/i.test(s) ||
     (/^(?:go to|look in|check|search|show|list|tell|scan|find|which|what|how many|count|give me|in)\b/i.test(s) && /\b(?:documents|desktop|downloads|pictures|music|videos)\b/i.test(s) && /\b(?:pdf|image|photo|video|file|zip)s?\b/i.test(s))
-  if(!prefix&&!automatic)return
+  const pcTask=/^(?:(?:open|launch) (?:notepad|calculator) (?:and |then |to )|copy .+ from .+ (?:to|into) .+|(?:type|write|enter) .+ (?:into|in) notepad$)/i.test(s)
+  if(!prefix&&!automatic&&!pcTask)return
   if(!s||s.length>480||/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(raw))return {error:help}
   if(prefix && /^(?:browser task|web task|continue browser|close task browser|shared apps?)[ ,:]/i.test(s+' ')){
     if(/\b(?:pay|buy|order|purchase|checkout|password|bank|card number|captcha|pin|delete|remove account|transfer money|security code)\b/i.test(s))return {error:'Complete payment, sign-in and sensitive steps yourself.'}
     const shared=/^shared apps?[ ,:]+/i.exec(s)
     return {steps:[shared?{scope:'apps',delegate:'shared',instruction:s.slice(shared[0].length)}:{scope:'web',delegate:'browser',instruction:s}]}
   }
+  if(prefix && /\b(?:pay|checkout|place order|password|pin|bank account|card number|cvv|otp)\b/i.test(s))return {error:'Complete payment and sign-in yourself.'}
+  if(prefix && /^(?:open|visit|go to|navigate to) (?:https?:\/\/|[\w-]+\.[a-z]{2,})/i.test(s))
+    return {steps:[{scope:'web',delegate:'browser',instruction:'browser task '+s}]}
   const steps=s.split(/,? (?:and )?then /i).map(single)
+  if(steps.length===2 && steps[0]?.scope==='files' && / then (?:save|export) (?:the )?(?:list|results|report)(?: (?:in|to) downloads)?$/i.test(s))
+    return {steps:[{...steps[0],report:true}]}
+  if(steps.some(x=>!x) && (prefix||pcTask) &&
+      /^(?:open|launch|copy|type|enter|write|in|on|using|focus|switch to|move|describe|summarize|fill|select|click|press|wait for|read|use|put|transfer|draft|paste)\b/i.test(s) &&
+      !steps.some(x=>x?.scope==='web'||x?.scope==='files'||x?.error) &&
+      !/\b(?:cmd|powershell|terminal|password|bank|checkout|credit card|purchase|download|install|delete|shutdown|restart)\b/i.test(s))
+    return {steps:[{scope:'apps',delegate:'pc',instruction:s.replace(/^(open|launch) (notepad|calculator) (?:to |and )(?=type |write |enter |press |click )/i,'$1 $2 then ')}]}
   if(steps.length>4 || steps.some(x=>!x))return {error:help}
   const invalid=steps.find(x=>x.error)
   if(invalid)return {error:invalid.error}

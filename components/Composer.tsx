@@ -496,7 +496,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
             className="max-h-[200px] min-h-[40px] flex-1 resize-none rounded-none border-0 bg-transparent px-1.5 py-2 text-[14.5px] leading-relaxed shadow-none focus-visible:border-transparent focus-visible:ring-0"
           />
 
-          {task && <p role="status" className="lookup-hint">{task.error||('Napolean · '+task.steps?.map(s=>s&&'delegate' in s?(s.delegate==='shared'?'Use windows shared with Yuri':'Review browser steps'):s?.scope==='web'?'Search online in your default browser':s?.scope==='files'?'Search local file metadata':'Open app or folder').join(' → '))}</p>}
+          {task && <p role="status" className="lookup-hint">{task.error||('Napolean · '+task.steps?.map(s=>s&&'delegate' in s?(s.delegate==='shared'?'Use windows shared with Yuri':s.delegate==='pc'?'Review access to matching windows':'Review browser steps'):s?.scope==='web'?'Search online in your default browser':s?.scope==='files'?'Search local file metadata':'Open app or folder').join(' → '))}</p>}
           {!task && lookup && !source && !attachments.length && <p role="status" className="lookup-hint">
             <Globe2 aria-hidden="true" size={14} />
             {providers[lookup.kind]+(lookup.kind==='weather' && autoWeather && !activeId?.startsWith('temp-') ? ' · City sent on submit' : ' · Review before sharing')}

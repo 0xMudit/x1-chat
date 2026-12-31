@@ -135,15 +135,14 @@ jobs:
           if ($v -match '-beta\.') {
             $flags = @('--prerelease','--latest=false')
             $notes = @'
-          ## Beta 30 · Project search, local debugging and Windows dictation
+          ## Beta 31 · Napolean and faster model switching
 
-          - In Code, enable semantic search to find related passages. The optional 24 MiB MiniLM download is separate from your chat model. Your files stay on your computer.
-          - Use Diagnose & retry for JavaScript or JSON syntax. Add a JavaScript example to check behavior locally. Review the proposed change before saving.
-          - Enable dictation in Settings → Yuri. In a supported Windows field, press Ctrl+Alt+D, speak and press it again to insert. Ctrl+Alt+Y cancels.
-          - Test the selected microphone in Settings. X1 remembers CPU fallback after a graphics failure.
-          - Beta 29 checks for updates automatically on the Beta channel. Quit normally once the patch is ready or choose Restart to update. Existing intact models are reused.
+          - Ask Napolean to find files by size, save a report, open apps or work across named windows. Try “Open Notepad then type Meeting notes”. Review the windows before access. Ctrl+Alt+Y stops a window task.
+          - Search shopping results in your default browser. Payment and sign-in stay with you. Multi-step browser tasks use a separate reviewed window.
+          - Choose access on first launch or in Settings → Yuri. Use Local or API above the prompt to switch without losing your draft.
+          - Beta 30 checks for updates on the beta channel. Quit normally after the download or choose Restart to update. Intact models are reused.
 
-          See the [guide and limitations](https://github.com/0xMudit/x1-chat/blob/v2.0.2-beta.30/docs/beta30.md).
+          See the [Beta 31 guide](https://github.com/0xMudit/x1-chat/blob/v2.0.2-beta.31/docs/beta31.md).
 
           For a new Windows x64 installation use **X1-Chat-Setup**. Verify the checksum. Windows may show an unknown publisher warning.
           '@

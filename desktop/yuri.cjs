@@ -183,7 +183,14 @@ function attachYuri(win, url, engine, metrics) {
     }
   })
   const browserTasks=require('./web-ipc.cjs').attachWeb({win,register,session,engine,app,dialog})
-  cancelNapolean=require('./napolean.cjs').attach({register,win,app,shell,session,browserTasks,voice:()=>session.live(),launch:async name=>{
+  cancelNapolean=require('./napolean.cjs').attach({register,win,app,shell,session,browserTasks,engine,voice:()=>session.live()||session.background(),
+    confirm:async(detail,signal)=>{
+      if(signal.aborted||win.isDestroyed())return false
+      if(session.background())session.restore()
+      const answer=await dialog.showMessageBox(win,{type:'question',title:'X1 Chat · Napolean',
+        message:'Allow this task?',detail,buttons:['Cancel','Allow once'],cancelId:0,defaultId:0})
+      return answer.response===1&&!signal.aborted
+    },launch:async name=>{
     if(!applications.has(name))return false
     await openProgram(applications.get(name)[0])
     return true

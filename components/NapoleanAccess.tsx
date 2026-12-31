@@ -6,7 +6,7 @@ import {Button} from './ui/button'
 
 const options=[
   ['files',FolderSearch,'Find files by type and size','Search file types, sizes and paths in Documents, Downloads, Desktop, Pictures, Music and Videos. No file contents.'],
-  ['apps',PanelsTopLeft,'Open apps and folders','Launch Calculator, Notepad, Paint, Explorer and folders. Run steps only in windows you share with Yuri.'],
+  ['apps',PanelsTopLeft,'Open apps and folders','Launch Calculator, Notepad, Paint, Explorer and folders. Review matching windows once per task or use windows shared with Yuri.'],
   ['web',Globe2,'Search and shop online','Send search terms to Google or Amazon in your default browser. Review multi-step tasks separately. You complete checkout.']
 ] as const
 const none={files:false,apps:false,web:false}
@@ -38,7 +38,7 @@ export function NapoleanAccess({initial,close}:{initial?:boolean;close:()=>void}
   }
   return <Dialog open onOpenChange={open=>{if(!open)dismiss()}}>
     <DialogContent className="max-h-[92dvh] max-w-[520px] overflow-y-auto">
-      <div className="flex items-center gap-2 text-xs font-medium text-primary"><ShieldCheck size={17}/> X1 Chat · Windows preview</div>
+      <div className="flex items-center gap-2 text-xs font-medium text-primary"><ShieldCheck size={17}/> X1 Chat · Windows</div>
       <DialogTitle className="text-2xl">Napolean access</DialogTitle>
       <DialogDescription>Choose what typed requests and Yuri voice commands may do on this PC. Change access anytime under Settings → Yuri.</DialogDescription>
       <div className="divide-y rounded-2xl border">

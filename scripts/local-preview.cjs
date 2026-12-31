@@ -14,10 +14,10 @@ async function main(){
  if(!fs.existsSync('desktop-server/app/server.js'))throw Error('Build and prepare the desktop server first.')
  const out=path.resolve('dist-electron','preview-'+Date.now())
  fs.mkdirSync(out,{recursive:true})
- const name='X1 Chat Napolean Preview'
- build.appId='com.x1chat.napolean.preview'
+ const name='X1 Chat Preview'
+ build.appId='com.x1chat.preview'
  build.productName=name
- build.extraMetadata={name:'x1-chat-napolean-preview',productName:name,version:version.split('-')[0]+'-preview.3'}
+ build.extraMetadata={name:'x1-chat-preview',productName:name,version:version.split('-')[0]+'-preview.1'}
  build.directories.output=out
  build.extraResources=build.extraResources.filter(r=>r.to!=='engine')
  build.extraResources.push({from:base,to:'model',filter:starter.files.map(f=>f.name)},

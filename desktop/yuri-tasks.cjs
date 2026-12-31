@@ -149,7 +149,7 @@ function checkAccess(plan,apps){
       throw Error('App '+step.app+' is read-only. Share it again to allow actions.')
   }
 }
-function workspace({apps,invoke=native,launch,confirm,progress,model}) {
+function workspace({apps,invoke=native,launch,confirm,progress,model,guard=undefined}) {
   let active=1, running=false,paused=false,resume
   let saved, expiry
   function clearSaved(){clearTimeout(expiry); saved=undefined}
@@ -299,7 +299,10 @@ function workspace({apps,invoke=native,launch,confirm,progress,model}) {
           await wait(450,undefined,{signal})
           view=await inspect(step.app,step.op==='describe')
         }
-        const send=(op,c,text)=>call({...app,op,key:c?.key,text,task:true,activate:true})
+        const send=(op,c,text)=>{
+          if(c)guard?.(c,op)
+          return call({...app,op,key:c?.key,text,task:true,activate:true})
+        }
         if(step.op==='focus') await send('focus')
         else if(step.op==='describe'){
           const content=[{type:'text',text:'Describe the visible content briefly. Accessible labels: '+JSON.stringify(view.controls.map(c=>c.name).slice(0,50))}]

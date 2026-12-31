@@ -64,11 +64,13 @@ async function scan(root,step,signal,limit=30000){
   const lines=top.map(({name,size})=>(size<1e6?size+' bytes':(size/1e6).toFixed(2)+' MB')+'   '+name.replace(/[\x00-\x1f\x60~\u202a-\u202e\u2066-\u2069]/g,'_').slice(0,400))
   return {reply:summary,content:summary+(count?'\n\n~~~text\n'+lines.join('\n')+'\n~~~':'')}
 }
-function attach({register,win,app,shell,launch,voice,session,browserTasks}){
+function attach({register,win,app,shell,launch,voice,session,browserTasks,confirm,engine}){
   const access=permissions(app)
   let active
   const cancel=()=>active?.abort()
   win.once('closed',cancel)
+  win.webContents?.on('render-process-gone',cancel)
+  win.webContents?.on('did-start-navigation',(_event,_url,inPlace,main)=>{if(main&&!inPlace)cancel()})
   register('napolean-cancel',cancel)
   register('napolean-access',value=>{
     if(value===undefined)return access.read()
@@ -77,6 +79,7 @@ function attach({register,win,app,shell,launch,voice,session,browserTasks}){
     return access.save(value)
   })
   register('napolean',async text=>{
+    if(typeof text!=='string')return {reply:help}
     const request=plan(text)
     if(!request?.steps)return {reply:request?.error||help}
     if(active)return {reply:'Napolean is busy. Stop the current task or wait for it to finish.'}
@@ -90,6 +93,13 @@ function attach({register,win,app,shell,launch,voice,session,browserTasks}){
       if(missing)return {reply:'Napolean needs '+({files:'file search',apps:'app and folder',web:'web search'})[missing.scope]+' access. Enable it under Settings → Yuri → Napolean.'}
       for(const step of request.steps){
         signal.throwIfAborted()
+        if(step.delegate==='pc'){
+          if(session.handsFree())return {reply:'Use “Napolean shared apps” in an existing session, or stop sharing first.'}
+          try{
+            session.pcTask(cancel)
+            return await require('./napolean-pc.cjs').runPC(step.instruction,{signal,confirm,engine,launch,progress:session.pcProgress})
+          }finally{session.pcTask(undefined)}
+        }
         if(step.delegate){
           const shared=step.delegate==='shared'
           if(shared&&!session.handsFree())return {reply:'Choose Hands-free tasks in Yuri and share your windows first.'}
@@ -101,7 +111,21 @@ function attach({register,win,app,shell,launch,voice,session,browserTasks}){
             return {reply:result?.error||result?.reply||'No action confirmed.',content:result?.content}
           }finally{signal.removeEventListener('abort',stop)}
         }
-        if(step.scope==='files')results.push(await scan(app.getPath(step.folder),step,signal))
+        if(step.scope==='files'){
+          const result=await scan(app.getPath(step.folder),step,signal)
+          results.push(result)
+          if(step.report){
+            signal.throwIfAborted()
+            if(!await confirm('Save the displayed file names and sizes as a new text report in Downloads?',signal)){
+              results.push({reply:'Report not saved.'})
+              break
+            }
+            signal.throwIfAborted()
+            const name='Napolean-'+require('node:crypto').randomUUID().slice(0,8)+'.txt'
+            await fs.writeFile(path.join(app.getPath('downloads'),name),result.content.replace(/~~~(?:text)?/g,''),{flag:'wx',signal})
+            results.push({reply:'Saved '+name+' in Downloads.'})
+          }
+        }
         else if(step.scope==='apps'){
           if(!await launch(step.target) && await shell.openPath(app.getPath(step.target)))throw Error('Folder unavailable')
           results.push({reply:'Opened '+step.target+'.'})

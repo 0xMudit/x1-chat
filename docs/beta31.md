@@ -1,6 +1,6 @@
 # Napolean for Windows
 
-This is a local preview with its own chats, permissions and model files. Open the executable inside its win-unpacked folder and keep the files beside it.
+Windows Beta 31 can match up to six named windows for one task. On the beta channel, Beta 30 can stage an update automatically. Quit normally after it is ready or choose Restart to update. Keep your existing local model files in place.
 
 ## First launch
 
@@ -10,6 +10,9 @@ Choose the access you want or select **Allow all three**. **Skip** leaves Napole
 
 | Request | What to expect |
 | --- | --- |
+| Open Notepad then type Meeting notes | Reviews the window, launches Notepad if needed and tries to fill one empty editable field. |
+| Napolean copy Message from Pad Alpha to Message in Pad Beta | Finds two visible windows with those titles. Review them once, then X1 reads and copies a single line without using the clipboard. |
+| Find PDFs over 10 MB in Documents then save the report to Downloads | Creates a fresh text report after your approval. |
 | Find PDFs over 10 MB in Documents | Lists up to 25 of the largest matches in the folder and subfolders. |
 | List images at least 2 MiB in Pictures | Includes files exactly at the specified size. |
 | Open Calculator then open Downloads | Opens both in order. Up to four local steps can be joined with “then”. |
@@ -25,7 +28,7 @@ Voice commands can start with “Napolean”. Stop a running chat task with the 
 
 Searches inspect names, paths and sizes locally. They skip links and report incomplete scans. Each scan is limited to 30,000 entries or around 15 seconds. MB means 1,000,000 bytes and MiB means 1,048,576 bytes. File results are saved in the current conversation unless you use a temporary chat. Send web searches separately. Web providers see your search terms.
 
-Napolean supports the actions above. It cannot control arbitrary software or make purchases for you. A separate reviewed task browser can work with supported sites in Chrome, Brave or Firefox. The same restrictions as Yuri apply.
+Napolean supports the actions above. It cannot control arbitrary software or make purchases for you. Ambiguous titles, protected fields, nonempty fields, inaccessible or minimized windows and unsupported controls can stop a task. Use the exact window title. Napolean can ask the local model to plan actions from available controls. Check those steps before allowing them. Clicks may require separate review. A reported click does not confirm a remote action. A separate reviewed task browser can work with supported sites in Chrome, Brave or Firefox. The same restrictions as Yuri apply.
 
 ## Switch chat providers
 
