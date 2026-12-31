@@ -1,6 +1,6 @@
 import { cookies } from "next/headers"
 import { Activity, LockKeyhole, ArrowUpRight, RefreshCw } from "lucide-react"
-import { cookieName, overview } from "@/lib/metrics.mjs"
+import { cookieName, pendingName, overview } from "@/lib/metrics.mjs"
 import "./private.css"
 
 export const dynamic = "force-dynamic"
@@ -63,7 +63,16 @@ function Dashboard({s}:{s:Summary}){
     <p className="private-note">Activity is recorded on a day the app is opened or used. Multiple profiles or reinstalls can count separately. Offline or opted-out devices may be missing. Past reports expire with retention, so these counts cannot confirm current installation or uninstallation.</p>
   </>
 }
-export default async function Page({searchParams}:{searchParams:{denied?:string}}){
+export default async function Page({searchParams}:{searchParams:{error?:string}}){
+  const step=!!cookies().get(pendingName)?.value
+  const errors=new Map([
+    ['limited','Too many attempts or emails. Wait before trying again.'],
+    ['invalid','Check the owner email and password and try again.'],
+    ['mail','The link could not be sent. Try again later.'],
+    ['code','Open the latest link in the same browser where you started. If it expired, sign in again.'],
+    ['unavailable','Sign-in is temporarily unavailable. Try again in a moment.']
+  ])
+  const error=errors.get(searchParams.error||'')
   const token=cookies().get(cookieName)?.value
   let report:Summary|null=null, unavailable=false
   try { report=await overview(token) } catch { unavailable=true }
@@ -71,15 +80,21 @@ export default async function Page({searchParams}:{searchParams:{denied?:string}
     <div className="private-label"><LockKeyhole size={14}/> X1 Chat &nbsp; / &nbsp; Owner access</div>
     {unavailable?<section><h1>Reports unavailable</h1><p>Check the Supabase connection and refresh.</p></section>:
       report?<Dashboard s={report}/>:<section className="private-login">
-        <h1>Private analytics</h1><p>Sign in to the Supabase project as its owner. Run this query in the SQL editor to get a single-use code.</p>
-        <p style={{marginTop:16}}><code>select x1_metrics.owner_code();</code></p>
-        <a style={{marginTop:12}} target="_blank" rel="noreferrer" href="https://supabase.com/dashboard/project/jetleskqwzppvhxrrrup/sql/new">Open SQL editor <ArrowUpRight size={16}/></a>
-        <form method="post" action="/admin/session">
-          <label htmlFor="owner">Owner code · valid for five minutes</label>
-          <input id="owner" type="password" required autoComplete="one-time-code" name="password" maxLength={100}/>
-          {searchParams.denied && <p role="alert">Invalid or expired code. Generate a fresh one.</p>}
-          <button>View dashboard <ArrowUpRight size={17}/></button>
-        </form><small>Access expires after eight hours.</small>
+        <div className="login-steps" aria-label={step?'Step 2 of 2':'Step 1 of 2'}>
+          <span className={!step?'is-current':''}>1 · Sign in</span><span className={step?'is-current':''}>2 · Verify email</span>
+        </div>
+        <h1>{step?'Check your email':'Private analytics'}</h1>
+        <p>{step?'Open the verification link in the same browser within ten minutes. If the email opens inside a mail app, copy the link into this browser.':'Use your owner email and dashboard password. On your first visit, choose a new password. It becomes active once you verify your email.'}</p>
+        {!step && <form method="post" action="/admin/session">
+            <label htmlFor="email">Email address</label>
+            <input id="email" type="email" required autoComplete="username" name="email" maxLength={254}/>
+            <label htmlFor="password">Password · at least 12 characters</label>
+            <input id="password" type="password" required autoComplete="current-password" name="password" minLength={12} maxLength={128}/>
+          <button name="action" value="start">Send verification link <ArrowUpRight size={17}/></button>
+        </form>}
+        {error && <p role="alert">{error}</p>}
+        {step && <form method="post" action="/admin/session"><button className="restart-login" name="action" value="out">Start again</button></form>}
+        <small>Owner sessions last eight hours.</small>
       </section>}
   </main>
 }

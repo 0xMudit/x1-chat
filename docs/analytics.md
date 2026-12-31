@@ -4,11 +4,11 @@ Desktop Beta 27 adds **Settings → Privacy → Share usage statistics**. Androi
 
 ## Reading the dashboard
 
-1. Sign in to the X1 Chat project in Supabase as its owner.
-2. Run `select x1_metrics.owner_code();` in its SQL editor. Keep the result private.
-3. Paste the single-use result into [/admin/analytics](https://x1-chat-0x-mudit.vercel.app/admin/analytics) within five minutes.
+1. Open [Private analytics](https://x1-chat-0x-mudit.vercel.app/admin/analytics). Enter the owner email. On first use, choose a unique dashboard password of at least 12 characters.
+2. Open the emailed sign-in link in the same browser within ten minutes. First-time password enrollment completes only after verification. Subsequent sign-ins require both the saved password and a new email link.
+3. Sign out on shared devices. The signed, Secure, HttpOnly, SameSite=Lax cookie expires after eight hours.
 
-A successful login creates a signed, eight-hour Secure, HttpOnly, SameSite=Strict cookie. Sign out on shared devices. Supabase project administrators with database-owner access can issue codes. Keep that role restricted. Public and authenticated API clients cannot issue owner codes, list installations or read the aggregate report. The app has no read credential.
+Only the preconfigured owner can sign in. The previous SQL login is removed. A private database row binds the challenge to the browser. Five link attempts and ten password attempts per ten-minute window are allowed. Email delivery also depends on the Supabase project quota.
 
 ## Interpreting the totals
 
@@ -25,3 +25,5 @@ A successful login creates a signed, eight-hour Secure, HttpOnly, SameSite=Stric
 Use the migrations in `supabase/migrations` on the X1 project. After the first migration provision distinct random 32-byte read and write secrets as 64-character hex values. The private table `x1_metrics.keys` stores only the lowercase SHA-256 hex digest of each UTF-8 secret under the corresponding purpose (`read` or `write`). The site uses a production-only sensitive Vercel variable `X1_ANALYTICS` containing JSON with `url`, `key` (Supabase publishable key), `read`, `write` and an independent 32-byte hex `session` secret. Never use a public environment prefix or a Supabase service key. Changing the session secret invalidates issued cookies.
 
 Run `node --test website/tests/*.cjs` and `npm test` before deployment. Verify guest denial, code replay denial and idempotent reporting in an isolated project. Android source lives in the separate local mobile workspace. Keep its copy of the reporting client aligned with `desktop/analytics.cjs`.
+
+Provision one lowercase owner email in the private x1_metrics.owner table. Keep public API roles revoked. Allow the exact production /admin/confirm URL in Supabase Auth. Set the email link lifetime to 600 seconds. X1 binds the link to a browser using PKCE. It does not save the Supabase access or refresh token. Keep the server's session secret stable because it also protects the dashboard password verifier.

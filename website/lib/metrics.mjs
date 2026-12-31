@@ -1,6 +1,7 @@
-import { createHash, createHmac, timingSafeEqual, randomBytes } from "node:crypto"
+import { createHash, createHmac, timingSafeEqual, randomBytes, scrypt } from "node:crypto"
 
-export const cookieName = "__Host-x1-owner"
+export const cookieName = "__Host-x1-owner-v2"
+export const pendingName = "__Host-x1-challenge"
 export const lifetime = 8 * 60 * 60
 export function config() {
   const c = JSON.parse(process.env.X1_ANALYTICS || "{}")
@@ -13,17 +14,58 @@ export function config() {
 const hash = v => createHash("sha256").update(v).digest("hex")
 const sign = (key, text) => createHmac("sha256", key).update(text).digest("hex")
 const same = (a,b) => a.length===b.length && timingSafeEqual(Buffer.from(a,"utf8"),Buffer.from(b,"utf8"))
-export async function unlock(password, now = Date.now()) {
-  const c = config()
-  if (typeof password !== "string" || !/^[0-9a-f]{20}$/.test(password.trim())) return null
-  if (await rpc(c,"x1_redeem",{secret:c.read,code_hash:hash(password.trim())}) !== true) return null
+function gate(op,args) {
+  const c=config()
+  return rpc(c,'x1_owner_gate',{secret:c.read,op,...args})
+}
+function emailRequest(action,body){
+  const c=config()
+  return fetch(c.url+'/auth/v1/'+action,{
+    method:'POST',headers:{apikey:c.key,'content-type':'application/json'},
+    body:JSON.stringify(body),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)
+  })
+}
+export async function begin(email,password) {
+  if(typeof email!=='string'||typeof password!=='string'||password.length<12||password.length>128||email.length>254)return 'invalid'
+  const address=email.trim().toLowerCase()
+  const info=await gate('start',{address})
+  if(!info?.salt)return info==='limited'?'limited':'invalid'
+  const derived=await new Promise((resolve,reject)=>scrypt(password,info.salt,32,
+    {N:131072,r:8,p:1,maxmem:192*1024*1024},(e,key)=>e?reject(e):resolve(key)))
+  const proof=sign(config().session,derived)
+  const nonce=randomBytes(32).toString('hex')
+  const ticket=hash(nonce)
+  const accepted=await gate('reserve',{address,proof,ticket})
+  if(accepted!==true)return accepted==='limited'?'limited':'invalid'
+  const callback='https://x1-chat-0x-mudit.vercel.app/admin/confirm'
+  const response=await emailRequest('otp?redirect_to='+encodeURIComponent(callback),{
+    email:address,create_user:info.setup===true,
+    code_challenge:createHash('sha256').update(nonce).digest('base64url'),code_challenge_method:'s256'
+  })
+  if(!response.ok) {
+    await gate('cancel',{ticket})
+    return response.status===429?'limited':'mail'
+  }
+  return nonce
+}
+export async function unlock(nonce,code,now=Date.now()) {
+  if(typeof nonce!=='string'||!/^[a-f0-9]{64}$/.test(nonce)||typeof code!=='string'||!/^[a-zA-Z0-9_-]{20,256}$/.test(code))return null
+  const ticket=hash(nonce)
+  const address=await gate('verify',{ticket})
+  if(typeof address!=='string'||!address.includes('@'))return null
+  const response=await emailRequest('token?grant_type=pkce',{auth_code:code,code_verifier:nonce})
+  if(!response.ok)return null
+  const result=await response.json()
+  if(result.user?.email?.toLowerCase()!==address || !result.user.email_confirmed_at || !result.access_token)return null
+  if(await gate('finish',{ticket,address})!==true)return null
+  const c=config()
   const body = (now + lifetime*1000)+"."+randomBytes(16).toString("hex")
-  return body+"."+sign(c.session,body)
+  return body+"."+sign(c.session,'owner-v2|'+body)
 }
 export function isOwner(token, now = Date.now()) {
   if (!token || !/^\d{13}\.[a-f0-9]{32}\.[a-f0-9]{64}$/.test(token)) return false
   const [expires,nonce,mac] = token.split(".")
-  return Number(expires)>now && same(mac,sign(config().session,expires+"."+nonce))
+  return Number(expires)>now && same(mac,sign(config().session,"owner-v2|"+expires+"."+nonce))
 }
 
 const models = new Set(["Qwen3.5-0.8B","Qwen3.5-2B","Qwen3.5-4B","Qwen3.5-9B","Qwen3.6-21B","Qwen3.6-27B","Qwen3.6-40B","SmolVLM-256M","LFM3-VL-2B","Qwen3-VL-12B","Qwen4-35B-A3B","Qwen3.5-2B-Vision","Qwen3.5-4B-Vision","Qwen3.5-9B-Vision","Qwen3.6-27B-Vision","Other local","API"])
