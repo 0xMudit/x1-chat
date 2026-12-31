@@ -94,6 +94,7 @@ export default async function Home() {
           <h2 id="windows-title">Start with <em>/</em></h2>
           <p>Type <strong>/</strong> to browse commands, plugins and skills. Choose <strong>/napolean</strong> to find files or open apps on your PC. Review any suggested plan before it runs. <strong>Ctrl+Alt+Y</strong> stops a window task.</p>
           <a className="quiet-link" href={release.downloadUrl}><ArrowDownToLine size={17}/> Download for Windows · {release.sizeLabel}</a>
+          <div><a className="quiet-link" href={REPO + "/blob/main/docs/code-signing.md"}>Code signing policy</a> · <a className="quiet-link" href={REPO + "/blob/main/docs/privacy.md"}>Windows privacy policy</a></div>
           <a className="quiet-link" href={"/changelog#v"+release.version}>Read the release notes <ArrowUpRight size={15}/></a>
         </div>
         <PromptPreview />

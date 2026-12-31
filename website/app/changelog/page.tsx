@@ -151,7 +151,8 @@ export default async function ChangelogPage() {
             <h2>Release notes</h2>
             <p>
               What shipped in each version of X1 Chat. New releases appear here
-              automatically.
+              automatically.{" "}
+              <a className="text-link" href={REPO + "/blob/main/docs/code-signing.md"}>Code signing policy</a>
             </p>
           </div>
 

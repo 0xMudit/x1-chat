@@ -12,7 +12,7 @@ const tiers = [
     name: "Free",
     price: "$0",
     period: "forever",
-    description: "For individuals. The full desktop app, open source under MIT.",
+    description: "The desktop app is open source under MIT, including commercial use. Model licenses vary.",
     features: [
       "Unlimited local chats",
       "Streaming with live speed stats",
@@ -36,7 +36,6 @@ const tiers = [
       "Early access to new features",
       "Premium themes & layouts",
       "Cloud sync (optional)",
-      "Commercial use license",
     ],
     cta: "Subscribe to Pro",
     href: "/download",
