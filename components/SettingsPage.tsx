@@ -1,4 +1,5 @@
 'use client'
+import {MicTest} from './VoiceTools'
 import { confirmAction, confirmClearMemory } from '@/lib/dialogs'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -343,6 +344,9 @@ function YuriSettings() {
         <option value="">Windows default</option>
         {Array.from(new Set([...devices, device])).filter(Boolean).map(v => <option key={v}>{v}</option>)}
       </select>
+    </Row>
+    <Row title="Input level" hint="Wait for Listening before speaking. Only the peak level is measured." wide>
+      <MicTest key={device}/>
     </Row>
     <Toggle title="Wake sound" hint="Play a chime after “Hey Yuri”." value={chime} change={chime => saveDesk({ chime })} />
     <Toggle title="Listen for a follow-up" hint="After a wake-mode question, listen for follow-ups without repeating the wake phrase. Follow-ups only go to local chat." value={followWake} change={followWake=>saveDesk({followWake})} />

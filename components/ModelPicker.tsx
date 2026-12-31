@@ -132,7 +132,7 @@ export function ModelPicker() {
               <span>Running on {hw.backend}{hw.sample && ' · '+hw.sample.speed+' tokens/s'}</span>
               <Button size="sm" variant="outline" onClick={()=>manage('benchmark')}>{busy&&!progress?'Working…':'Test speed'}</Button>
             </div>
-            {hw.fallback && <p>GPU startup failed. X1 switched to CPU. Update your graphics driver before trying again.</p>}
+            {hw.fallback && <p>GPU processing stopped. X1 switched to CPU. Update your graphics driver before trying again.</p>}
             {!hw.devices.length && <p>No compatible Vulkan GPU detected.</p>}
           </fieldset>}
         </div>}

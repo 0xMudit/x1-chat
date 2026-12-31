@@ -135,16 +135,15 @@ jobs:
           if ($v -match '-beta\.') {
             $flags = @('--prerelease','--latest=false')
             $notes = @'
-          ## Beta 29 · Working across chats, files and browser tabs
+          ## Beta 30 · Project search, local debugging and Windows dictation
 
-          - Separate local memory by category in Settings → Chat. Related prompt recall is optional.
-          - Archive or restore chats. Arrange copies of replies beside a conversation and export a draft.
-          - Review JSON Lines records and PDF text, switch Excel worksheets and chart or export a reply table.
-          - Code refreshes the approved folder before a question. Review proposed edits across files and preview earlier versions before saving.
-          - Ask Yuri to compare task tabs, compare visible prices or save a reviewed CSV. Try voice corrections and queued local answers.
-          - On Beta 28 leave X1 online, then restart after the download or quit normally. The update reuses intact models.
+          - In Code, enable semantic search to find related passages. The optional 24 MiB MiniLM download is separate from your chat model. Your files stay on your computer.
+          - Use Diagnose & retry for JavaScript or JSON syntax. Add a JavaScript example to check behavior locally. Review the proposed change before saving.
+          - Enable dictation in Settings → Yuri. In a supported Windows field, press Ctrl+Alt+D, speak and press it again to insert. Ctrl+Alt+Y cancels.
+          - Test the selected microphone in Settings. X1 remembers CPU fallback after a graphics failure.
+          - Beta 29 checks for updates automatically on the Beta channel. Quit normally once the patch is ready or choose Restart to update. Existing intact models are reused.
 
-          See the [guide and limitations](https://github.com/0xMudit/x1-chat/blob/v2.0.2-beta.29/docs/beta29.md).
+          See the [guide and limitations](https://github.com/0xMudit/x1-chat/blob/v2.0.2-beta.30/docs/beta30.md).
 
           For a new Windows x64 installation use **X1-Chat-Setup**. Verify the checksum. Windows may show an unknown publisher warning.
           '@

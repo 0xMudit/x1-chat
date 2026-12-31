@@ -207,7 +207,10 @@ function attachYuri(win, url, engine, metrics) {
   }
   register('devices',async()=>speech({mode:'devices'}).done)
   register('device',name=>{if(typeof name==='string'&&name.length<120)device=name})
-  register('meter',async()=>{if(!win.isFocused()||session.live())throw Error('Pause voice first');return voice({mode:'test'})})
+  register('meter',async()=>{
+    if(!win.isFocused()||session.live()||running)throw Error('Pause voice first')
+    return voice({mode:'test'})
+  })
   register('release',()=>running?.release())
   register('hold',async()=>{
     if(!win.isFocused()||session.live())return {error:'Pause voice first.'}

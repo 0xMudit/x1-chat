@@ -296,11 +296,16 @@ if (!app.requestSingleInstanceLock()) {
         }
         let starting
         app.on('before-quit',()=>starting?.kill())
+        function useCpuAfterFailure(){
+          fallback=true
+          mode='cpu'
+          try{fs.writeFileSync(prefs,'cpu')}catch{ /* keep this session usable even when storage is full */ }
+        }
         async function load(model,dir,key){
           const device=acceleration.choose(devices,mode,model.files[0].bytes)
           try{
             return await acceleration.start({device,stop:stopWorker,closing:()=>quitting,
-              failed:()=>{fallback=true;mode='cpu';try{fs.writeFileSync(prefs,'cpu')}catch{}},
+              failed:useCpuAfterFailure,
               launch:target=>{
                 const worker=launchEngine(root,runtime,port,{...config,key,device:target,id:model.id,
                   file:model===starter?undefined:path.join(dir,model.files[0].name)})
@@ -351,7 +356,7 @@ if (!app.requestSingleInstanceLock()) {
           try{
             if(active && canRecover()){
               notify('Restarting the local model…')
-              if(worker.backend!=='CPU'){mode='cpu';fallback=true}
+              if(worker.backend!=='CPU')useCpuAfterFailure()
               await activate(active,active===starter?base:storage)
               if(!quitting)notify('Local model ready. Retry any interrupted message.')
               return
