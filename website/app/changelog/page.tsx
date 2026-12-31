@@ -95,7 +95,9 @@ export default async function ChangelogPage() {
   const [releases, beta] = await Promise.all([getReleases(), getLatestRelease()]);
   if (!releases.some(item => item.tag_name === "v" + beta.version)) {
     releases.unshift({ tag_name: "v" + beta.version, name: "Windows public beta", published_at: "",
-      body: beta.version === "2.0.2-beta.30"
+      body: beta.version === "2.0.2-beta.31"
+        ? "Napolean finds large files, exports reports and works across named windows after you approve access. Switch between Local and API above the prompt. Beta 30 can reuse its installed models."
+        : beta.version === "2.0.2-beta.30"
         ? "Enable optional local semantic search in Code, check JavaScript or JSON syntax and verify a JavaScript fix against an example. Test your microphone and enable Ctrl+Alt+D for Windows dictation in Settings → Yuri. Beta 29 updates in place and reuses existing chat models."
         : beta.version === "2.0.2-beta.29"
         ? "Arrange replies beside a chat, recover conversations from Trash, and separate local memories by category. Chart a table or export it to Excel. Review edits across project files. Yuri can compare browser tabs, draft dictated text and answer a queue of local questions. Beta 28 can update in place and reuse intact models."

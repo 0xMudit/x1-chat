@@ -21,6 +21,12 @@ const examples = {
   ],
 };
 const demos = {
+  Napolean: {
+    icon: FileSearch, title: "Try a file search", input: "Find PDFs over 10 MB in Documents, then save the report to Downloads.",
+    action: "Show sample results", result: "Found 2 matching files",
+    output: "24.8 MB    Portfolio.pdf\n12.3 MB    Design brief.pdf",
+    hint: "Example only. In X1, review the list and approve saving a new report in Downloads.",
+  },
   Dictate: {
     icon: AudioLines, title: "Yuri heard", input: "Move the design review to Friday at three.",
     action: "Insert into notes", result: "Notes · Friday", output: "Move the design review to Friday at three.",
@@ -42,7 +48,7 @@ const demos = {
 type Mode = keyof typeof demos | "Skills";
 
 export default function PromptPreview() {
-  const [mode, pick] = useState<Mode>("Dictate");
+  const [mode, pick] = useState<Mode>("Napolean");
   const [done, finish] = useState(false);
   const demo = mode === "Skills" ? null : demos[mode];
   const [group, setGroup] = useState<keyof typeof examples>("Study");
@@ -52,7 +58,7 @@ export default function PromptPreview() {
     <div className="windows-examples prompt-preview">
       <h3>Try a sample</h3>
       <div className="starter-switch" role="group" aria-label="Preview a feature">
-        {(["Dictate", "Search", "Debug", "Skills"] as const).map(name =>
+        {(["Napolean", "Dictate", "Search", "Debug", "Skills"] as const).map(name =>
           <button key={name} aria-pressed={mode === name} onClick={()=>{pick(name); finish(false); select(null)}}>{name}</button>
         )}
       </div>

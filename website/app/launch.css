@@ -215,5 +215,6 @@ body{background:radial-gradient(ellipse 52vw 460px at 50% 0,#35232a7d,transparen
 .prompt-preview .sample-option {overflow-wrap:anywhere}
 @media(max-width:430px) {
   .prompt-preview > .starter-switch:first-of-type {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .prompt-preview > .starter-switch:first-of-type button:first-child {grid-column:1/-1}
   .voice-tour em {white-space:normal}
 }
