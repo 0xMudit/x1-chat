@@ -1,0 +1,73 @@
+.ribbon {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  width: 100%;
+  container-type: inline-size;
+  color: #ffead7;
+  background: radial-gradient(ellipse 480px 100px at 50% 130%, #70332588, transparent),
+    linear-gradient(100deg, #16131b, #311e21 45%, #311e21 55%, #16131b);
+  border-bottom: 1px solid #ffb56c35;
+}
+.wish, .copy { display: flex; align-items: center; justify-content: center; }
+.wish { min-height: 52px; gap: 12px; padding: 0 42px; }
+.copy { gap: 14px; text-align: center; font-size: 14px; line-height: 1.4; }
+.copy strong {
+  font: italic 600 23px/1.18 Georgia, serif;
+  letter-spacing: -.6px;
+  color: #ffda94;
+}
+.copy b { color: #ffda94; font-weight: 650; }
+.firework { flex: none; width: 86px; color: #ffad70; }
+.firework:last-child { transform: scaleX(-1); color: #ffca79; }
+.ribbon button {
+  position: absolute; top: 50%; right: max(4px, 1.5%); transform: translateY(-50%);
+  display: grid; place-items: center; border: 0; border-radius: 50%;
+  width: 34px; height: 34px; color: #f4c9b6; background: transparent; cursor: pointer;
+}
+.ribbon button:hover, .ribbon button:focus-visible { background: #ffffff12; color: white; }
+.ribbon button:focus-visible { outline: 2px solid #ffd28d; outline-offset: 1px; }
+.logo, .festive { display: inline-flex; position: relative; flex: none; }
+.festive { filter: drop-shadow(0 0 7px #ff903d61); }
+.sparkles {
+  pointer-events: none; position: absolute; width: 164%; height: 164%; inset: -32%;
+  overflow: visible; color: #ffdb83; filter: drop-shadow(0 0 2px #542008);
+}
+@container (max-width: 720px) {
+  .copy { flex-direction: column; gap: 1px; font-size: 12px; }
+  .copy strong { font-size: 20px; }
+  .wish { min-height: 62px; gap: 4px; padding-block: 7px; }
+  .firework { width: 66px; }
+}
+@container (max-width: 480px) {
+  .firework { width: 50px; }
+  .copy span { max-width: 180px; text-wrap: balance; }
+  .wish { padding-left: 12px; padding-right: 40px; gap: 0; }
+}
+@container (max-width: 329px) {
+  .firework { width: 34px; }
+  .copy strong { font-size: 18px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .firework > g > g { animation: bloom 1.5s ease-out both; }
+  .firework:last-child > g > g { animation-delay: .26s; }
+  .sparkles path { transform-box: fill-box; transform-origin: center; animation: twinkle 1.55s ease-in-out 2; }
+  .sparkles path + path { animation-delay: .38s; }
+  .festive > :first-child { animation: gleam 1.6s ease-in-out 2; }
+  .festive:hover .sparkles { animation: twinkle .76s ease-in-out; }
+}
+@keyframes bloom {
+  0% { opacity: 0; scale: .14; }
+  65% { opacity: 1; scale: 1.04; }
+  100% { opacity: 1; scale: 1; }
+}
+@keyframes twinkle {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  42% { opacity: .38; transform: scale(.56); }
+  72% { opacity: 1; transform: scale(1.16); }
+}
+@keyframes gleam {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.28) drop-shadow(0 0 5px #ffba65); }
+}
+@media print { .ribbon, .sparkles { display: none; } }

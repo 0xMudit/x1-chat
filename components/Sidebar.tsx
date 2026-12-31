@@ -1,6 +1,7 @@
 'use client'
 import {focusAfterRender} from '@/lib/focus'
 import metadata from '../package.json'
+import { FestiveMark } from './NewYear'
 import { X1Mark } from './X1Mark'
 import { useRef, useState } from 'react'
 import {
@@ -242,7 +243,7 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
       >
         {/* Brand */}
         <div className="sidebar-brand">
-          <X1Mark />
+          <FestiveMark><X1Mark /></FestiveMark>
           <span className="truncate"><span className="sr-only">X1 </span>Chat</span>
           <button type="button" onClick={()=>window.dispatchEvent(new Event('x1-changelog'))}
             aria-label="View changelog" title={'What’s new in v' + metadata.version}>

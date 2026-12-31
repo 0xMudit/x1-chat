@@ -1,4 +1,5 @@
 'use client'
+import {plan as napoleanPlan} from '@/desktop/napolean-plan.cjs'
 import {summarizeBrief} from '@/lib/brief'
 import {activeApi,apiInput,askApi,markPair,canRetryApi,type ApiModel} from '@/lib/api-models'
 import {resolveSkill} from '@/lib/skills'
@@ -216,7 +217,7 @@ export function useGenerate() {
   async function send(text: string, images: string[], localOnly = false) {
     const store = useStore.getState()
     const api=activeApi(store.activeId)
-    if ((!store.online && !api && !/^\/cmd(?:\s|$)/i.test(text)) || store.changingModel || store.replies[store.activeId||'']) return
+    if ((!store.online && !api && !napoleanPlan(text) && !/^\/cmd(?:\s|$)/i.test(text)) || store.changingModel || store.replies[store.activeId||'']) return
     const { chats, activeId, settings } = store
 
     if(activeId && store.failedChats.includes(activeId))return
@@ -268,6 +269,7 @@ export function useGenerate() {
     const push=(message:Message)=>{if(!ctrl.signal.aborted)store.pushMessage(chatId,message)}
     const cancel=()=>{
       if(external.current===chatId){
+        void window.yuri?.cancelNapolean?.()
         void window.yuri?.cancelResearch?.()
         void window.yuri?.cancelWeb?.()
         void window.yuri?.cancelTool?.()
@@ -278,6 +280,21 @@ export function useGenerate() {
       const previous = replace ? store.chats.find(c=>c.id===chatId)?.messages.at(-2) : undefined
       const input = previous?.content || text
       const skill=resolveSkill(input,useDesk.getState().skills)
+      if(napoleanPlan(input)){
+        if(replace){store.updateLastAssistant(chatId,{stopped:true});return}
+        if(images.length || localOnly || !window.yuri?.napolean){
+          push({role:'assistant',content:'Send Napolean tasks directly in the Windows app, without attachments.'})
+          return
+        }
+        if(external.current){push({role:'assistant',content:'Another task is running. Please wait.'});return}
+        external.current=chatId
+        try{
+          const answer=await window.yuri.napolean(input)
+          push({role:'assistant',content:answer.content||answer.reply})
+        }catch{push({role:'assistant',content:'Napolean was interrupted. Check the windows that opened.'})}
+        finally{external.current=null}
+        return
+      }
       if(/^\/cmd(?:\s|$)/i.test(input)){
         if(replace){store.updateLastAssistant(chatId,{stopped:true});return}
         if(images.length || localOnly || !window.yuri?.terminal){
@@ -423,7 +440,7 @@ export function useGenerate() {
     const chat = store.chats.find(c => c.id === store.activeId)
     const api=activeApi(store.activeId)
     if (!chat || store.replies[chat.id] || store.changingModel || (!api && !store.online)) return
-    if(/^\/cmd(?:\s|$)/i.test(chat.messages.at(-2)?.content||''))return
+    if(napoleanPlan(chat.messages.at(-2)?.content||'') || /^\/cmd(?:\s|$)/i.test(chat.messages.at(-2)?.content||''))return
     if(api && !canRetryApi(api,chat.messages)){
       await notify('This reply was made elsewhere','Send a new message to use this API model. Your earlier conversation stays private.')
       return

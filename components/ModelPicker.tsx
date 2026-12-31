@@ -94,7 +94,7 @@ export function ModelPicker() {
         <DialogDescription>Yuri uses the local model. API models are available for text chats.</DialogDescription>
         <div className="grid gap-2 rounded-xl border p-3 text-sm">
           <div className="flex items-center justify-between gap-3"><strong>API models</strong>
-            <Button size="sm" variant="outline" onClick={()=>{setOpen(false);window.dispatchEvent(new Event('x1-api'))}}>Manage APIs</Button></div>
+            <Button size="sm" variant="outline" onClick={()=>{setOpen(false);window.dispatchEvent(new Event(temporary?'x1-api':'x1-chat-api'))}}>Manage APIs</Button></div>
           {temporary?<p>Temporary chats only use local models.</p>:<>
             <p className="text-xs text-muted-foreground">API models send text and selected skill instructions to the provider. Charges may apply.</p>
             {items.map(m=><Button key={m.id} variant="outline" disabled={chatBusy || busy || !!progress || api?.id===m.id}

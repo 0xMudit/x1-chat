@@ -298,6 +298,10 @@ function YuriSettings() {
   }, [])
   return <>
     <div id="yuri-settings"/>
+    <h3>Napolean</h3>
+    <Row title="PC tasks" hint="Manage file searches, app launches and web searches. Type /napolean in chat or speak to Yuri.">
+      <Button variant="outline" onClick={()=>window.dispatchEvent(new Event('x1-napolean'))}>Manage access</Button>
+    </Row>
     <h3>Speech</h3>
     <Row title="System-wide dictation" hint="With X1 running, place the cursor in a supported Windows text field. Press Ctrl+Alt+D, speak, then press it again to insert. Ctrl+Alt+Y discards the preview. Password fields and terminals are excluded." wide>
       <label className="flex items-center gap-2"><input type="checkbox" checked={dictation} onChange={async e=>{

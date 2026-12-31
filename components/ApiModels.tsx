@@ -1,4 +1,5 @@
 'use client'
+import './api-models.css'
 import {useEffect,useRef,useState} from 'react'
 import {Check, Cloud, Cpu, KeyRound, Search} from 'lucide-react'
 import {selectApi,useApi,type ApiInput} from '@/lib/api-models'
@@ -7,7 +8,7 @@ import {endpoint,suggestedProvider} from '@/desktop/api-endpoints.cjs'
 import {Button} from './ui/button'
 import {Input} from './ui/input'
 
-export function ApiModels(){
+export function ApiModels({onChoose}:{onChoose?:()=>void}={}){
   const {items,selected}=useApi()
   const [provider,choose]=useState('')
   const [model,setModel]=useState('')
@@ -74,7 +75,7 @@ export function ApiModels(){
         const added=r.items.at(-1)
         lookup.current=undefined
         reset()
-        if(added){selectApi(added);status(added.model+' is active. Return to chat to use it.')}
+        if(added){selectApi(added);onChoose?.();status(added.model+' is active. Return to chat to use it.')}
       }
     }catch{fail('Could not change the connection.')}
     finally{working(false)}
@@ -84,13 +85,13 @@ export function ApiModels(){
     <section className="api-connections" aria-label="Available models">
       <div className="api-row">
         <Cpu size={18}/><strong className="flex-1">Local model</strong>
-        <Button size="sm" variant="outline" disabled={!selected} onClick={()=>selectApi()}>{selected?'Use local':'Active'}</Button>
+        <Button size="sm" variant="outline" disabled={!selected} onClick={()=>{selectApi();onChoose?.()}}>{selected?'Use local':'Active'}</Button>
       </div>
       {items.map(m=><div className="api-row" key={m.id}>
         <Cloud size={18}/>
         <div className="min-w-0 flex-1 [overflow-wrap:anywhere]"><strong>{m.model}</strong><p>{m.host} · {m.remember?'Saved on this PC':'This session'}</p></div>
         <Button size="sm" variant="ghost" disabled={busy} onClick={()=>change({op:'remove',id:m.id})}>Remove</Button>
-        <Button size="sm" disabled={selected?.id===m.id||busy} onClick={()=>selectApi(m)}>{selected?.id===m.id?'Active':'Use'}</Button>
+        <Button size="sm" disabled={selected?.id===m.id||busy} onClick={()=>{selectApi(m);onChoose?.()}}>{selected?.id===m.id?'Active':'Use'}</Button>
       </div>)}
     </section>
     {note && <p role="status"><Check className="mr-1 inline text-primary" size={16}/>{note}</p>}

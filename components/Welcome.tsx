@@ -4,11 +4,13 @@ import {useEffect,useState} from 'react'
 import {AudioLines,ImagePlus,MessagesSquare,ShieldCheck} from 'lucide-react'
 import {Dialog,DialogContent,DialogTitle,DialogDescription} from '@/components/ui/dialog'
 import {Button} from '@/components/ui/button'
+import {NapoleanAccess} from './NapoleanAccess'
 import metadata from '../package.json'
 const {version}=metadata
 
 const releases=[
-  [version,'Ask by meaning. Check the fix.','Use Code to search a project by meaning or test a JavaScript fix before saving. Open Settings → Yuri to test your microphone and enable Ctrl+Alt+D for dictation in supported Windows apps.'],
+  [version,'Meet Napolean','Try “Find PDFs over 10 MB in Documents” or “Open Notepad then type Meeting notes”. Review window access before tasks begin. Choose Local or API above your draft. Change access in Settings → Yuri.'],
+  ['2.0.2-beta.30','Ask by meaning. Check the fix.','Use Code to search a project by meaning or test a JavaScript fix before saving. Open Settings → Yuri to test your microphone and enable Ctrl+Alt+D for dictation in supported Windows apps.'],
   ['2.0.2-beta.29','Pick up where you left off','Keep memories separate by category in Settings → Chat, restore archived conversations or recover chats from Trash. Attach JSON Lines files with line citations. Open Code for project changes and Yuri for task review.'],
   ['2.0.2-beta.28','Stay in control','Enjoy a simpler startup screen. Choose Beta or Stable in Settings → Updates. X1 can restart a stopped model without closing your workspace. Workspace backups now preserve conversation branches and can include category instructions. Ctrl+Alt+Y stops Yuri and cancels pending tool requests.'],
   ['2.0.2-beta.27','Optional analytics','Choose whether to share daily usage statistics in Settings → Privacy. Sharing is off by default.'],
@@ -36,18 +38,24 @@ const releases=[
 ]
 
 export function Welcome(){
-  const [page,setPage]=useState<'start'|'changes'|null>(null)
+  const [page,setPage]=useState<'start'|'changes'|'setup'|'access'|null>(null)
   useEffect(()=>{
     let mounted=true
-    window.yuri?.welcome().then(show=>{if(show&&mounted)setPage('start')}).catch(()=>{})
+    const api=window.yuri
+    if(api)void Promise.all([api.welcome(),api.napoleanAccess?.()]).then(([show,access])=>{
+      if(mounted)setPage(access&&!access.configured?'setup':show?'start':null)
+    }).catch(()=>{})
+    const permissions=()=>setPage('access')
+    window.addEventListener('x1-napolean',permissions)
     const changes=()=>setPage('changes')
     window.addEventListener('x1-changelog',changes)
-    return ()=>{mounted=false;window.removeEventListener('x1-changelog',changes)}
+    return ()=>{mounted=false;window.removeEventListener('x1-napolean',permissions);window.removeEventListener('x1-changelog',changes)}
   },[])
   function dismiss(){
     setPage(null)
     void window.yuri?.welcomed().catch(()=>{})
   }
+  if(page==='setup'||page==='access')return <NapoleanAccess initial={page==='setup'} close={page==='setup'?dismiss:()=>setPage(null)}/>
   const intro=page==='start'
   return <Dialog open={!!page} onOpenChange={open=>{if(!open)dismiss()}}>
     <DialogContent className="max-w-[490px] gap-5">
