@@ -13,6 +13,11 @@ export function config() {
 }
 const hash = v => createHash("sha256").update(v).digest("hex")
 const sign = (key, text) => createHmac("sha256", key).update(text).digest("hex")
+// Rotate browser proofs without changing the stored password verifier.
+function ownerProof(value) {
+  const generation=process.env.X1_OWNER_COOKIE_GENERATION
+  return generation ? sign(config().session,JSON.stringify(['owner-generation',generation,value])) : value
+}
 const same = (a,b) => a.length===b.length && timingSafeEqual(Buffer.from(a,"utf8"),Buffer.from(b,"utf8"))
 function gate(op,args) {
   const c=config()
@@ -34,7 +39,7 @@ export async function begin(email,password) {
     {N:131072,r:8,p:1,maxmem:192*1024*1024},(e,key)=>e?reject(e):resolve(key)))
   const proof=sign(config().session,derived)
   const nonce=randomBytes(32).toString('hex')
-  const ticket=hash(nonce)
+  const ticket=hash(ownerProof(nonce))
   const accepted=await gate('reserve',{address,proof,ticket})
   if(accepted!==true)return accepted==='limited'?'limited':'invalid'
   const callback='https://x1-chat-0x-mudit.vercel.app/admin/confirm'
@@ -50,7 +55,7 @@ export async function begin(email,password) {
 }
 export async function unlock(nonce,code,now=Date.now()) {
   if(typeof nonce!=='string'||!/^[a-f0-9]{64}$/.test(nonce)||typeof code!=='string'||!/^[a-zA-Z0-9_-]{20,256}$/.test(code))return null
-  const ticket=hash(nonce)
+  const ticket=hash(ownerProof(nonce))
   const address=await gate('verify',{ticket})
   if(typeof address!=='string'||!address.includes('@'))return null
   const response=await emailRequest('token?grant_type=pkce',{auth_code:code,code_verifier:nonce})
@@ -60,12 +65,12 @@ export async function unlock(nonce,code,now=Date.now()) {
   if(await gate('finish',{ticket,address})!==true)return null
   const c=config()
   const body = (now + lifetime*1000)+"."+randomBytes(16).toString("hex")
-  return body+"."+sign(c.session,'owner-v2|'+body)
+  return body+"."+sign(c.session,ownerProof('owner-v2|'+body))
 }
 export function isOwner(token, now = Date.now()) {
   if (!token || !/^\d{13}\.[a-f0-9]{32}\.[a-f0-9]{64}$/.test(token)) return false
   const [expires,nonce,mac] = token.split(".")
-  return Number(expires)>now && same(mac,sign(config().session,"owner-v2|"+expires+"."+nonce))
+  return Number(expires)>now && same(mac,sign(config().session,ownerProof("owner-v2|"+expires+"."+nonce)))
 }
 
 const models = new Set(["Qwen3.5-0.8B","Qwen3.5-2B","Qwen3.5-4B","Qwen3.5-9B","Qwen3.6-21B","Qwen3.6-27B","Qwen3.6-40B","SmolVLM-256M","LFM3-VL-2B","Qwen3-VL-12B","Qwen4-35B-A3B","Qwen3.5-2B-Vision","Qwen3.5-4B-Vision","Qwen3.5-9B-Vision","Qwen3.6-27B-Vision","Other local","API"])

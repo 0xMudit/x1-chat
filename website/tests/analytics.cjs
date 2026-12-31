@@ -50,6 +50,34 @@ test('both factors are required, bound to one challenge and expire',async()=>{
     assert.equal(delivered,1)
   } finally { global.fetch=original }
   assert.ok(isOwner(session,now))
+  const previous=process.env.X1_OWNER_COOKIE_GENERATION
+  try {
+    process.env.X1_OWNER_COOKIE_GENERATION=randomUUID()
+    assert.equal(isOwner(session,now),false)
+    assert.equal(await overview(session),null)
+    global.fetch=async(url,{body})=>{
+      const p=JSON.parse(body)
+      if(p.op==='start')return Response.json({salt:'salt',setup:false})
+      if(p.op==='reserve'){
+        assert.equal(p.proof,proof)
+        challenge=p.ticket
+        return Response.json(true)
+      }
+      if(p.op==='verify')return Response.json(p.ticket===challenge ? email : false)
+      if(url.includes('/token?'))return Response.json({user:{email,email_confirmed_at:'today'},access_token:'mock'})
+      return Response.json(true)
+    }
+    const pending=await begin(email,'example password')
+    process.env.X1_OWNER_COOKIE_GENERATION=randomUUID()
+    const code='00000000-0000-4444-bbbb-111111111111'
+    assert.equal(await unlock(pending,code,now),null)
+    const fresh=await begin(email,'example password')
+    assert.ok(isOwner(await unlock(fresh,code,now),now))
+  } finally {
+    global.fetch=original
+    if(previous===undefined)delete process.env.X1_OWNER_COOKIE_GENERATION
+    else process.env.X1_OWNER_COOKIE_GENERATION=previous
+  }
   assert.equal(isOwner(session,now+lifetime*1000),false)
   assert.equal(await overview('1'+session),null)
   assert.equal(await overview(session.slice(0,-1)+(session.endsWith('e')?'d':'e')),null)
