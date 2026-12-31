@@ -85,12 +85,12 @@ export default function Roadmap() {
           <a href="/download#android">
             <span>
               <CheckCircle2 size={18} />
-              Android · Public beta
+              Android · Beta 2
             </span>
             <h3>Chat on your phone</h3>
             <p>
-              Install the Android APK and choose an on-device model. Your model
-              and chats stay on the phone during in-place updates.
+              Install Beta 2 over Beta 1 once to keep local models and chats. Future
+              app updates can download on unmetered networks. Usage sharing is optional.
             </p>
             <strong>Installation guide ↗</strong>
           </a>

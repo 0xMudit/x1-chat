@@ -46,8 +46,9 @@ export default async function DownloadPage() {
         {android.version === "0.5.1" ? (
           <p>Beta 1 needs a manual update. When the next APK is available, install it over this version. Uninstalling first deletes local chats and models.</p>
         ) : <>
-        <p>Already on public Beta 1? Install the new APK over it once. Uninstalling first deletes local chats and models.</p>
+        <p>Already on public Beta 1? Install Beta 2 over it once. Keep X1 installed to preserve local chats and models.</p>
         <p>From Beta 2, X1 checks for updates on unmetered networks and downloads only the app. On Android 12 or newer, turn on <strong>Install in the background</strong> in X1 Settings and allow X1 Chat to install updates. If Android needs confirmation, tap <strong>Install update</strong>.</p>
+        <p>Usage statistics are off by default. To participate, turn on <strong>Share usage statistics</strong> in Settings. Reports exclude messages, files and recordings.</p>
         </>}
       </section>
       <section className="upgrade-beta" aria-labelledby="existing-install">
