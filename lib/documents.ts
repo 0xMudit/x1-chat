@@ -1,6 +1,7 @@
 const MAX_JSONL_RECORDS=10000
-function parseJsonLines(text:string):string[]{
- const pages:string[]=[]
+const JSON_LINES_RE=/\.(jsonl|ndjson)$/i
+function parseJsonLines(text:string):{pages:string[];lines:number[]}{
+ const pages:string[]=[],recordLines:number[]=[]
  const lines=text.split(/\r?\n/)
  for(let i=0;i<lines.length;i++){
    const raw=lines[i]
@@ -12,13 +13,14 @@ function parseJsonLines(text:string):string[]{
      throw Error(`Invalid JSON Lines record on line ${i+1}.`)
    }
    pages.push(raw.trim())
+   recordLines.push(i+1)
  }
- return pages
+ return {pages,lines:recordLines}
 }
-export type SourceFile={name:string;pages:string[]}
+export type SourceFile={name:string;pages:string[];lines?:number[]}
 export async function extract(file:File):Promise<SourceFile>{
  if(file.size>12*1024*1024)throw Error('Choose a document smaller than 12 MB.')
- let pages:string[]
+ let pages:string[],lines:number[]=[]
  if(/\.pdf$/i.test(file.name)){
   const data=await file.arrayBuffer()
   pages=await new Promise<string[]>((resolve,reject)=>{
@@ -35,20 +37,25 @@ export async function extract(file:File):Promise<SourceFile>{
      : bytes[0]===0xfe && bytes[1]===0xff ? 'utf-16be' : 'utf-8'
    const text=new TextDecoder(encoding).decode(bytes)
    if(text.length>800000||text.includes('\0'))throw Error('Use a UTF-8 or BOM-marked UTF-16 text document with at most 800,000 characters.')
-   pages=/\.(jsonl|ndjson)$/i.test(file.name) ? parseJsonLines(text) : [text]
+   if(JSON_LINES_RE.test(file.name)){
+     const parsed=parseJsonLines(text)
+     pages=parsed.pages;lines=parsed.lines
+   }else pages=[text]
  }
  if(!pages.some(p=>p.trim()))throw Error('No readable text. Scanned PDFs need OCR first.')
- return {name:file.name,pages}
+ return lines.length ? {name:file.name,pages,lines} : {name:file.name,pages}
 }
 export function evidence(source:SourceFile,question:string,budget=4800){
  const terms=Array.from(new Set(question.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)||[]))
- const ref=/\bpage\s+(\d+)/i.exec(question)?.[1]
+ const isJsonLines=JSON_LINES_RE.test(source.name)
+ const ref=(isJsonLines ? /\b(?:page|line)\s+(\d+)/i : /\bpage\s+(\d+)/i).exec(question)?.[1]
  const snippets:{page:number;text:string;score:number}[]=[]
  source.pages.forEach((text,index)=>{
+   const page=(isJsonLines ? source.lines?.[index] : undefined) ?? index+1
    for(let i=0;i<text.length;i+=850){
     const part=text.slice(i,i+920),lower=part.toLowerCase()
-    const score=terms.reduce((n,w)=>n+Number(lower.includes(w)),0)+(ref===String(index+1)?50:0)
-    if(part.trim())snippets.push({page:index+1,text:part,score})
+    const score=terms.reduce((n,w)=>n+Number(lower.includes(w)),0)+(ref===String(page)?50:0)
+    if(part.trim())snippets.push({page,text:part,score})
    }
  })
  const ranked=snippets.sort((a,b)=>b.score-a.score)

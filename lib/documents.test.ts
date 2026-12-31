@@ -74,6 +74,9 @@ it('allows 10,000 nonblank JSON Lines records with blank lines and rejects excee
   expect(extracted.pages).toHaveLength(10000)
   expect(extracted.pages[0]).toBe('0')
   expect(extracted.pages[9999]).toBe('1')
+  expect(evidence(extracted, 'line 2')).toMatch(/^\[p\. 2\] 0\n/)
+  expect(evidence(extracted, 'line 10003')).toMatch(/^\[p\. 10003\] 1\n/)
+  expect(evidence(extracted, 'page 10003')).toMatch(/^\[p\. 10003\] 1\n/)
 
   const secret = 'synthetic-limit-secret'
   for (const name of ['too-many.jsonl', 'too-many.ndjson']) {
@@ -126,4 +129,32 @@ it('preserves multi-page ranking order and budget caps in evidence without quadr
     '[p. 5000] {"id":5000,"tag":"alpha beta"}',
     '[p. 1] {"id":1,"tag":"alpha"}',
   ])
+})
+
+it.each(['chat.jsonl', 'chat.ndjson'])(
+  'cites physical line numbers across skipped blank lines in %s and supports page N or line N lookup',
+  async (name) => {
+    const longRecord = JSON.stringify({ role: 'user', text: 'alpha beta ' + 'x'.repeat(860) + ' alpha beta tail' })
+    const body = `\n${longRecord}\r\n\r\n \t\n{"role":"assistant","text":"alpha cobalt"}\n`
+    const source = await extract(new File([body], name))
+    expect(source.pages).toHaveLength(2)
+    expect(evidence(source, 'alpha beta', 4800).split('\n').map((line) => line.slice(0, 6))).toEqual([
+      '[p. 2]',
+      '[p. 5]',
+      '[p. 2]',
+    ])
+    expect(evidence(source, 'line 5')).toMatch(/^\[p\. 5\] \{"role":"assistant","text":"alpha cobalt"\}/)
+    expect(evidence(source, 'page 5')).toMatch(/^\[p\. 5\] \{"role":"assistant","text":"alpha cobalt"\}/)
+    expect(evidence(source, 'line 2')).toMatch(/^\[p\. 2\] /)
+    expect(evidence(source, 'line 3')).toMatch(/^\[p\. 2\] /)
+  },
+)
+
+it('does not enable line N lookup or alter citation behavior for non-JSONL files', () => {
+  const pdf = { name: 'report.pdf', pages: ['alpha', 'beta'] }
+  expect(evidence(pdf, 'line 2')).toMatch(/^\[p\. 1\] alpha/)
+  expect(evidence(pdf, 'page 2')).toMatch(/^\[p\. 2\] beta/)
+
+  const json = { name: 'data.json', pages: ['alpha', 'beta'] }
+  expect(evidence(json, 'line 2')).toMatch(/^\[p\. 1\] alpha/)
 })
