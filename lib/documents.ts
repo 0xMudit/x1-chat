@@ -1,9 +1,11 @@
+const MAX_JSONL_RECORDS=10000
 function parseJsonLines(text:string):string[]{
  const pages:string[]=[]
  const lines=text.split(/\r?\n/)
  for(let i=0;i<lines.length;i++){
    const raw=lines[i]
    if(/^[ \t\r]*$/.test(raw))continue
+   if(pages.length>=MAX_JSONL_RECORDS)throw Error('Use a JSON Lines document with at most 10,000 records.')
    try{
      JSON.parse(raw)
    }catch{

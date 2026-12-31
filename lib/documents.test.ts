@@ -64,3 +64,44 @@ it('preserves empty handling, normal .json behavior, BOM decoding, and standard 
   const oversized = new File(['{"a":1}\n'.repeat(100001)], 'large.jsonl')
   await expect(extract(oversized)).rejects.toThrow(/800,000 characters/)
 })
+
+it('allows 10,000 nonblank JSON Lines records with blank lines and rejects exceeding the limit cleanly', async () => {
+  const boundary = new File(
+    ['\n', '0\n'.repeat(5000), ' \t\r\n\n', '1\n'.repeat(5000), '\r\n\n'],
+    'boundary.jsonl',
+  )
+  const extracted = await extract(boundary)
+  expect(extracted.pages).toHaveLength(10000)
+  expect(extracted.pages[0]).toBe('0')
+  expect(extracted.pages[9999]).toBe('1')
+
+  const secret = 'synthetic-limit-secret'
+  for (const name of ['too-many.jsonl', 'too-many.ndjson']) {
+    const error = await extract(
+      new File([`{"v":"${secret}"}\n`.repeat(10001)], name),
+    ).catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(Error)
+    const message = (error as Error).message
+    expect(message).toMatch(/10,000 records/)
+    expect(message).not.toContain(secret)
+    expect(message).not.toMatch(/SyntaxError|Unexpected|position/i)
+  }
+
+  expect((await extract(new File(['0\n'.repeat(10001)], 'plain.txt'))).pages).toHaveLength(1)
+})
+
+it('reports an earlier malformed physical line before enforcing the 10,000-record limit', async () => {
+  const secret = 'synthetic-malformed-secret'
+  const cases: [string, number][] = [
+    [`{"id":1}\n${secret}\n` + '0\n'.repeat(10005), 2],
+    ['0\n'.repeat(9999) + `\n${secret}\n` + '0\n'.repeat(5), 10001],
+  ]
+  for (const [body, line] of cases) {
+    const error = await extract(new File([body], 'bad-large.jsonl')).catch((e: unknown) => e)
+    expect(error).toBeInstanceOf(Error)
+    const message = (error as Error).message
+    expect(message).toMatch(new RegExp(`line ${line}\\b`))
+    expect(message).not.toContain(secret)
+    expect(message).not.toMatch(/10,000 records|SyntaxError|Unexpected|position/i)
+  }
+})
