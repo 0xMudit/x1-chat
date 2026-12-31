@@ -1,4 +1,5 @@
 'use client'
+import {plan as napoleanPlan} from '@/desktop/napolean-plan.cjs'
 import { confirmAction } from '@/lib/dialogs'
 import Image from 'next/image'
 import { useCallback, useMemo, useRef, useState, useEffect } from 'react'
@@ -12,7 +13,10 @@ import {ImageTools} from './ImageTools'
 import {SkillPicker} from './Skills'
 import {enqueue} from '@/lib/session'
 import {Outbox} from './ChatTabs'
-import {useApi} from '@/lib/api-models'
+import {selectApi,useApi} from '@/lib/api-models'
+import {Dialog,DialogContent,DialogDescription,DialogTitle} from './ui/dialog'
+import dynamic from 'next/dynamic'
+const ApiModels=dynamic(()=>import('./ApiModels').then(m=>m.ApiModels))
 import { ModelPicker } from './ModelPicker'
 import { usePredictions } from './usePredictions'
 import { usePlugins } from './usePlugins'
@@ -88,7 +92,12 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
   const [attachError, setAttachError] = useState('')
   const [tokenCount, setTokenCount] = useState(0)
   const [searchText, setSearchText] = useState('')
-  const online=localReady||!!api||/^\/cmd(?:\s|$)/i.test(searchText)
+  const [picker,showPicker]=useState(false)
+  const [desktop,isDesktop]=useState(false)
+  useEffect(()=>{isDesktop(!!window.yuri?.apiModels)},[])
+  const temporary=!!activeId?.startsWith('temp-')
+  const task=napoleanPlan(searchText)
+  const online=localReady||!!api||!!task||/^\/(?:local|api)$/i.test(searchText)||/^\/cmd(?:\s|$)/i.test(searchText)
   const lookup = lookupRequest(searchText)
   const autoWeather = useDesk(d=>d.autoWeather)
   const [hasText, setHasText] = useState(false)
@@ -230,12 +239,30 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
     }
   }
 
+  useEffect(()=>{
+    const open=()=>{if(!temporary&&!generating&&!changing&&!source&&!attachments.length)showPicker(true)}
+    window.addEventListener('x1-chat-api',open)
+    return ()=>window.removeEventListener('x1-chat-api',open)
+  },[temporary,generating,changing,source,attachments.length])
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if(missing)return
     const ta = textareaRef.current
     if (!ta) return
     const text = ta.value.trim()
+    if(desktop && /^\/(?:local|api)$/i.test(text)){
+      if(changing||generating)return
+      if(text.toLowerCase()==='/api'){
+        if(temporary||attachments.length||source){setAttachError('Use a saved text chat without attachments for API models.');return}
+        showPicker(true)
+      }else selectApi()
+      ta.value='';measure('');draft(key,'');resize();setHasText(false);setAttachError('');plugins.close();predictions.close()
+      return
+    }
+    if(task && (source||attachments.length||generating)){
+      setAttachError('Send Napolean tasks separately without attachments, after the current reply.')
+      return
+    }
     if((api||/^\/cmd\b/i.test(text)) && (source||attachments.length)){
       setAttachError('Use a local chat model for attachments. Remove attachments to continue here.')
       return
@@ -369,7 +396,21 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
       )}
 
       <div id="yuri-inline" />
-      {api && <p className="mx-auto mb-2 max-w-[740px] truncate text-center text-xs text-primary">API chat · Sending text to {api.host} · <button className="underline" onClick={()=>useApi.setState({selected:undefined})}>Switch to local</button></p>}
+      {desktop && !temporary && <div className="mx-auto mb-2 flex max-w-[740px] items-center gap-2 px-1 text-xs">
+        <div className="inline-flex shrink-0 rounded-full border bg-muted/40 p-0.5" role="group" aria-label="Chat source">
+          <button type="button" aria-pressed={!api} disabled={generating||changing} onClick={()=>selectApi()} className="rounded-full px-3 py-1 text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm">Local</button>
+          <button type="button" aria-pressed={!!api} disabled={generating||changing||!!source||!!attachments.length} onClick={()=>showPicker(true)} className="rounded-full px-3 py-1 text-muted-foreground aria-pressed:bg-background aria-pressed:text-primary aria-pressed:shadow-sm disabled:opacity-50">API</button>
+        </div>
+        <span className="truncate text-muted-foreground">{task?'Napolean · PC task':api?api.host+' · '+api.model:'On this PC'}</span>
+        <button type="button" className="ml-auto shrink-0 text-muted-foreground hover:text-primary" onClick={()=>window.dispatchEvent(new Event('x1-napolean'))}>Napolean</button>
+        <Dialog open={picker} onOpenChange={showPicker}>
+          <DialogContent className="max-h-[88dvh] max-w-[600px] overflow-y-auto">
+            <DialogTitle>Chat with an API</DialogTitle>
+            <DialogDescription>Choose or add a text model. Only messages you send after switching go to that provider, along with recent exchanges with that model. Charges may apply.</DialogDescription>
+            <ApiModels onChoose={()=>showPicker(false)}/>
+          </DialogContent>
+        </Dialog>
+      </div>}
       <form id="chatForm" onSubmit={handleSubmit} className="mx-auto max-w-[740px]">
         <div
           className="prompt-box"
@@ -455,7 +496,8 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
             className="max-h-[200px] min-h-[40px] flex-1 resize-none rounded-none border-0 bg-transparent px-1.5 py-2 text-[14.5px] leading-relaxed shadow-none focus-visible:border-transparent focus-visible:ring-0"
           />
 
-          {lookup && !source && !attachments.length && <p role="status" className="lookup-hint">
+          {task && <p role="status" className="lookup-hint">{task.error||('Napolean · '+task.steps?.map(s=>s&&'delegate' in s?(s.delegate==='shared'?'Use windows shared with Yuri':'Review browser steps'):s?.scope==='web'?'Search online in your default browser':s?.scope==='files'?'Search local file metadata':'Open app or folder').join(' → '))}</p>}
+          {!task && lookup && !source && !attachments.length && <p role="status" className="lookup-hint">
             <Globe2 aria-hidden="true" size={14} />
             {providers[lookup.kind]+(lookup.kind==='weather' && autoWeather && !activeId?.startsWith('temp-') ? ' · City sent on submit' : ' · Review before sharing')}
           </p>}

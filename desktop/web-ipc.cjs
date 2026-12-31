@@ -26,7 +26,7 @@ function attachWeb({win,register,session,engine,app,dialog}){
   let running=false
   function cancel(){void task.stop()}
   register('web-cancel',cancel)
-  register('web-task',async text=>{
+  const runBrowserTask=async text=>{
     let req
     try{req=request(text)}catch(e){return {reply:e.message}}
     if(!req)return
@@ -44,10 +44,12 @@ function attachWeb({win,register,session,engine,app,dialog}){
       running=false
       session.webTask(undefined)
     }
-  })
+  }
+  register('web-task',runBrowserTask)
   win.on('closed',cancel)
   win.webContents.on('render-process-gone',cancel)
   win.webContents.on('did-start-navigation',(_event,_url,inPlace,main)=>{if(main&&!inPlace)cancel()})
   app.once('before-quit',cancel)
+  return {runBrowserTask,cancel}
 }
 module.exports={attachWeb}

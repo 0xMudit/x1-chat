@@ -284,7 +284,7 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
   }))
   register('remove',index=>!taskBusy&&!!taskSpace?.remove(index))
   register('pause-task',value=>win.isFocused()&&taskBusy&&!!taskSpace?.pause(value))
-  register('task',safe(async text=>{
+  const runSharedTask=safe(async text=>{
     if(!taskSpace || (!live&&!expanded&&!win.isFocused()))throw Error('Start hands-free tasks first.')
     if(taskBusy)throw Error('Wait for this task to finish.')
     taskBusy=true
@@ -306,7 +306,8 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
       taskStep=''
       refresh()
     }
-  }))
+  })
+  register('task',runSharedTask)
   register('browse',safe(async text=>{
     if(taskSpace)throw Error('Stop the multi-app task before navigating a browser.')
     if(expanded)restore()
@@ -361,6 +362,6 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
     webCancel=cancel
     if(!win.isDestroyed())badgeState()
   }
-  return {webTask,stop,restore,activate:mode=>{restore();emit('activate',mode)},background:()=>expanded,handsFree:()=>!!taskSpace,labels:()=>taskSpace?taskSpace.commands():desktop.labels(),live:()=>live,generation:()=>generation}
+  return {runSharedTask,webTask,stop,restore,activate:mode=>{restore();emit('activate',mode)},background:()=>expanded,handsFree:()=>!!taskSpace,labels:()=>taskSpace?taskSpace.commands():desktop.labels(),live:()=>live,generation:()=>generation}
 }
 module.exports={connect}

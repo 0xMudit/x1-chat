@@ -2,6 +2,7 @@
 import {useDesk} from '@/lib/workspace'
 import {SideDraft} from '@/components/SideDraft'
 import {focusAfterRender} from '@/lib/focus'
+import {NewYear} from '@/components/NewYear'
 import {ChatTabs} from '@/components/ChatTabs'
 import { WebProgress } from '@/components/WebProgress'
 import {DeskInit} from '@/components/Projects'
@@ -254,6 +255,7 @@ export default function Home() {
             onExportJson={exportJson}
           />
 
+          <NewYear/>
           <ChatTabs/>
           <WebProgress/>
           <div id="chat-search-slot" />

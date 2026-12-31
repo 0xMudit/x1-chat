@@ -174,14 +174,20 @@ function attachYuri(win, url, engine, metrics) {
   win.once('closed',stop)
   app.once('before-quit',stop)
   let searching=false,searchId=0,cancelTool
-  let stopDictation
-  const stopAll=()=>{stopDictation?.();searchId++;cancelTool?.();stop()}
+  let stopDictation,cancelNapolean
+  const stopAll=()=>{cancelNapolean?.();stopDictation?.();searchId++;cancelTool?.();stop()}
   const session=require('./yuri-session.cjs').connect(win,register,stopAll,{
     engine,speech:req=>speech({...req,device}),launch:async name=>{
       if(!['Calculator','Notepad'].includes(name))throw Error('Choose a supported app.')
       await openProgram(applications.get(name.toLowerCase())[0])
     }
   })
+  const browserTasks=require('./web-ipc.cjs').attachWeb({win,register,session,engine,app,dialog})
+  cancelNapolean=require('./napolean.cjs').attach({register,win,app,shell,session,browserTasks,voice:()=>session.live(),launch:async name=>{
+    if(!applications.has(name))return false
+    await openProgram(applications.get(name)[0])
+    return true
+  }})
   require('./model-library.cjs').attachModels({register,win,app,root:app.isPackaged?process.resourcesPath:path.join(__dirname,'..'),
     engine,active:()=>engine.id,switchTo:(model,dir)=>engine.switchTo(model,dir)})
   followUp=followUpSpeech(()=>session.live())
@@ -191,7 +197,6 @@ function attachYuri(win, url, engine, metrics) {
     capture:ready=>capture({mode:'listen',device,dictate:true,commands:[]},ready)})
   cancelTool=require('./connections.cjs').attach({win,register,session,app,dialog,safeStorage:require('electron').safeStorage})
   register('stop',()=>session.stop(false,true))
-  require('./web-ipc.cjs').attachWeb({win,register,session,engine,app,dialog})
   async function voice(request) {
     stopDictation()
     stopActive()

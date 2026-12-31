@@ -1,3 +1,4 @@
+import {plan as napoleanPlan} from '@/desktop/napolean-plan.cjs'
 import {profileResearch} from './dawn'
 import type { Message } from '@/types'
 
@@ -7,6 +8,7 @@ export function localHistory(messages: Message[]) {
   const last = messages.length - 1
   return messages.flatMap((message, i) => {
     const user = message.role === 'assistant' ? i-1 : i
+    if (user >= 0 && user < last && messages[user]?.role==='user' && napoleanPlan(messages[user].content)) return []
     if (user < 0 || user >= last || messages[user]?.role !== 'user' || !lookupRequest(messages[user].content)) return [message]
     if (user < last-2) return []
     if (i === user) return [message]

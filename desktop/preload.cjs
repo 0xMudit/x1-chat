@@ -29,6 +29,9 @@ if (process.platform === 'win32') {
   ipcRenderer.on('x1:selection',(_,text)=>window.dispatchEvent(new CustomEvent('x1-compose',{detail:text})))
   contextBridge.exposeInMainWorld('yuriFiles',arg=>ipcRenderer.invoke('yuri:project',arg))
   contextBridge.exposeInMainWorld('yuri', {
+    napoleanAccess: value=>ipcRenderer.invoke('yuri:napolean-access',value),
+    napolean: text=>ipcRenderer.invoke('yuri:napolean',text),
+    cancelNapolean: ()=>ipcRenderer.invoke('yuri:napolean-cancel'),
     welcome: () => ipcRenderer.invoke('yuri:welcome'),
     welcomed: () => ipcRenderer.invoke('yuri:welcomed'),
     background: () => ipcRenderer.invoke('yuri:background'),

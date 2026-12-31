@@ -10,6 +10,9 @@ type Result<T> = Promise<T | {error:string}>
 declare global {
   interface Window {
     yuri?: {
+      napoleanAccess?(value?:Record<'files'|'apps'|'web',boolean>):Promise<{configured:boolean;files:boolean;apps:boolean;web:boolean}>
+      napolean?(text:string):Promise<{reply:string;content?:string}>
+      cancelNapolean?():Promise<void>
       terminal(command:string):Promise<string>
       apiModels(input:import('@/lib/api-models').ApiInput):Promise<{items?:import('@/lib/api-models').ApiModel[];error?:string;id?:string;models?:string[]}>
       onApiDelta?(fn:(event:{request:string;delta:string})=>void):()=>void

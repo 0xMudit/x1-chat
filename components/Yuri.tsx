@@ -1,4 +1,5 @@
 'use client'
+import {plan as napoleanPlan} from '@/desktop/napolean-plan.cjs'
 import {localAnswer} from '@/lib/local-answer'
 import {correction,addRequest} from '@/lib/yuri-review'
 import { PluginResult } from './PluginResult'
@@ -305,6 +306,14 @@ export function Yuri({home=false}:{home?:boolean}) {
       setInput('')
       setPhase('working')
 
+      if(api.napolean && (!apps.length || /^(?:hey )?\/?napole[ao]n\b/i.test(command)) && napoleanPlan(text)){
+        setHint('Napolean is working…')
+        const result=await api.napolean(text)
+        if(!current())return
+        setWebResult(result.content||'')
+        await respond(result.reply)
+        return
+      }
       const research=lookupRequest(text)
       if(!apps.length&&research?.kind==='research'){
         if(research.query.length>240)throw Error('Use a shorter research topic.')
