@@ -1,3 +1,4 @@
+import { NewYear, FestiveMark } from "./NewYear";
 import Image from "next/image";
 import { ArrowDownToLine, Github } from "lucide-react";
 import MobileMenu from "./MobileMenu";
@@ -5,9 +6,11 @@ import { REPO } from "@/lib/release";
 
 export default function SiteHeader() {
   return (
+    <>
+    <NewYear />
     <header className="mast">
       <a href="/" className="wordmark">
-        <Image unoptimized src="/logo.svg" width={36} height={36} alt="" />
+        <FestiveMark><Image unoptimized src="/logo.svg" width={36} height={36} alt="" /></FestiveMark>
         X1 Chat
       </a>
       <nav aria-label="Main navigation">
@@ -38,5 +41,6 @@ export default function SiteHeader() {
         </MobileMenu>
       </div>
     </header>
+    </>
   );
 }
