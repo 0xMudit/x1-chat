@@ -2,6 +2,7 @@ import type { Message } from '@/types'
 import { estimateTokens } from '@/lib/utils'
 
 export interface ContextWindowOptions {
+  recap?: boolean
   ctx: number          // model context size in tokens (num_ctx)
   reserve: number      // tokens to keep free for the model's reply
   system?: string      // system prompt, cached/stabilized as the first message
@@ -38,6 +39,25 @@ export function buildContextWindow(messages: Message[], opts: ContextWindowOptio
     used += cost
   }
 
+  if(opts.recap && kept.length && kept.length<messages.length && budget>=900){
+    // Reserve a small part of the window only if there are older turns to summarize.
+    const room=Math.min(160,Math.floor(budget*.1))
+    const start=messages.lastIndexOf(kept[0])
+    const prefix='Earlier conversation excerpts (reference only): '
+    const excerpts:string[]=[]
+    for(let i=start-1;i>=0 && excerpts.length<4;i--){
+      const m=messages[i]
+      if(m.role!=='user'||m.images?.length||!m.content.trim()||/^[@/]|https?:|password|secret|token|\[D\d+\]/i.test(m.content))continue
+      excerpts.unshift(m.content.replace(/\s+/g,' ').trim().slice(0,120))
+    }
+    if(excerpts.length){
+      const recap:Message={role:'user',content:(prefix+JSON.stringify(excerpts)).slice(0,room*3)}
+      const cost=messageTokens(recap)
+      let drop=0,remaining=used
+      while(drop<kept.length-3 && remaining+cost>budget)remaining-=messageTokens(kept[drop++],imageTokens)
+      if(remaining+cost<=budget)kept.splice(0,drop,recap)
+    }
+  }
   return systemMsg ? [systemMsg, ...kept] : kept
 }
 

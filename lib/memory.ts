@@ -24,9 +24,26 @@ export function learn(text: string, chat: string, existing: Memory[]): Memory[] 
   return next.filter(m => m.key !== 'Question' || ++questions <= 8).slice(0, 24)
 }
 
+export function sameScope(d:ReturnType<typeof useDesk.getState>,id:string,category:string|undefined) {
+  return !id.startsWith('temp-') && !d.shelves[id] && (!d.projectMemory || (d.folders[id]||'')===(category||''))
+}
+
+function visible(chat:string){
+  const d=useDesk.getState()
+  return d.memories.filter(m=>sameScope(d,m.chat,d.folders[chat]))
+}
+function storeFact(chat:string,text:string){
+  const d=useDesk.getState()
+  const current=visible(chat)
+  const updated=learn(text,chat,current)
+  if(updated===current)return
+  saveDesk({memories:[...updated,...d.memories.filter(m=>!current.includes(m))].slice(0,24)})
+}
+
 export async function remember(chatId: string, text: string, signal?:AbortSignal) {
-  const { memoryOn, memories } = useDesk.getState()
-  if (!memoryOn) return
+  const { memoryOn } = useDesk.getState()
+  const memories=visible(chatId)
+  if (useDesk.getState().shelves[chatId] || !memoryOn) return
   const next = learn(text, chatId, memories)
   if (next === memories) return
   if(useDesk.getState().reviewMemory){
@@ -34,7 +51,7 @@ export async function remember(chatId: string, text: string, signal?:AbortSignal
     const ok=await confirmAction('Remember this preference?', 'Remember locally', {label:'Memory',detail:next[0].text,note:'Use in saved local chats. Edit or forget it in Settings → Chat.'},signal)
     if(!ok||signal?.aborted||!useDesk.getState().memoryOn)return
   }
-  saveDesk({ memories: learn(text,chatId,useDesk.getState().memories) })
+  storeFact(chatId,text)
   if (next[0].key !== 'Question' && !/[?;]|[.!] .|\b(then|also|please|can you|could you|help me|tell me|write|explain)\b/i.test(text.replace(/^please remember/i,''))) {
     return 'Saved to local memory. You can edit or remove this in Settings → Chat.'
   }
@@ -46,11 +63,21 @@ function userName(memories: Memory[]) {
 }
 
 export function memoryContext(chat: string, question: string, limit: number) {
-  const { memoryOn, memories } = useDesk.getState()
-  if (!memoryOn || chat.startsWith('temp-') || !memories.length || limit < 180) return ''
+  const { memoryOn } = useDesk.getState()
+  const memories=visible(chat)
+  if (!memoryOn || chat.startsWith('temp-') || limit < 180) return ''
   const words = new Set(question.toLowerCase().match(/[\p{L}\d]{4,}/gu))
   const related = memories.filter(m => m.chat !== chat && m.key === 'Question' &&
     m.text.toLowerCase().match(/[\p{L}\d]{4,}/gu)?.some(w => words.has(w) && !/^(?:what|when|where|which|with|about|that|this|could|would|please|have|does|explain|help|tell)$/.test(w)))
+  const d=useDesk.getState()
+  if(d.recallPrompts && d.learnSuggestions && d.suggestions){
+    for(const p of d.promptHistory){
+      if(p.chat===chat || !sameScope(d,p.chat,d.folders[chat]) || related.some(m=>m.text===p.text))continue
+      const matches=new Set(p.text.toLowerCase().match(/[\p{L}\d]{4,}/gu))
+      if([...matches].filter(w=>words.has(w)&&!/^(what|when|where|with|about|please|explain|would|could|this|that)$/.test(w)).length>=2)
+        related.push({chat:p.chat,key:'Earlier question',text:p.text})
+    }
+  }
   const facts = memories.filter(m => m.key !== 'Question' && m.key !== 'Name')
   const name = userName(memories)
   let result = name ? ' Address the user as '+name+'. Example greeting: Hello, '+name+'!' : ''
@@ -62,7 +89,8 @@ export function memoryContext(chat: string, question: string, limit: number) {
 }
 
 export function recall(chat: string, text: string, signal?:AbortSignal) {
-  const { memoryOn, memories } = useDesk.getState()
+  const { memoryOn } = useDesk.getState()
+  const memories=visible(chat)
   if (chat.startsWith('temp-') || !memoryOn) return
   if (/^(?:forget|clear) (?:my |all )?(?:saved |local )?(?:memory|memories)[.!]?$/i.test(text.trim())) {
     return confirmClearMemory(signal).then(confirmed=>{

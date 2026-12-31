@@ -1,4 +1,5 @@
 'use client'
+import {ReplyChart} from './Office'
 import {ReplyIdeas} from './ReplyIdeas'
 import {quiet,say} from '@/lib/voice'
 import {useDesk} from '@/lib/workspace'
@@ -8,7 +9,7 @@ import { memo, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { messageWindow, pageSize } from '@/lib/message-window'
 import {
-  ArrowDown, Check, Copy, ImageOff, RotateCcw, Volume2, Square, PenLine,
+  PanelRightOpen, ArrowDown, Check, Copy, ImageOff, RotateCcw, Volume2, Square, PenLine,
 } from 'lucide-react'
 import { useStore } from '@/store'
 import { IMAGE_DATA_URL_RE } from '@/lib/validate'
@@ -95,6 +96,13 @@ function TypingDots() {
   )
 }
 
+function LiveSpeed({length}:{length:number}){
+  const [sample]=useState(()=>({at:performance.now(),length}))
+  const dt=(performance.now()-sample.at)/1000
+  if(dt<.6||length<=sample.length)return null
+  return <span className="ml-auto text-xs font-normal tabular-nums text-muted-foreground">{Math.round((length-sample.length)/dt)} characters/s</span>
+}
+
 function AssistantMessage({ msg, isLast, onRegenerate }: { msg: Message; isLast: boolean; onRegenerate: () => void }) {
   const showPerf = useStore(s => s.settings.showPerf)
   const state = useStore(s => s.replies[s.activeId || ''])
@@ -119,6 +127,7 @@ function AssistantMessage({ msg, isLast, onRegenerate }: { msg: Message; isLast:
     <article ref={article} className="group assistant-message animate-msg-in">
       <div className="assistant-identity">
         <X1Mark />X1 Chat
+        {showPerf&&isStreaming&&<LiveSpeed length={msg.content.length}/>}
         {isStreaming && <span role="status" className="sr-only">Generating…</span>}
       </div>
       <div className="min-w-0">
@@ -128,6 +137,7 @@ function AssistantMessage({ msg, isLast, onRegenerate }: { msg: Message; isLast:
           isStreaming ? <MarkdownContent content={msg.content} streaming /> : <PluginResult content={msg.content}/>
         )}
 
+        {!isStreaming&&!isPending&&<ReplyChart text={msg.content}/>}
         {msg.stopped && (
           <p className="mt-2 inline-flex items-center rounded-full border border-border/60 bg-secondary/50 px-2 py-0.5 text-[11px] italic text-muted-foreground">
             Generation stopped.
@@ -150,7 +160,9 @@ function AssistantMessage({ msg, isLast, onRegenerate }: { msg: Message; isLast:
               </TooltipTrigger>
               <TooltipContent>{copied ? 'Copied' : 'Copy'}</TooltipContent>
             </Tooltip>
-            <Button variant="ghost" size="icon-sm" aria-label="Open in Canvas" title="Open in Canvas" onClick={()=>window.dispatchEvent(new CustomEvent('x1-canvas',{detail:msg.content}))}><PenLine size={15}/></Button>
+            <Button variant="ghost" size="icon-sm" aria-label="Add to side draft" title="Add to side draft" onClick={()=>window.dispatchEvent(new CustomEvent('x1-side',{detail:msg.content}))}><PanelRightOpen size={15}/></Button>
+            <Button variant="ghost" size="icon-sm" aria-label="Copy Markdown"  title="Copy Markdown" onClick={async()=>{try{await navigator.clipboard.writeText(msg.content);setCopied(true);setTimeout(()=>setCopied(false),1500)}catch{void notify('Clipboard unavailable','Select the answer to copy it.')}}}>MD</Button>
+            <Button variant="ghost" size="icon-sm" aria-label="Open in Canvas"  title="Open in Canvas" onClick={()=>window.dispatchEvent(new CustomEvent('x1-canvas',{detail:msg.content}))}><PenLine size={15}/></Button>
             <Button variant="ghost" size="icon-sm" aria-label={reading?'Stop reading':'Read aloud'} title={reading?'Stop reading':'Read aloud'} onClick={async()=>{
               quiet()
               if(reading){setReading(false);return}

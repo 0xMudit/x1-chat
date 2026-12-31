@@ -49,6 +49,7 @@ export function useGenerate() {
     const thread=opts.replace ? chat.messages.slice(0,-1) : chat.messages
     const local=localHistory(thread)
     const windowed = buildContextWindow(skill ? local.map((m,i)=>i===local.length-1?{...m,content:skill.question}:m) : local, {
+      recap:desk.compressHistory && !chatId.startsWith("temp-"),
       ctx: settings.ctx,
       reserve: replyReserve(settings.ctx, settings.predict),
       system: [settings.system,skill?.skill.instruction,memory,notes?.trim() && 'Category instructions:\n'+notes.trim()].filter(Boolean).join('\n\n'),

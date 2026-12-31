@@ -18,7 +18,7 @@ export default function Quick(){
  return <main className="flex h-dvh flex-col gap-4 bg-[#19191b] p-5 text-stone-100">
    <header className="flex items-baseline justify-between gap-2"><strong><span className="text-orange-300">X1</span> Quick</strong><small className="text-stone-400">Local only · No history · Esc to close</small></header>
    <form className="flex items-center gap-3 rounded-2xl border border-white/20 bg-white/5 p-3" onSubmit={e=>{e.preventDefault();void ask()}}>
-    <input className="min-w-0 flex-1 bg-transparent outline-none" aria-label="Quick question" autoFocus maxLength={5000} value={question} onChange={e=>change(e.target.value)} placeholder="Ask a quick question…" />
+    <textarea rows={3} className="min-w-0 flex-1 resize-y bg-transparent outline-none" onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();if(!busy)void ask()}}} aria-label="Quick question"  autoFocus maxLength={5000} value={question} onChange={e=>change(e.target.value)} placeholder="Ask a quick question…" />
     <button type="submit" aria-label={busy?'Stop':'Ask'} className="rounded-full bg-orange-300 p-2 text-black" onClick={e=>{if(busy){e.preventDefault();ctrl.current?.abort()}}}>{busy?<Square size={16}/>:<ArrowUp size={16}/>}</button>
    </form>
    <div role="status" className="flex-1 overflow-auto whitespace-pre-wrap break-words text-sm leading-relaxed">{busy?'Thinking locally…':answer}</div>

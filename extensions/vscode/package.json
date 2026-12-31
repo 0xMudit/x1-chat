@@ -1,0 +1,18 @@
+{
+  "name": "x1-quick",
+  "displayName": "X1 Chat – Quick Review",
+  "version": "0.1.0",
+  "publisher": "0xMudit",
+  "description": "Review a selection and compiler diagnostics with X1 Quick on Windows.",
+  "license": "MIT",
+  "repository": "https://github.com/0xMudit/x1-chat",
+  "engines": {"vscode":"^1.85.0"},
+  "categories": ["Other"],
+  "main": "./extension.js",
+  "extensionKind": ["ui"],
+  "capabilities": {"untrustedWorkspaces":{"supported":false}},
+  "contributes": {
+    "commands": [{"command":"x1.review","title":"X1 Chat: Review Selection"}],
+    "menus": {"editor/context":[{"command":"x1.review","when":"editorHasSelection","group":"navigation@9"}]}
+  }
+}

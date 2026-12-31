@@ -1,4 +1,6 @@
 'use client'
+import {useDesk} from '@/lib/workspace'
+import {SideDraft} from '@/components/SideDraft'
 import {focusAfterRender} from '@/lib/focus'
 import {ChatTabs} from '@/components/ChatTabs'
 import { WebProgress } from '@/components/WebProgress'
@@ -152,11 +154,12 @@ export default function Home() {
         else if (generating && !e.defaultPrevented && !document.querySelector('[role="dialog"], [role="menu"]')) stop()
       } else if (e.ctrlKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && !inInput) {
         e.preventDefault()
-        const idx  = chats.findIndex(c => c.id === activeId)
+        const visible=chats.filter(c=>!useDesk.getState().shelves[c.id])
+        const idx  = visible.findIndex(c => c.id === activeId)
         const next = e.key === 'ArrowUp'
           ? Math.max(0, idx - 1)
-          : Math.min(chats.length - 1, idx + 1)
-        if (chats[next]) setActiveId(chats[next].id)
+          : Math.min(visible.length - 1, idx + 1)
+        if (visible[next]) setActiveId(visible[next].id)
       }
     }
     window.addEventListener('keydown', onKey)
@@ -276,6 +279,7 @@ export default function Home() {
             : <Composer key={activeId||"new"} onSubmit={send} onStop={stop}/>}
         </main>
 
+        <SideDraft key={activeId||'new'} chat={activeId}/>
         {/* Dialogs */}
         <ModelInfoDialog open={showModelInfo} onClose={() => setShowModelInfo(false)} modelName={selectedModel} />
         <ShortcutsDialog open={showShortcuts} onClose={() => setShowShortcuts(false)} />

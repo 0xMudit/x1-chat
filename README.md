@@ -20,6 +20,15 @@ Start with [a screen reader label for Yuri](https://github.com/0xMudit/x1-chat/i
 
 [Download Android 0.5.2](https://x1-chat-0x-mudit.vercel.app/download/android). Install it over public Beta 1 without uninstalling. Future updates can download on unmetered networks. Android may ask you to confirm installation. Open Settings to manage downloads, installation and optional usage statistics.
 
+## Beta 29 · Work across chats, files and browser tabs
+
+- Open **Settings → Chat** to separate local memories by category or use related prompts. Archive or restore a chat from the sidebar.
+- Choose **Add to side draft** beneath a reply. Edit and rearrange blocks beside the conversation, then save as Markdown, Word or PowerPoint.
+- Open **Code** to check a folder and review edits across selected files. The optional [VS Code companion](extensions/vscode) helps prepare a local review.
+- Ask Yuri to compare visible prices in task tabs or save a table as CSV. Review actions before they run.
+
+[Beta 29 guide, examples and limitations](docs/beta29.md)
+
 ## Beta 28 · Recovery and release channels
 
 - In **Settings → Updates**, choose Beta to keep previewing releases or Stable to wait for the next final build. This never downgrades the installed app.

@@ -25,15 +25,15 @@ export function GoogleDraft(){
 
 export function Today({close}:{close:()=>void}){
  const {chats,setActiveId,replies}=useStore()
- const {reminders,drafts}=useDesk()
+ const {reminders,drafts,shelves}=useDesk()
  const now=new Date()
  const items=reminders.filter(r=>!r.shown||new Date(r.at).toDateString()===now.toDateString()).slice(0,8)
- const recent=chats.filter(c=>!c.id.startsWith('temp-')).slice(0,5)
+ const recent=chats.filter(c=>!shelves[c.id]&&!c.id.startsWith('temp-')).slice(0,5)
  return <div className="space-y-4 text-sm">
    <div className="rounded-2xl bg-gradient-to-br from-orange-400/20 to-primary/5 p-4">
      <div className="mb-1 text-xs font-medium text-primary">{now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</div>
      <h3 className="text-xl font-semibold">{now.getHours()<12?'Good morning':now.getHours()<18?'Good afternoon':'Good evening'}</h3>
-     <p className="mt-1 text-muted-foreground">{reminders.filter(r=>!r.shown&&new Date(r.at).toDateString()===now.toDateString()).length} reminders today · {chats.filter(c=>!c.id.startsWith('temp-')&&drafts[c.id]).length} chat drafts</p>
+     <p className="mt-1 text-muted-foreground">{reminders.filter(r=>!r.shown&&new Date(r.at).toDateString()===now.toDateString()).length} reminders today · {chats.filter(c=>!shelves[c.id]&&!c.id.startsWith('temp-')&&drafts[c.id]).length} chat drafts</p>
    </div>
    <h3 className="font-semibold">Today and upcoming</h3>
    {!items.length&&<p className="text-muted-foreground">Nothing scheduled. Open Reminders with Ctrl+K.</p>}
@@ -56,7 +56,7 @@ export function Privacy({close}:{close:()=>void}){
    <label><input type="checkbox" checked={learnSuggestions} onChange={e=>saveDesk({learnSuggestions:e.target.checked})}/> Learn suggestions · {promptHistory.length} saved</label>
   </div>
   <div className="max-h-48 space-y-3 overflow-auto">{memories.map((m,i)=>{
-   const origin=chats.find(c=>c.id===m.chat)
+   const origin=chats.find(c=>c.id===m.chat&&!useDesk.getState().shelves[c.id])
    return <div key={i} className="border-t pt-2"><strong className="text-xs text-primary">{m.key}</strong><p className="break-words">{m.text}</p>
     {origin&&<button className="max-w-full truncate text-xs underline" onClick={()=>{close();setActiveId(origin.id)}}>Source · {origin.title}</button>}
    </div>

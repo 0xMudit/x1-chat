@@ -1,4 +1,6 @@
 'use client'
+import {localAnswer} from '@/lib/local-answer'
+import {correction,addRequest} from '@/lib/yuri-review'
 import { PluginResult } from './PluginResult'
 import {summarizeBrief} from '@/lib/brief'
 import {lookup,lookupRequest,providers} from '@/lib/online'
@@ -63,10 +65,16 @@ export function Yuri({home=false}:{home?:boolean}) {
   const [taskStatus,setTaskStatus]=useState('')
   const [taskPaused,setTaskPaused]=useState(false)
   const [taskRunning,setTaskRunning]=useState(false)
+  const [pending,queue]=useState<string[]>([])
+  const [batchResults,batch]=useState<string[]>([])
+  const [dictation,transcribe]=useState('')
+  const started=useRef(0)
   const [recent,setRecent]=useState<string[]>([])
   function record(kind:string,summary:string){
+    if(activeId?.startsWith('temp-'))return
     const stamp=new Date().toLocaleTimeString()
-    setRecent(items=>[stamp+' · '+kind+' · '+summary,...items].slice(0,20))
+    const elapsed=Math.max(0,performance.now()-started.current)/1000
+    setRecent(items=>[stamp+' · '+kind+' · '+summary+' · '+elapsed.toFixed(1)+' s',...items].slice(0,20))
   }
   const [view,setView]=useState<View>()
   useEffect(()=>{extract('')},[view])
@@ -91,6 +99,11 @@ export function Yuri({home=false}:{home?:boolean}) {
     setDrafting(false)
     followUntil.current=0
     history.current=[]
+    queue([])
+    batch([])
+    transcribe('')
+    setWebResult('')
+    setWebStatus('')
     setApps([])
     setChosen([])
     setTaskLog([])
@@ -159,6 +172,7 @@ export function Yuri({home=false}:{home?:boolean}) {
     const api=window.yuri
     if(!api || (busy && mode!=='dock')) return
     let followQuestion=false
+    started.current=performance.now()
     const turn=++active.current
     const current=()=>turn===active.current
     const abort=new AbortController()
@@ -257,6 +271,17 @@ export function Yuri({home=false}:{home?:boolean}) {
       }
       const command=text.trim().replace(/^(?:hey )?yuri[ ,]+/i,'').replace(/^(?:please |can you |could you )/i,'')
       if(/^(?:stop(?: listening| yuri| sharing| task)?|cancel(?: task)?)[.!?]*$/i.test(command)) {stop('Stopped.');return}
+      const revised=correction(request,command)
+      if(revised){
+        setReview(true);setInput(revised.slice(0,1000));setHint('Review your correction before sending. Earlier actions are unchanged.')
+        return
+      }
+      const dictated=/^(?:dictate|start dictation)[,: ]+(.+)/i.exec(command)
+      if(dictated){
+        transcribe(old=>(old?old+' ':'')+dictated[1].trim())
+        setReview(true);setHint('Check your dictation. Copy it or continue listening when ready.')
+        return
+      }
       setRequest(text)
       setReply('')
       setWebResult('')
@@ -286,6 +311,7 @@ export function Yuri({home=false}:{home?:boolean}) {
         if(!await confirmAction('Research with '+providers.research+'?', 'Research', {kind:'search',label:'Deep research',detail:research.query,note:'Only your research topic is shared.'},abort.signal))return
         const brief=await summarizeBrief(research.query,await lookup(research,abort.signal),abort.signal)
         if(!current())return
+        record('Research','Draft ready')
         setWebResult(brief)
         await respond('Your research brief is ready. Review the linked sources.')
         return
@@ -305,7 +331,7 @@ export function Yuri({home=false}:{home?:boolean}) {
         if(!current())return
         if(browser){
           record('Browser',browser.log?.length?browser.log.length+' recorded steps':'Request handled')
-          setWebResult(browser.content||'')
+          setWebResult(browser.content||browser.log?.join('\n')||'')
           await respond(browser.reply)
           return
         }
@@ -318,8 +344,8 @@ export function Yuri({home=false}:{home?:boolean}) {
         setTaskRunning(true)
         setTaskPaused(false)
         const result=await api.task(text).finally(()=>{setTaskRunning(false);setTaskPaused(false)})
-        record('Shared apps',('error' in result?'Stopped · ':'Finished · ')+(result.log?.length||0)+' steps')
         if(!current())return
+        record('Shared apps',('error' in result?'Stopped · ':'Finished · ')+(result.log?.length||0)+' steps')
         setTaskStatus('')
         setTaskLog(result.log||[])
         if('error' in result)setTaskStatus('Blocked · review completed steps before retrying')
@@ -387,6 +413,26 @@ export function Yuri({home=false}:{home?:boolean}) {
     } finally {
       if(current()) setPhase('idle')
     }
+  }
+  async function answerQueue(){
+    if(!pending.length||busy||live||input||steps||windows||apps.length)return
+    const turn=++active.current
+    const abort=new AbortController()
+    controller.current=abort
+    setPhase('answering');batch([]);setHint('')
+    started.current=performance.now()
+    try{
+      for(const [i,text] of pending.entries()){
+        setHint('Local answer '+(i+1)+' of '+pending.length)
+        const result=await localAnswer(useStore.getState().selectedModel,text,abort.signal)
+        if(turn!==active.current||abort.signal.aborted)return
+        batch(rows=>[...rows,text+'\n\n'+result])
+        queue(items=>items.filter(v=>v!==text))
+      }
+      record('Local answers',pending.length+' finished')
+      setHint('Queue completed on this PC.')
+    }catch{if(turn===active.current)setHint('Local answer stopped. Unfinished requests are still in the queue.')}
+    finally{if(turn===active.current)setPhase('idle')}
   }
   const waiting=phase==='waking'||phase==='waiting'
   const interactive=phase==='idle'||phase==='listening'||phase==='starting'||waiting
@@ -650,6 +696,23 @@ export function Yuri({home=false}:{home?:boolean}) {
         </div>}
         {webStatus&&<div className="flex items-center gap-2 rounded-lg border p-2 text-sm"><span role="status" className="min-w-0 flex-1 truncate">{webStatus}</span><Button size="sm" variant="outline" onClick={()=>void window.yuri?.cancelWeb()}>Stop task</Button></div>}
         {webResult&&<details className="rounded-xl border p-3 text-xs"><summary>Tool results and steps</summary><div className="mt-2 max-h-64 overflow-y-auto whitespace-pre-wrap break-words">{webResult.includes(" returned a result.\n\n~~~text\n")?<PluginResult content={webResult}/>:webResult}</div></details>}
+        {!!batchResults.length&&<details className="rounded-xl border p-3 text-xs"><summary>Local answers · {batchResults.length}</summary>
+        {batchResults.map((s,i)=><p key={i} className="mt-3 max-h-48 overflow-auto whitespace-pre-wrap break-words">{s}</p>)}
+        <button className="mt-2 text-primary" onClick={()=>downloadText(batchResults.join('\n\n---\n\n'),'Yuri-answers.txt','text/plain')}>Save answers</button></details>}
+        {dictation&&<div className="grid gap-2 rounded-xl border p-3 text-xs">
+          <label>Dictation · stays in this session<textarea value={dictation} onChange={e=>transcribe(e.target.value)} className="mt-2 block min-h-24 w-full rounded-lg bg-secondary p-2 text-sm"/></label>
+          <div className="flex gap-3"><button onClick={async()=>{try{await navigator.clipboard.writeText(dictation);setHint('Copied. Paste in your chosen app.')}catch{setHint('Select and copy the text manually.')}}}>Copy</button>
+          <button onClick={()=>{transcribe('');setReview(false);setHint('')}}>Clear</button></div></div>}
+        {webResult&&<button className="text-left text-xs text-primary" onClick={()=>downloadText(webResult,'Yuri-result.txt','text/plain')}>Save results and sources</button>}
+        {!steps&&!windows&&<details className="rounded-xl border p-3 text-xs" open={pending.length>0||undefined}>
+          <summary className="cursor-pointer">Task queue · {pending.length} of 6</summary>
+          <p className="my-2 text-muted-foreground">Queue typed requests for review. Stop clears the queue. Say “I meant tomorrow” to revise a request or “Dictate” followed by text.</p>
+          {pending.map((s,i)=><div className="flex items-center gap-2 py-1" key={s}><span className="min-w-0 flex-1 truncate" title={s}>{i+1}. {s}</span>
+          <button disabled={busy||!!input.trim()} className="text-primary" onClick={()=>{setInput(s);setReview(true);queue(items=>items.filter(x=>x!==s))}}>Review</button>
+          <button disabled={busy} onClick={()=>queue(items=>items.filter(x=>x!==s))}>Remove</button></div>)}
+          {!!pending.length&&<button className="mr-3 text-primary disabled:opacity-50" disabled={busy||live||!!input||!!apps.length} onClick={()=>void answerQueue()}>Answer all locally · no tools</button>}
+          <button disabled={!input.trim()||busy||pending.length>=6||pending.includes(input.trim())} className="mt-1 text-primary disabled:opacity-50" onClick={()=>{queue(items=>addRequest(items,input));setInput('');setReview(false)}}>Add current request</button>
+        </details>}
         {!steps && !windows && <form className="flex items-center gap-1 rounded-xl border bg-background px-2 py-1.5 focus-within:border-primary"
           onSubmit={e=>{e.preventDefault();if(input.trim())void handle(input)}}>
           <input value={input} disabled={busy} maxLength={1000} onChange={e=>setInput(e.target.value)}

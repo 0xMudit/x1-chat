@@ -337,7 +337,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
       {missing&&<p role="alert" className="p-2 text-center text-sm text-primary">This conversation did not load. Restart X1 to retry, or choose another chat.</p>}
       {sources.map((source,i)=><details key={i+source.name} className="mx-auto mb-2 max-w-[772px] rounded-xl border p-2 text-xs"><summary className="cursor-pointer">
         [D{i+1}] {source.name} · {documentSize(source.size)} · {documentUnits(source.name, source.pages.length)} · Review extracts
-        <button type="button" aria-label={'Remove document '+(i+1)} className="float-right" onClick={()=>setSources(prev=>prev.filter((_,n)=>n!==i))}>Remove</button></summary><p>These excerpts are included in your message and saved with this chat.</p><pre className="max-h-44 overflow-y-auto whitespace-pre-wrap">{evidence(source,textareaRef.current?.value||'',perFile)}</pre></details>)}
+        <button type="button" aria-label={'Remove document '+(i+1)} className="float-right" onClick={()=>setSources(prev=>prev.filter((_,n)=>n!==i))}>Remove</button></summary><p>These excerpts are included in your message and saved with this chat.</p><pre className="max-h-44 overflow-y-auto whitespace-pre-wrap">{evidence(source,textareaRef.current?.value||'',perFile)}</pre>{/\.pdf$/i.test(source.name)&&<DocumentPages pages={source.pages}/>}</details>)}
       {editing>=0&&attachments[editing]&&<ImageTools src={attachments[editing].dataUrl} close={()=>edit(-1)} change={dataUrl=>setAttachments(prev=>prev.map((a,i)=>i===editing?{...a,dataUrl}:a))}/>}
       {attachments.length > 0 && (
         <div className="mx-auto mb-2 flex max-w-[772px] flex-wrap gap-2 rounded-2xl border border-border/70 bg-card/60 p-2.5 backdrop-blur-xl">
@@ -435,6 +435,12 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
 
           <Textarea
             id="promptInput"
+            onPaste={e=>{
+              if(e.clipboardData.files?.length&&!e.clipboardData.getData('text/plain')){
+                e.preventDefault()
+                void addImages(e.clipboardData.files)
+              }
+            }}
             ref={textareaRef}
             rows={home?2:1}
             aria-label="Message X1 Chat" placeholder="Message X1 Chat or type @ for plugins…"
@@ -517,4 +523,12 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
       )}
     </div>
   )
+}
+
+function DocumentPages({pages}:{pages:string[]}){
+ const [page,pick]=useState(1)
+ const current=Math.min(page,pages.length)
+ return <details className="mt-2 rounded-lg bg-secondary p-2"><summary className="cursor-pointer">Browse PDF text · {pages.length} pages</summary>
+ <label>Page <input className="m-2 w-20 rounded bg-background p-1" type="number" min="1" max={pages.length} value={current} onChange={e=>pick(Math.max(1,Math.min(pages.length,Math.floor(+e.target.value))))}/></label>
+ <p className="max-h-64 overflow-y-auto whitespace-pre-wrap break-words" key={current}>{pages[current-1]||'No text on this page.'}</p></details>
 }

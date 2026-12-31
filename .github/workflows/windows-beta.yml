@@ -135,15 +135,16 @@ jobs:
           if ($v -match '-beta\.') {
             $flags = @('--prerelease','--latest=false')
             $notes = @'
-          ## Beta 28 · Recovery and updates
+          ## Beta 29 · Working across chats, files and browser tabs
 
-          - A quieter sunrise screen shows the version and progress without a text box.
-          - Choose Beta or Stable in Settings → Updates. Stable waits for a newer final release.
-          - X1 can restart a stopped local worker without quitting your workspace. Interrupted requests are never replayed.
-          - Model downloads retry interrupted connections and reuse verified files.
-          - Workspace backups preserve conversation branches and can include category instructions. Treat exports as private files.
-          - Yuri cancels pending tool requests when stopped. Use Ctrl+Alt+Y during a session.
-          - From Beta 27, quit normally after staging or choose Restart to update. The updater reuses intact models.
+          - Separate local memory by category in Settings → Chat. Related prompt recall is optional.
+          - Archive or restore chats. Arrange copies of replies beside a conversation and export a draft.
+          - Review JSON Lines records and PDF text, switch Excel worksheets and chart or export a reply table.
+          - Code refreshes the approved folder before a question. Review proposed edits across files and preview earlier versions before saving.
+          - Ask Yuri to compare task tabs, compare visible prices or save a reviewed CSV. Try voice corrections and queued local answers.
+          - On Beta 28 leave X1 online, then restart after the download or quit normally. The update reuses intact models.
+
+          See the [guide and limitations](https://github.com/0xMudit/x1-chat/blob/v2.0.2-beta.29/docs/beta29.md).
 
           For a new Windows x64 installation use **X1-Chat-Setup**. Verify the checksum. Windows may show an unknown publisher warning.
           '@
