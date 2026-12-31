@@ -1,21 +1,14 @@
 'use client'
 import {useEffect,useLayoutEffect,useRef,useState,type RefObject,type KeyboardEvent} from 'react'
 import {createPortal} from 'react-dom'
-import {Monitor,Puzzle,Settings2} from 'lucide-react'
-
-type Plugin = {service:string;host:string;tool?:string;enabled?:boolean}
-
-const napolean:Plugin={service:'Napolean',host:'Local PC tasks · Apps, files and web'}
-export function suggestions(plugins:Plugin[],filter:string,offerPC:boolean){
-  const external=plugins.filter(p=>p.enabled!==false&&!/^napole[ao]n$/i.test(p.service))
-  const choices=offerPC?[napolean,...external]:external
-  return choices.filter(p=>p.service.toLowerCase().includes(filter)||(p===napolean&&'napoleon'.startsWith(filter)))
-}
+import {Monitor,Puzzle,Settings2,Sparkles,Terminal} from 'lucide-react'
+import {commands,type Plugin} from '@/lib/commands'
+import {useDesk} from '@/lib/workspace'
 
 export function mentionAt(value:string,caret:number) {
-  const match=value.slice(0,caret).match(/(?:^|\s)@([\w-]*)$/)
+  const match=value.slice(0,caret).match(/^\s*\/((?:plugin:)?[\w-]*)$/)
   if (!match) return null
-  const end=caret+(value.slice(caret).match(/^[\w-]*/)?.[0].length||0)
+  const end=caret+(value.slice(caret).match(/^[\w:-]*/)?.[0].length||0)
   return {start:caret-match[1].length-1,end,filter:match[1].toLowerCase()}
 }
 
@@ -25,8 +18,9 @@ export function usePlugins(ref:RefObject<HTMLTextAreaElement|null>){
   const [highlight,select]=useState(0)
   const [style,position]=useState<React.CSSProperties>({})
   const menu=useRef<HTMLDivElement>(null)
-  const offerPC=!!token && !!window.yuri?.napolean && !ref.current?.value.slice(0,token.start).trim()
-  const matches=suggestions(plugins,token?.filter||'',offerPC)
+  const skills=useDesk(state=>state.skills)
+  const desktop=typeof window!=='undefined' && !!window.yuri
+  const matches=token?commands(plugins,skills,desktop&&!!window.yuri?.napolean,desktop,token.filter):[]
   const index=Math.min(highlight,matches.length)
   useEffect(()=>{
     let epoch=0
@@ -45,7 +39,7 @@ export function usePlugins(ref:RefObject<HTMLTextAreaElement|null>){
   function close(){setToken(null)}
   function check(){
     const el=ref.current
-    if(!el || (!window.yuri?.connections && !window.yuri?.napolean) || el.selectionStart!==el.selectionEnd)return close()
+    if(!el || el.selectionStart!==el.selectionEnd)return close()
     setToken(mentionAt(el.value,el.selectionStart))
     select(0)
   }
@@ -55,10 +49,10 @@ export function usePlugins(ref:RefObject<HTMLTextAreaElement|null>){
       const el=ref.current
       if(!el)return
       const box=el.getBoundingClientRect()
-      const width=Math.min(326,window.innerWidth-24)
+      const width=Math.min(390,window.innerWidth-24)
       const above=box.top>window.innerHeight-box.bottom
       position({width,left:Math.max(12,Math.min(box.left,window.innerWidth-width-12)),
-        maxHeight:Math.min(270,Math.max(90,(above?box.top:window.innerHeight-box.bottom)-22)),
+        maxHeight:Math.min(350,Math.max(90,(above?box.top:window.innerHeight-box.bottom)-22)),
         ...(above?{bottom:window.innerHeight-box.top+6}:{top:box.bottom+6})})
     }
     update()
@@ -69,14 +63,15 @@ export function usePlugins(ref:RefObject<HTMLTextAreaElement|null>){
   useEffect(()=>{
     if(token)menu.current?.querySelector('[aria-selected=true]')?.scrollIntoView({block:'nearest'})
   },[token,index])
-  function choose(plugin?:Plugin){
+  function choose(item?:typeof matches[number]){
     const el=ref.current
     if(!el||!token)return
-    if(plugin){
+    if(item){
       const end=token.end+(el.value[token.end]===' '?1:0)
-      el.setRangeText('@'+plugin.service+' ',token.start,end,'end')
+      el.setRangeText('/'+item.id+' ',token.start,end,'end')
       el.dispatchEvent(new Event('input',{bubbles:true}))
       el.focus()
+      if((item.id==='api'||item.id==='local') && el.value.trim()==='/'+item.id)el.form?.requestSubmit()
     }else window.dispatchEvent(new Event('x1-plugins'))
     close()
   }
@@ -85,7 +80,7 @@ export function usePlugins(ref:RefObject<HTMLTextAreaElement|null>){
     if(e.key==='Escape')close()
     else if(e.key==='ArrowDown'||e.key==='ArrowUp')select((index+(e.key==='ArrowDown'?1:-1)+matches.length+1)%(matches.length+1))
     else if((e.key==='Enter'&&!e.shiftKey)||e.key==='Tab'){
-      // A mistyped mention must not open Settings when the user tries to send.
+      if(e.key==='Enter' && (token.filter==='api'||token.filter==='local') && matches[index]?.id===token.filter){close();return false}
       if(!matches.length && token.filter){close();return false}
       choose(matches[index])
     }
@@ -94,13 +89,14 @@ export function usePlugins(ref:RefObject<HTMLTextAreaElement|null>){
     return true
   }
   const panel=token&&createPortal(
-    <div ref={menu} className="plugin-popup" style={style} role="listbox" id="plugin-options" aria-label={offerPC?"Assistant and plugins":"Plugins"}
+    <div ref={menu} className="plugin-popup" style={style} role="listbox" id="plugin-options" aria-label="Slash commands"
       onMouseDown={e=>e.preventDefault()}>
-      <div className="px-3 py-1.5 text-xs text-muted-foreground">{matches.length?(offerPC?'Assistant & plugins':'Enabled plugins'):plugins.length?'No matching plugins':'No enabled plugins'}</div>
-      {matches.map((item,i)=><button key={item.service} type="button" tabIndex={-1} role="option" id={'plugin-'+i}
+      <div className="px-3 py-1.5 text-xs text-muted-foreground">{matches.length?'Commands':'No matching commands'}</div>
+      {matches.map((item,i)=><button key={item.id} type="button" tabIndex={-1} role="option" id={'plugin-'+i}
         aria-selected={i===index} onMouseMove={()=>select(i)} onClick={()=>choose(item)}>
-        {item===napolean?<Monitor size={17}/>:<Puzzle size={16}/>}<span className="min-w-0"><strong>@{item.service}</strong>
-        <small>{item.tool||item.host}</small></span>
+        {item.kind==='PC'?<Monitor size={17}/>:item.kind==='Plugin'?<Puzzle size={16}/>:item.kind==='Skill'?<Sparkles size={16}/>:<Terminal size={16}/>}<span className="min-w-0"><strong>/{item.id}</strong>
+        <small>{item.name} · {item.hint}</small></span>
+        <span className="ml-auto text-xs text-muted-foreground">{item.kind}</span>
       </button>)}
       <button type="button" tabIndex={-1} role="option" id={'plugin-'+matches.length} aria-selected={index===matches.length}
         onMouseMove={()=>select(matches.length)} onClick={()=>choose()}><Settings2 size={16}/>Manage plugins</button>

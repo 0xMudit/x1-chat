@@ -130,21 +130,21 @@ it('writes a new report only after approval',async()=>{
   expect(data).not.toContain('not read')
 })
 
-it('routes leading mentions before plugin matching',async()=>{
+it('routes leading commands before plugin matching',async()=>{
   const a=fixture()
   await a.access(all)
-  await a.run('@Napolean open Calculator then open Paint')
+  await a.run('/napolean open Calculator then open Paint')
   expect(a.launch.mock.calls).toEqual([['calculator'],['paint']])
-  expect(plan('@Napoleon: find PDFs in Documents')).toEqual(plan('/napolean find PDFs in Documents'))
-  expect(plan('@napolean, bring up Notepad')?.steps?.[0]).toMatchObject({target:'notepad'})
-  expect(plan('@Napolean I need Calculator and Paint ready')).toMatchObject({goal:'I need Calculator and Paint ready'})
-  expect(plan('@Napolean get Notepad and Calculator ready for my meeting')?.steps).toHaveLength(2)
-  expect(plan('@Napolean Can I see all the PDFs over 10 MB in my Downloads folder')?.steps?.[0]).toMatchObject({folder:'downloads',bytes:10000000})
-  expect(plan('@Napolean @Notion read my data')).toMatchObject({error:expect.any(String)})
-  expect(plan('@Napolean')).toMatchObject({error:expect.any(String)})
-  expect(plan('Email me@Napolean.com')).toBeUndefined()
-  expect(plan('@Other ask @Napolean about this')).toMatchObject({error:expect.any(String)})
-  expect(plan('@NapoleanHelper open Calculator')).toBeUndefined()
+  expect(plan('/napoleon: find PDFs in Documents')).toEqual(plan('/napolean find PDFs in Documents'))
+  expect(plan('/napolean, bring up Notepad')?.steps?.[0]).toMatchObject({target:'notepad'})
+  expect(plan('/napolean I need Calculator and Paint ready')).toMatchObject({goal:'I need Calculator and Paint ready'})
+  expect(plan('/napolean get Notepad and Calculator ready for my meeting')?.steps).toHaveLength(2)
+  expect(plan('/napolean Can I see all the PDFs over 10 MB in my Downloads folder')?.steps?.[0]).toMatchObject({folder:'downloads',bytes:10000000})
+  expect(plan('/napolean /notion read my data')).toMatchObject({error:expect.any(String)})
+  expect(plan('/napolean')).toMatchObject({error:expect.any(String)})
+  expect(plan('Email me@example.com')).toBeUndefined()
+  expect(plan('/other ask /napolean about this')).toBeUndefined()
+  expect(plan('/napoleanHelper open Calculator')).toBeUndefined()
 })
 it('validates generated actions, limits web disclosure and aborts planning',async()=>{
   const goal='I need Calculator and Paint ready'
@@ -165,5 +165,5 @@ it('rejects scope changes, swapped size units and reversed filters in generated 
     expect(()=>validate(task,JSON.stringify([query]))).toThrow()
   }
   expect(()=>validate('a painting','["open Paint"]')).toThrow()
-  expect(plan('@Notion ask @Napolean open Paint')).toMatchObject({error:expect.any(String)})
+  expect(plan('/notion ask /napolean open Paint')).toBeUndefined()
 })

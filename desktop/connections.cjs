@@ -19,11 +19,11 @@ function mention(text,items){
   if(matches.length>1)return {error:'Choose one plugin per message.'}
   const [match]=matches
   const service=Object.keys(items).find(key=>key.toLowerCase()===match[1].toLowerCase())
-  if(!service||items[service].enabled===false)return {error:'Enable @'+match[1]+' in Settings → Connections before using it.'}
+  if(!service||items[service].enabled===false)return {error:'Enable /'+match[1]+' in Settings → Connections before using it.'}
   const before=text.slice(0,match.index)
   const after=text.slice(match.index+match[0].length).replace(/^\s*:\s*/,'')
   const prompt=(before+(after&&!/^\s/.test(after)?' ':'')+after).trim()
-  if(!prompt)return {error:'Include a request after @'+service+'.'}
+  if(!prompt)return {error:'Include a request after /'+service+'.'}
   return {service,text:prompt}
 }
 
@@ -217,7 +217,9 @@ function attach({win,app,register,dialog,session,safeStorage}){
   win.once('closed',cancel)
   register('tool-request',async input=>{
     const chat=input?.source==='saved-chat'
-    const text=chat?input.text:input
+    const raw=chat?input.text:input
+    // Adapt an explicit slash command to the existing connection parser.
+    const text=typeof raw==='string'?raw.replace(/^\s*\/(?:plugin:)?(?=[a-z][\w-]*(?:\s|:|$))/i,'@'):raw
     if(typeof text!=='string')return
     const tagged=/(?:^|\s)@[a-z][\w-]*(?=\s|:|$)/i.test(text)
     let task=tagged?null:parse(text)
@@ -247,7 +249,7 @@ function attach({win,app,register,dialog,session,safeStorage}){
       const saved=items||await load()
       let config=saved[task.service]
       if(!config)return {reply:'Set up '+labels[task.service]+' in Settings → Connections first.'}
-      if(config.enabled===false)return {reply:'Enable @'+task.service+' in Settings → Connections first.'}
+      if(config.enabled===false)return {reply:'Enable /'+task.service+' in Settings → Connections first.'}
       if(!task.text||task.text.length>1800||/[\u0000-\u0008\u202a-\u202e\u2066-\u2069]/.test(task.text))
         return {reply:'Use a plain text request of up to 1,800 characters.'}
       const mcp=config.kind==='mcp'
@@ -260,7 +262,7 @@ function attach({win,app,register,dialog,session,safeStorage}){
       const scope=foreground && tagged && text.trimStart().startsWith('@') && config.service===task.service && readScope(config)
       const automatic=scope && config.approvedRead===scope
       if(!automatic){
-        const note=scope?'Always allow applies to @'+task.service+' lookups in saved chats on this PC. Change it in Settings → Connections.':''
+        const note=scope?'Always allow applies to /'+task.service+' lookups in saved chats on this PC. Change it in Settings → Connections.':''
         const choice=await allow(question,target+'\n\n'+task.text,post?'Send message':mcp?'Run once':'Search',note)
         if(!choice||stopped())return cancelled
         if(choice==='remember'){

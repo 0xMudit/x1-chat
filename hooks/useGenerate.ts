@@ -2,6 +2,7 @@
 import {plan as napoleanPlan} from '@/desktop/napolean-plan.cjs'
 import {summarizeBrief} from '@/lib/brief'
 import {activeApi,apiInput,askApi,markPair,canRetryApi,type ApiModel} from '@/lib/api-models'
+import {pluginRequest} from '@/lib/commands'
 import {resolveSkill} from '@/lib/skills'
 import {confirmAction,notify} from '@/lib/dialogs'
 import {isBrowserRequest} from '@/lib/web-task'
@@ -306,6 +307,19 @@ export function useGenerate() {
         }catch{push({role:'assistant',content:'Could not run the local command.'})}
         return
       }
+      const plugin=pluginRequest(input)
+      if(plugin){
+        if(replace){store.updateLastAssistant(chatId,{stopped:true});return}
+        if(images.length||localOnly){push({role:'assistant',content:'Send plugin requests without attachments.'});return}
+        if(/\s\/[a-z][\w-]*(?=\s|:|$)/i.test(plugin)){
+          push({role:'assistant',content:'Use one plugin or command per message.'});return
+        }
+        if(external.current){push({role:'assistant',content:'Another task is running. Please wait.'});return}
+        external.current=chatId
+        try{await tryTools(plugin,images,ctrl,push,true,!chatId.startsWith('temp-'))}
+        finally{external.current=null}
+        return
+      }
       if(skill&&!skill.question.trim()&&!replace){
         push({role:'assistant',content:'Add your task after /'+skill.skill.id+'.'});return
       }
@@ -347,8 +361,7 @@ export function useGenerate() {
         if(saved){result(saved);return}
       }
       if(!skill && !replace && !localOnly && !images.length && window.yuri){
-        const mention=/(?:^|\s)@[a-z][\w-]*(?=\s|:|$)/i.test(text)
-        const candidate=mention || isBrowserRequest(text) || /^(?:(?:hey )?yuri[ ,]+)?(?:(?:please|can you|could you)\s+)?(?:amazon\b|open |search |go |visit |send |post |discord |use |run |ask |brave |chrome |firefox |google |look up |download |save |research |next |previous |scroll |launch |start |in |on )/i.test(text.trim())
+        const candidate=!/(?:^|\s)@[a-z][\w-]*(?=\s|:|$)/i.test(text) && (isBrowserRequest(text) || /^(?:(?:hey )?yuri[ ,]+)?(?:(?:please|can you|could you)\s+)?(?:amazon\b|open |search |go |visit |send |post |discord |use |run |ask |brave |chrome |firefox |google |look up |download |save |research |next |previous |scroll |launch |start |in |on )/i.test(text.trim()))
         if(candidate){
           if(external.current){
             push({role:'assistant',content:'Another external request is in progress. Try again once it finishes.'})
@@ -356,7 +369,7 @@ export function useGenerate() {
           }
           external.current=chatId
           try{
-            if(await tryTools(text,images,ctrl,push,mention,!chatId.startsWith('temp-')))return
+            if(await tryTools(text,images,ctrl,push,false,!chatId.startsWith('temp-')))return
           }finally{external.current=null}
         }
       }

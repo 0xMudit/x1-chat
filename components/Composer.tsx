@@ -19,6 +19,7 @@ import dynamic from 'next/dynamic'
 const ApiModels=dynamic(()=>import('./ApiModels').then(m=>m.ApiModels))
 import { ModelPicker } from './ModelPicker'
 import { usePredictions } from './usePredictions'
+import {pluginRequest} from '@/lib/commands'
 import { usePlugins } from './usePlugins'
 import {draft,useDesk} from '@/lib/workspace'
 import {extract,evidence,SourceFile} from '@/lib/documents'
@@ -277,8 +278,8 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
       draft(key,'');ta.value='';measure('');resize();setHasText(false);setAttachError('');predictions.close()
       return
     }
-    if ((source||attachments.length)&&/(?:^|\s)@[a-z][\w-]*(?=\s|:|$)/i.test(text)) {
-      setAttachError('Plugins receive text only. Remove the attachment or the @mention first.')
+    if ((source||attachments.length)&&pluginRequest(text)) {
+      setAttachError('Plugins receive text only. Remove the attachment or the plugin command first.')
       return
     }
     plugins.close()
@@ -402,7 +403,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
           <button type="button" aria-pressed={!!api} disabled={generating||changing||!!source||!!attachments.length} onClick={()=>showPicker(true)} className="rounded-full px-3 py-1 text-muted-foreground aria-pressed:bg-background aria-pressed:text-primary aria-pressed:shadow-sm disabled:opacity-50">API</button>
         </div>
         <span className="truncate text-muted-foreground">{task?'Napolean · On this PC':api?api.host+' · '+api.model:'On this PC'}</span>
-        <button type="button" className="ml-auto shrink-0 text-muted-foreground hover:text-primary" onClick={()=>window.dispatchEvent(new Event('x1-napolean'))} title="Manage Napolean access. Type @Napolean to run a task.">Napolean</button>
+        <button type="button" className="ml-auto shrink-0 text-muted-foreground hover:text-primary" onClick={()=>window.dispatchEvent(new Event('x1-napolean'))} title="Manage Napolean access. Type /napolean to run a task.">Napolean</button>
         <Dialog open={picker} onOpenChange={showPicker}>
           <DialogContent className="max-h-[88dvh] max-w-[600px] overflow-y-auto">
             <DialogTitle>Chat with an API</DialogTitle>
@@ -484,7 +485,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
             }}
             ref={textareaRef}
             rows={home?2:1}
-            aria-label="Message X1 Chat" placeholder="Message X1 Chat or type @ for Napolean and plugins…"
+            aria-label="Message X1 Chat" placeholder="Message X1 Chat or type / for Napolean, plugins and skills…"
             {...plugins.props}
             {...predictions.props}
             onCompositionStart={()=>{predictions.close();plugins.close()}}

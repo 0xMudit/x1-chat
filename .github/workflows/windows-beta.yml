@@ -135,10 +135,10 @@ jobs:
           if ($v -match '-beta\.') {
             $flags = @('--prerelease','--latest=false')
             $notes = @'
-          ## Beta 32 · Ask @Napolean
+          ## Beta 32 · Ask /napolean
 
-          - Type **@** at the start of a message. Select **Napolean** with Tab, Enter or a click, even when no plugins are connected.
-          - Try **@Napolean Find PDFs over 10 MB in Documents** or **@Napolean Get Notepad and Calculator ready**.
+          - Type **/** to browse skills, plugins and commands at the start of a message. Select **Napolean** with Tab, Enter or a click, even when no plugins are connected.
+          - Try **/napolean Find PDFs over 10 MB in Documents** or **/napolean Get Notepad and Calculator ready**.
           - For less familiar requests, the local model can suggest a plan. Review the steps before they run. Sign-in and purchases stay with you.
           - Beta 31 checks for updates automatically on the beta channel. Quit normally after the download or choose Restart to update. X1 reuses intact local model files.
 

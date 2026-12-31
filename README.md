@@ -20,9 +20,9 @@ Start with [a screen reader label for Yuri](https://github.com/0xMudit/x1-chat/i
 
 [Download Android 0.5.2](https://x1-chat-0x-mudit.vercel.app/download/android). Install it over public Beta 1 without uninstalling. Future updates can download on unmetered networks. Android may ask you to confirm installation. Open Settings to manage downloads, installation and optional usage statistics.
 
-## Beta 32 · Ask @Napolean
+## Beta 32 · Ask /napolean
 
-Type **@** at the start of a chat, choose **Napolean** and describe the task. Try **@Napolean Find PDFs over 10 MB in Documents**. You can also ask for several apps at once. Plans generated from unfamiliar wording use the local model and require review. No plugin account is needed.
+Type **/** to browse skills, plugins and commands at the start of a chat, choose **Napolean** and describe the task. Try **/napolean Find PDFs over 10 MB in Documents**. You can also ask for several apps at once. Plans generated from unfamiliar wording use the local model and require review. No plugin account is needed.
 
 [Beta 32 examples and limits](docs/beta32.md)
 
@@ -137,7 +137,7 @@ Windows updates reuse matching GPU, speech and browser files from Beta 16. The u
 
 ## What’s new in Beta 16
 
-- Open **Plugins**, enable a service and type `@` in chat. Try `@Learn What is DNS?` or [set up another MCP server](docs/plugins.md).
+- Open **Plugins**, enable a service and type `/` in chat. Try `/learn What is DNS?` or [set up another MCP server](docs/plugins.md).
 - Drag a saved chat onto a category, onto Recent or onto the drop area above the sidebar. Use the category menu to give the local model instructions for its chats.
 - Switch chats while a reply is running. Additional local replies wait their turn. Scroll up to keep reading, then use the down arrow to jump to the latest message.
 
