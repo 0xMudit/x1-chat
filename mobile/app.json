@@ -2,7 +2,7 @@
   "expo": {
     "name": "X1 Chat",
     "slug": "x1-chat",
-    "version": "0.5.1",
+    "version": "0.5.2",
     "scheme": "com.x1chat.mobile",
     "icon": "./assets/icon.png",
     "orientation": "default",
@@ -14,6 +14,10 @@
       "package": "com.x1chat.mobile",
       "allowBackup": false,
       "permissions": [
+        "android.permission.REQUEST_INSTALL_PACKAGES",
+        "android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
         "android.permission.RECORD_AUDIO",
         "com.android.alarm.permission.SET_ALARM",
         "android.permission.FOREGROUND_SERVICE",
@@ -28,7 +32,7 @@
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE"
       ],
-      "versionCode": 6
+      "versionCode": 7
     },
     "plugins": [
       "./withYuri.cjs",

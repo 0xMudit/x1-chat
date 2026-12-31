@@ -1,6 +1,18 @@
 # X1 Chat for Android
 
-[Download the public Android beta](https://github.com/0xMudit/x1-chat/releases/tag/android-v0.5.1-beta.1) for 64-bit ARM or x86 Android devices. Open the APK in Android, then launch X1 Chat. No Expo Go, Ollama or account is required. You can skip Yuri setup and go straight to chat. Google sign-in is unavailable in this beta.
+[Download the public Android beta](https://x1-chat-0x-mudit.vercel.app/download/android) for 64-bit ARM or x86 Android devices. Open the APK in Android, then launch X1 Chat. No Expo Go, Ollama or account is required. You can skip Yuri setup and go straight to chat. Google sign-in is unavailable in this beta.
+
+## Android 0.5.2
+
+**Optional analytics** is off by default. Turn on Share usage statistics in Settings to report a random installation ID, platform, version, active days, startup time, model categories, Yuri use, crashes and update status. X1 Chat and Supabase receive no chat or voice content through this feature. Daily records expire after 90 days and inactive IDs after 365 days. Turn the switch off to stop reports and remove this ID from your device.
+
+Install Beta 2 over public Beta 1 once. Keep the app installed to preserve downloaded models and chat history. In Settings, X1 checks for updates when opened and schedules checks about every six hours on unmetered networks. Android can delay background jobs. Use **Check for updates** to check immediately, including on mobile data.
+
+On Android 12 and later, enable **Install in the background** and allow X1 to install updates when prompted. If Android needs confirmation, use **Install update** in Settings. You can switch off downloads and background installation at any time. GitHub and the website receive network requests for release files and metadata. No chat data is included.
+
+### Publishing another Android beta
+
+Increase both the three-part version and Android versionCode. Use the same package ID and release signing key. Publish a GitHub prerelease with tag `android-vX.Y.Z-beta.N` and an uploaded `X1-Chat-X.Y.Z-Android-Beta.apk` asset with a GitHub SHA-256 digest. Use a new version for every release, including fixes. Share the permanent download URL above. The website checks the public release list every five minutes. The updater checks the SHA-256, package, version, build number and signing certificate before offering the APK. A development-signed build cannot replace a public beta.
 
 **Moving from a private preview?** This first public beta uses its own signing key. Android cannot install it over a debug-signed copy. Export important chats before uninstalling any private preview. Uninstalling deletes its local data and models. An exported Markdown file is a readable copy, not a restorable backup. Expo Go has separate storage.
 

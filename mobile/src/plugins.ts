@@ -63,7 +63,7 @@ export async function callTool(tool: Tool, query: string, signal?: AbortSignal) 
     {
       protocolVersion: '2025-06-18',
       capabilities: {},
-      clientInfo: { name: 'X1 Chat Mobile', version: '0.5.1' },
+      clientInfo: { name: 'X1 Chat Mobile', version: '0.5.2' },
     },
     1,
   )

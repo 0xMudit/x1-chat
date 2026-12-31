@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { metrics, useUsage, UsageSettings } from './src/metrics'
+import { UpdateSettings, useBetaUpdates } from './src/Updates'
 import {
   Alert,
   BackHandler,
@@ -144,6 +146,8 @@ export default function App() {
   )
 }
 function Workspace() {
+  useUsage()
+  const updates = useBetaUpdates()
   const [desk, setDesk] = useState(() => {
     const saved = readDesk()
     if (!expoPreview && memory >= 2 && memory < 4 && saved.model === models[0].id && missing(models[0]))
@@ -365,6 +369,7 @@ function Workspace() {
     desk.voice,
   )
   const { listening, start: mic } = yuri
+  useEffect(() => { if (listening || yuri.phase) metrics.update('yuri') }, [listening, yuri.phase])
   useEffect(() => {
     if (!yuri.phase) pendingApp.current = undefined
   }, [yuri.phase])
@@ -691,6 +696,7 @@ function Workspace() {
             },
             ctrl.signal,
           )
+      if (!external && !item.temporary && !ctrl.signal.aborted) metrics.update('model', model.id)
       output = result || output
       if (!ctrl.signal.aborted && handsFree) return output
       if (!ctrl.signal.aborted && !external && (desk.speak || onYuri))
@@ -982,7 +988,7 @@ function Workspace() {
     if (page === 'settings')
       return (
         <>
-          <View style={card}>
+          {!!auth && <View style={card}>
             <View style={s.row}>
               <UserRound color={c.brand} />
               <Text style={[s.label, ink]}>{email || 'X1 account'}</Text>
@@ -1011,7 +1017,7 @@ function Workspace() {
                 }
               }}
             />
-          </View>
+          </View>}
           <Heading>Appearance and voice</Heading>
           <View style={card}>
             {toggle('Dark theme', desk.theme === 'dark', (dark) =>
@@ -1021,6 +1027,8 @@ function Workspace() {
             {!expoPreview && toggle('Try GPU acceleration', desk.gpu, (gpu) => save({ gpu }))}
           </View>
           <Row title="Local models" icon={Cpu} hint={model.label} run={() => go('models')} />
+          <UpdateSettings updates={updates} busy={!!job} />
+          <UsageSettings />
           <Row title="Plugins" icon={Puzzle} run={() => go('plugins')} />
           <Heading>Yuri voice</Heading>
           <Row
@@ -1083,7 +1091,7 @@ function Workspace() {
             value={desk.system}
             onChangeText={(system) => save({ system })}
           />
-          <Hint>X1 Chat · Android preview 0.5.1</Hint>
+          <Hint>X1 Chat · Android beta 0.5.2</Hint>
         </>
       )
     if (page === 'workflows')
@@ -1715,6 +1723,9 @@ function Workspace() {
               <Text style={[s.small, { color: c.brand, flex: 1 }]}>{yuri.phase}</Text>
               <Action name="Stop Yuri" icon={Square} run={yuri.stop} />
             </View>
+          )}
+          {!!updates.info?.ready && page !== 'settings' && !job && (
+            <Action name={'Update ready · ' + updates.info.ready} run={() => go('settings')} compact />
           )}
           {job === 'install' && (
             <View style={[s.spread, { paddingHorizontal: 18 }]}>

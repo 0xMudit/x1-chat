@@ -15,7 +15,7 @@ import java.io.File
 
 class YuriPackage : ReactPackage {
     override fun createNativeModules(reactContext: ReactApplicationContext): List<NativeModule> =
-        listOf(YuriModule(reactContext), ActionsModule(reactContext))
+        listOf(YuriModule(reactContext), ActionsModule(reactContext), BetaModule(reactContext))
     override fun createViewManagers(reactContext: ReactApplicationContext): List<ViewManager<*, *>> = emptyList()
 }
 

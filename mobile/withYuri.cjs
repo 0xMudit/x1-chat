@@ -5,6 +5,11 @@ module.exports = function withYuri(config) {
     const m = mod.modResults.manifest
     const app = m.application[0]
     app.service ??= []
+    if (!app.service.some((s) => s.$['android:name'] === '.BetaJob'))
+      app.service.push({ $: { 'android:name': '.BetaJob', 'android:permission': 'android.permission.BIND_JOB_SERVICE', 'android:exported': 'true' } })
+    app.receiver ??= []
+    if (!app.receiver.some((s) => s.$['android:name'] === '.BetaResult'))
+      app.receiver.push({ $: { 'android:name': '.BetaResult', 'android:exported': 'false' } })
     if (!app.service.some((s) => s.$['android:name'] === '.YuriService'))
       app.service.push({
         $: {

@@ -45,7 +45,7 @@ const storage = {
   },
 }
 export const auth =
-  url && key?.startsWith('sb_publishable_')
+  process.env.EXPO_PUBLIC_GOOGLE_SIGN_IN === 'true' && url && key?.startsWith('sb_publishable_')
     ? createClient(url, key, {
         auth: {
           storage,
