@@ -2,7 +2,7 @@
 
 **Chat with a local model. Ask Yuri to help across Windows apps.** Draft a reply, ask about an image or move text between two windows you approve. Local chat works without an account, API key or Ollama.
 
-[Windows Beta 29](https://x1-chat-0x-mudit.vercel.app/download) · [Android Beta 2](https://x1-chat-0x-mudit.vercel.app/download#android) · [Build from source](#build-from-source-on-windows-x64) · [Roadmap](https://x1-chat-0x-mudit.vercel.app/roadmap) · [Discussions](https://github.com/0xMudit/x1-chat/discussions)
+[Windows Beta 30](https://x1-chat-0x-mudit.vercel.app/download) · [Android Beta 2](https://x1-chat-0x-mudit.vercel.app/download#android) · [Build from source](#build-from-source-on-windows-x64) · [Roadmap](https://x1-chat-0x-mudit.vercel.app/roadmap) · [Discussions](https://github.com/0xMudit/x1-chat/discussions)
 
 [![Watch Hey Yuri, a 30-second Windows demo](website/public/yuri-poster.jpg)](https://x1-chat-0x-mudit.vercel.app/#watch-yuri)
 
@@ -19,6 +19,14 @@ Start with [a screen reader label for Yuri](https://github.com/0xMudit/x1-chat/i
 ## Android Beta 2 · In-place updates
 
 [Download Android 0.5.2](https://x1-chat-0x-mudit.vercel.app/download/android). Install it over public Beta 1 without uninstalling. Future updates can download on unmetered networks. Android may ask you to confirm installation. Open Settings to manage downloads, installation and optional usage statistics.
+
+## Beta 30 · Project search and Windows dictation
+
+- In **Code**, enable semantic search to find related files. The optional MiniLM encoder downloads once (24 MiB) and runs locally.
+- Choose **Diagnose & retry** to check a JavaScript or JSON file. Add a JavaScript example to test behavior in an isolated worker. Review the proposed change before saving.
+- In **Settings → Yuri**, test your microphone and enable system-wide dictation. Press **Ctrl+Alt+D** in a supported field to speak and again to insert. **Ctrl+Alt+Y** discards the preview.
+
+[Beta 30 guide and limitations](docs/beta30.md)
 
 ## Beta 29 · Work across chats, files and browser tabs
 

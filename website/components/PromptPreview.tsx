@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowUpLeft, Sparkles, RotateCcw } from "lucide-react";
+import { ArrowUpLeft, Sparkles, RotateCcw, AudioLines, FileSearch, CodeXml, Check } from "lucide-react";
 
 const examples = {
   Write: [
@@ -20,13 +20,53 @@ const examples = {
     ["release-notes", "Summarize the new voice controls.", "Click Talk to Yuri to start listening. Say “stop Yuri” when you’re done."],
   ],
 };
+const demos = {
+  Dictate: {
+    icon: AudioLines, title: "Yuri heard", input: "Move the design review to Friday at three.",
+    action: "Insert into notes", result: "Notes · Friday", output: "Move the design review to Friday at three.",
+    hint: "In X1, press Ctrl+Alt+D again to insert or Ctrl+Alt+Y to discard.",
+  },
+  Search: {
+    icon: FileSearch, title: "Ask a folder", input: "Where do we collect customer payments?",
+    action: "Find a related passage", result: "billing.md · line 12",
+    output: "We charge the card when an order ships. Receipts go to the buyer by email.",
+    hint: "Semantic search can match related words like payments and charge.",
+  },
+  Debug: {
+    icon: CodeXml, title: "Check a function", input: "function add(a, b) { return a - b }",
+    action: "Check add(2, 3) === 5", result: "Example passed · Review before saving",
+    output: "− return a - b\n+ return a + b",
+    hint: "X1 checks the suggested repair locally. The file stays unchanged until you save.",
+  },
+};
+type Mode = keyof typeof demos | "Skills";
+
 export default function PromptPreview() {
+  const [mode, pick] = useState<Mode>("Dictate");
+  const [done, finish] = useState(false);
+  const demo = mode === "Skills" ? null : demos[mode];
   const [group, setGroup] = useState<keyof typeof examples>("Study");
   const [index, select] = useState<number | null>(null);
   const selected = index === null ? null : examples[group][index];
   return (
     <div className="windows-examples prompt-preview">
-      <h3>Try a skill</h3>
+      <h3>Try a sample</h3>
+      <div className="starter-switch" role="group" aria-label="Preview a feature">
+        {(["Dictate", "Search", "Debug", "Skills"] as const).map(name =>
+          <button key={name} aria-pressed={mode === name} onClick={()=>{pick(name); finish(false); select(null)}}>{name}</button>
+        )}
+      </div>
+      {demo ? <>
+        <div className="sample-draft feature-sample" aria-live="polite">
+          <b>{done ? <Check size={17}/> : <demo.icon size={18}/>} {done ? demo.result : demo.title}</b>
+          <div className={mode === "Debug" ? "sample-answer code-sample" : "sample-answer"}>{done ? demo.output : demo.input}</div>
+          {done && <p>{demo.hint}</p>}
+        </div>
+        <button className="sample-option" onClick={()=>finish(!done)}>
+          {done ? <RotateCcw size={16}/> : <ArrowUpLeft size={16}/>}
+          {done ? "Try again" : demo.action}
+        </button>
+      </> : <>
       <div className="starter-switch" role="group" aria-label="Skill category">
         {(Object.keys(examples) as (keyof typeof examples)[]).map(item =>
           <button key={item} aria-pressed={item === group} onClick={() => {setGroup(item); select(null)}}>{item}</button>
@@ -42,7 +82,8 @@ export default function PromptPreview() {
           <Sparkles size={15}/><span><strong>/{id}</strong><br/>{question}</span><ArrowUpLeft size={16}/>
         </button>
       )}
-      <p>Sample prompts and answers. Nothing is sent.</p>
+      </>}
+      <p>Illustrative examples only. No microphone, files or account needed.</p>
     </div>
   );
 }
