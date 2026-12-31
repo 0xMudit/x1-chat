@@ -31,24 +31,16 @@ function nativeLoader({runtime, version = "", cancel, fallback, visible, launch=
   child.once('error',fail)
   child.stdin.on('error',fail)
   child.stdout.on('error',fail)
-  let deliver
-  const draft=new Promise(resolve=>{deliver=resolve})
-  let received='', shown=false, claimed=false
+  let received='',shown=false
   child.stdout.setEncoding('utf8')
   child.stdout.on('data',chunk=>{
-    if(received.length>16384)return
+    if(shown||received.length>128)return
     received+=chunk
     if(!shown && !closed && /^visible\r?\n/.test(received)){
       shown=true
       clearTimeout(timer)
       visible()
     }
-  })
-  // Stdout may finish after exit. Handle fragmented Unicode without logging the draft.
-  child.once('close',()=>{
-    const text=received.match(/\ndraft:([^\r\n]*)\r?\n/)?.[1]||''
-    received=''
-    deliver(text.slice(0,4096))
   })
   child.once('exit',code=>{
     if(closed)return
@@ -58,11 +50,6 @@ function nativeLoader({runtime, version = "", cancel, fallback, visible, launch=
     cancel()
   })
   return {
-    takeDraft(){
-      if(claimed)return ''
-      claimed=true
-      return draft
-    },
     update(label, fraction){
       if(closed)return
       const value=Number.isFinite(fraction)?Math.floor(fraction*100):''

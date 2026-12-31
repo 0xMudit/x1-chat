@@ -160,7 +160,6 @@ function attachYuri(win, url, engine, metrics) {
     channels.push(channel)
   }
   require('./synth.cjs').renderer(win,register,app)
-  register('startup-draft',()=>engine.takeDraft?.()||'')
   const wakeModel=require('./engine.cjs').wakeOnInput(engine)
   register('draft-started',()=>{if(win.isFocused())return wakeModel()})
   register('engine-idle',()=>engine.idle)

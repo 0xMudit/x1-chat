@@ -17,7 +17,6 @@ import { clearStoredActiveChat } from '@/lib/recovery'
 import { ChatTools } from '@/components/ChatTools'
 import { Composer } from '@/components/Composer'
 import dynamic from 'next/dynamic'
-import {draft, fetchDesk, useDesk} from '@/lib/workspace'
 import { ModelInfoDialog, ShortcutsDialog } from '@/components/Dialogs'
 import { UpdateBanner } from '@/components/UpdateBanner'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -48,20 +47,6 @@ export default function Home() {
   const [errorMsg, setErrorMsg]           = useState('')
   const importRef = useRef<HTMLInputElement>(null)
   const cameFromChat = useRef(false)
-
-  useEffect(() => {
-    if (!window.yuri?.startupDraft) return
-    void Promise.all([fetchDesk(), window.yuri.startupDraft()]).then(([, text]) => {
-      if (!text?.trim()) return
-      const current = useStore.getState()
-      const input = !current.activeId && !current.pendingCategory
-        ? document.querySelector<HTMLTextAreaElement>('#promptInput') : null
-      const previous = input?.value || useDesk.getState().drafts.new
-      const combined = previous ? previous + '\n' + text : text
-      draft('new', combined)
-      if (input) window.dispatchEvent(new CustomEvent('x1-startup-draft',{detail:combined}))
-    }).catch(() => setErrorMsg('The startup draft could not be restored.'))
-  }, [])
 
   // Hydrate store from localStorage then signal Header to load models
   useEffect(() => {

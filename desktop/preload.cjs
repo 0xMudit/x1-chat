@@ -50,7 +50,6 @@ if (process.platform === 'win32') {
     checkpoint: op=>ipcRenderer.invoke('yuri:checkpoint',op),
     ocr: image=>ipcRenderer.invoke('yuri:ocr',image),
     webTask:text=>ipcRenderer.invoke('yuri:web-task',text),
-    startupDraft:()=>ipcRenderer.invoke('yuri:startup-draft'),
     draftStarted:()=>ipcRenderer.invoke('yuri:draft-started'),
     engineIdle:()=>ipcRenderer.invoke('yuri:engine-idle'),
     engineReady:()=>ipcRenderer.invoke('yuri:engine-ready'),

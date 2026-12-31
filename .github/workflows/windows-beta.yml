@@ -137,6 +137,7 @@ jobs:
             $notes = @'
           ## Beta 28 · Recovery and updates
 
+          - A quieter sunrise screen shows the version and progress without a text box.
           - Choose Beta or Stable in Settings → Updates. Stable waits for a newer final release.
           - X1 can restart a stopped local worker without quitting your workspace. Interrupted requests are never replayed.
           - Model downloads retry interrupted connections and reuse verified files.

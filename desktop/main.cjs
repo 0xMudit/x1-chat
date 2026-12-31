@@ -186,17 +186,19 @@ function updateSplash(label, progress) {
 function fallbackSplash(){
         if (!opening || quitting || splash) return
         splash = new BrowserWindow({
-          width: 440, height: 288, useContentSize: true, resizable: false, autoHideMenuBar: true,
-          title: 'X1 Chat', backgroundColor: '#191817', icon: path.join(projectRoot, 'public/icons/icon-192.png'),
+          width: 498, height: 318, useContentSize: true, resizable: false, autoHideMenuBar: true,
+          title: 'X1 Chat', backgroundColor: '#121218', icon: path.join(projectRoot, 'public/icons/icon-192.png'),
           webPreferences: { sandbox: true, nodeIntegration: false, contextIsolation: true },
         })
         const icon = fs.readFileSync(path.join(projectRoot, 'public/icons/icon-192.png')).toString('base64')
         const art = fs.readFileSync(path.join(projectRoot, 'public/valley.webp')).toString('base64')
-        const html = `<body style="margin:0;background:#191817;color:#fff6ef;font:14px system-ui">
-          <div style="height:100px;background:url(data:image/webp;base64,${art}) center 47%/cover"></div>
-          <div style="display:flex;align-items:center;gap:14px;padding:24px"><img width="44" src="data:image/png;base64,${icon}">
-          <div><b style="font-size:18px">X1 Chat</b><small style="margin-left:10px;color:#ffa178">${launchVersion}</small><br><span style="color:#d3c9c0">Setting up X1 Chat…</span></div></div>
-          <progress style="margin:0 24px;width:calc(100% - 48px);accent-color:#ff8058"></progress></body>`
+        const html = `<body style="margin:0;background:#121218;color:#fff5e9;font:14px system-ui;text-align:center">
+          <div style="height:180px;background:linear-gradient(transparent 52%,#121218),url(data:image/webp;base64,${art}) center/cover"></div>
+          <div style="display:flex;align-items:center;justify-content:center;gap:14px;margin-top:-22px;text-align:left">
+          <img width="54" src="data:image/png;base64,${icon}">
+          <div><b style="font-size:28px">X1 Chat</b><br><small style="color:#ffa178;font-size:14px">${launchVersion.replace('-beta.', ' &middot; Beta ')}</small></div></div>
+          <span style="display:block;color:#cac6d1;margin:18px 16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Opening your workspace…</span>
+          <progress style="width:262px;height:6px;accent-color:#ff8058"></progress></body>`
         splash.webContents.once('did-finish-load', () => {
           if (splashState) updateSplash(splashState.label, splashState.progress)
         })
@@ -268,7 +270,7 @@ if (!app.requestSingleInstanceLock()) {
       const server=startServer({port,key}).then(url=>({url}),error=>({error}))
       let discovery=mode==='cpu'?null:acceleration.probe(runtime)
       config.idle=require('./care.cjs').idleMode(config.idle)
-      engine={idle:config.idle,takeDraft:()=>loader?.takeDraft()||''}
+      engine={idle:config.idle}
       const early=process.platform==='win32' && !smoke && await require('./model-library.cjs').available(base,starter)
       async function initialize(){
         const initial=await plan

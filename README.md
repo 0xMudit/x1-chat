@@ -37,7 +37,7 @@ Already on Beta 26? Keep X1 online, then quit normally once the update is ready.
 
 ## Beta 26 · Start writing sooner
 
-- Start a draft in the Windows startup window. Your text carries into the new chat for review. Nothing is sent automatically.
+- Beta 28 now uses a display-only startup window. Start a draft when the workspace is ready.
 - On repeat launches, read conversations while the local model starts. Scroll through earlier messages in smaller groups and jump back to the latest reply.
 - Use an API model in another chat while a local reply is running. Each request keeps its own destination. Temporary chats stay local.
 - PCs with up to 8 GiB of RAM default to automatic idle release unless you saved a preference. Typing a local prompt can wake the model early without forwarding your text.
@@ -91,7 +91,7 @@ Use **Search** for linked Wikipedia extracts or Google News headlines. Ask “Wh
 
 ## What’s new in Beta 18
 
-Windows shows a native sunset loader while X1 checks local files and opens your workspace. Press Esc or click the close button to cancel startup. The chat window opens maximized when ready.
+Windows shows a native sunrise loader while X1 checks local files and opens your workspace. Press Esc or click the close button to cancel startup. The chat window opens maximized when ready.
 
 The server starts alongside model verification. CPU mode defers GPU discovery until needed, and a verified saved model can start directly when enough memory is available. The Beta 17 update reuses the existing model files. Text attachments now show their file size and support UTF-16 with a byte order mark.
 
