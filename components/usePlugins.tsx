@@ -1,9 +1,15 @@
 'use client'
 import {useEffect,useLayoutEffect,useRef,useState,type RefObject,type KeyboardEvent} from 'react'
 import {createPortal} from 'react-dom'
-import {Puzzle,Settings2} from 'lucide-react'
+import {Monitor,Puzzle,Settings2} from 'lucide-react'
 
 type Plugin = {service:string;host:string;tool?:string;enabled?:boolean}
+
+const napolean:Plugin={service:'Napolean',host:'Local PC tasks · Apps, files and web'}
+export function suggestions(plugins:Plugin[],filter:string,offerPC:boolean){
+  const choices=offerPC?[napolean,...plugins.filter(p=>!/^napole[ao]n$/i.test(p.service))]:plugins
+  return choices.filter(p=>p.service.toLowerCase().includes(filter)||(p===napolean&&'napoleon'.startsWith(filter)))
+}
 
 export function mentionAt(value:string,caret:number) {
   const match=value.slice(0,caret).match(/(?:^|\s)@([\w-]*)$/)
@@ -18,7 +24,8 @@ export function usePlugins(ref:RefObject<HTMLTextAreaElement|null>){
   const [highlight,select]=useState(0)
   const [style,position]=useState<React.CSSProperties>({})
   const menu=useRef<HTMLDivElement>(null)
-  const matches=plugins.filter(p=>p.service.toLowerCase().includes(token?.filter||''))
+  const offerPC=!!token && !!window.yuri?.napolean && !ref.current?.value.slice(0,token.start).trim()
+  const matches=suggestions(plugins,token?.filter||'',offerPC)
   const index=Math.min(highlight,matches.length)
   useEffect(()=>{
     let epoch=0
@@ -37,7 +44,7 @@ export function usePlugins(ref:RefObject<HTMLTextAreaElement|null>){
   function close(){setToken(null)}
   function check(){
     const el=ref.current
-    if(!el || !window.yuri?.connections || el.selectionStart!==el.selectionEnd)return close()
+    if(!el || (!window.yuri?.connections && !window.yuri?.napolean) || el.selectionStart!==el.selectionEnd)return close()
     setToken(mentionAt(el.value,el.selectionStart))
     select(0)
   }
@@ -65,7 +72,8 @@ export function usePlugins(ref:RefObject<HTMLTextAreaElement|null>){
     const el=ref.current
     if(!el||!token)return
     if(plugin){
-      el.setRangeText('@'+plugin.service+(el.value[token.end]===' '?'':' '),token.start,token.end,'end')
+      const end=token.end+(el.value[token.end]===' '?1:0)
+      el.setRangeText('@'+plugin.service+' ',token.start,end,'end')
       el.dispatchEvent(new Event('input',{bubbles:true}))
       el.focus()
     }else window.dispatchEvent(new Event('x1-plugins'))
@@ -83,10 +91,10 @@ export function usePlugins(ref:RefObject<HTMLTextAreaElement|null>){
   const panel=token&&createPortal(
     <div ref={menu} className="plugin-popup" style={style} role="listbox" id="plugin-options" aria-label="Plugins"
       onMouseDown={e=>e.preventDefault()}>
-      <div className="px-3 py-1.5 text-xs text-muted-foreground">{matches.length?'Enabled plugins':plugins.length?'No matching plugins':'No enabled plugins'}</div>
+      <div className="px-3 py-1.5 text-xs text-muted-foreground">{matches.length?(offerPC?'Assistant & plugins':'Enabled plugins'):plugins.length?'No matching plugins':'No enabled plugins'}</div>
       {matches.map((item,i)=><button key={item.service} type="button" tabIndex={-1} role="option" id={'plugin-'+i}
         aria-selected={i===index} onMouseMove={()=>select(i)} onClick={()=>choose(item)}>
-        <Puzzle size={16}/><span className="min-w-0"><strong>@{item.service}</strong>
+        {item===napolean?<Monitor size={17}/>:<Puzzle size={16}/>}<span className="min-w-0"><strong>@{item.service}</strong>
         <small>{item.tool||item.host}</small></span>
       </button>)}
       <button type="button" tabIndex={-1} role="option" id={'plugin-'+matches.length} aria-selected={index===matches.length}

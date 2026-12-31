@@ -38,7 +38,36 @@ function single(s){
   }
   return files(s)
 }
+// Reserve a leading @mention for the built-in agent even when no plugin is enabled.
+// Never interpret email addresses, quoted examples or another plugin's text as PC commands.
+const mention=/^@napole[ao]n(?=$|[\s,:])[ ,:\t]*/i
 function plan(text){
+  if(typeof text!=='string')return
+  const input=text.trim()
+  const match=mention.exec(input)
+  if(!match)return direct(text)
+  const goal=input.slice(match[0].length).trim()
+  if(!goal)return {error:'Describe a task after @Napolean. '+help}
+  if(goal.length>480||/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(goal))return {error:'Use one line with up to 480 characters for a Napolean task.'}
+  if(/(?:^|\s)@[\w-]+/.test(goal))return {error:'Send Napolean and other plugin requests in separate messages.'}
+  if(/\b(?:erase|delete|uninstall|shutdown|reboot|format disk|powershell|cmd|terminal|checkout|pay|place order|password|passcode|card number|credit card|security code|api key|otp|cvv|transfer money)\b/i.test(goal))
+    return {error:'Handle sensitive or destructive actions yourself. Napolean can find files or open shopping results.'}
+  const action=goal.replace(/^(?:i (?:want|need) you to|could you please|would you please|please)\s+/i,'')
+    .replace(/^(?:bring up|pull up|fire up)\s+/i,'open ')
+    .replace(/^(?:look for|locate|track down)\s+/i,'find ')
+    .replace(/^(?:search google for|search the internet for)\s+/i,'search the web for ')
+    .replace(/^(?:can i see|could i see|please show me|can you show me) /i,'show ')
+    .replace(/^(?:get|have) (.+?) ready(?: for .*)?$/i,'open $1')
+  const apps=/^(?:open|start|launch) (.+)$/i.exec(action)?.[1]?.split(/\s*(?:,|\band\b|&)\s*/i)
+  if(apps && apps.length>1 && apps.length<=4){
+    const targets=apps.map(name=>single('open '+name))
+    if(targets.every(step=>step?.scope==='apps'))return {steps:targets}
+  }
+  const known=direct('/napolean '+action)
+  if(known?.steps || known?.error!==help)return known
+  return {goal,steps:undefined}
+}
+function direct(text){
   if(typeof text!=='string')return
   if(text.length>1500)return /^\s*\/?napole[ao]n\b/i.test(text)?{error:help}:undefined
   const stripped=text.trim().replace(/^(?:hey )?yuri[ ,]+/i,'')
