@@ -54,13 +54,13 @@ export default async function DownloadPage() {
       <section className="upgrade-beta" aria-labelledby="existing-install">
         <div>
           <h2 id="existing-install">Updating on Windows</h2>
-          <p>Coming from Beta 29? Leave X1 open and online. It checks GitHub and downloads a smaller patch when your files match. Choose Restart to update or quit normally after the download finishes. Both the patch and the app-only update reuse your existing model.</p>
+          <p>Coming from Beta 30? Leave X1 open and online. It checks GitHub and downloads a smaller patch when your files match. Choose Restart to update or quit normally after the download finishes. Both the patch and the app-only update reuse your existing model.</p>
           <p>In Settings → Updates, choose <strong>Beta</strong> for early builds or <strong>Stable</strong> to wait for a newer final version. Switching channels keeps your installed version until a newer one is available.</p>
           {stable ? <>
             <a className="quiet-link" href={stable.downloadUrl}>Download stable v{stable.version} · {stable.sizeLabel} <ArrowDownToLine size={16}/></a>
             <details><summary>Stable installer SHA-256</summary><Checksum value={stable.sha256} kind="installer"/></details>
           </> : <p>No verified stable Windows download is available here yet.</p>}
-          <p><a className="quiet-link" href={REPO + "/blob/main/docs/beta30.md"}>Beta 30 guide <ArrowUpRight size={15}/></a> Set up dictation, check a JavaScript fix or enable search by meaning. Semantic search uses an optional 24 MiB download.</p>
+          <p><a className="quiet-link" href={REPO + "/blob/main/docs/beta31.md"}>Beta 31 guide <ArrowUpRight size={15}/></a> Set up Napolean, try a task across two windows or switch between Local and API above the prompt.</p>
           <p>Before a repair, choose <strong>Back up</strong> in Workspace and keep the file private. <a href={REPO + "/blob/main/docs/beta28.md"}>Read the backup and recovery guide</a>.</p>
           <p>On Beta 3, close X1 Chat and run this one-time upgrade. It keeps your local model and chats. If the model is missing, use the full installer above.</p>
         </div>

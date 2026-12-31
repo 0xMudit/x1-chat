@@ -47,10 +47,11 @@ const features = [
   { icon: LockKeyhole, title: "Keep your own history", text: "Search drafts and conversations, archive old chats and restore them from the sidebar. Save a favorite prompt or export a chat as text, HTML, Markdown or JSON." },
 ];
 const questions = [
-  ["What’s new in Windows Beta 30?", "Find related passages in a project with optional local semantic search. In Code, check JavaScript or JSON syntax and test a JavaScript fix against an example. In Settings → Yuri, enable Ctrl+Alt+D to dictate into a supported Windows text field."],
+  ["What’s new in Windows Beta 31?", "Napolean can search files, export a report and work across named app windows. Try “Find PDFs over 10 MB in Documents” or “Open Notepad then type Meeting notes”. Use Local or API above the message box to change providers without losing your draft."],
+  ["What can Napolean access?", "On first launch choose files, apps or web searches, or skip all three. Change access in Settings → Yuri. Napolean checks file names and sizes locally. It asks before working across named windows or saving a report. Some Windows controls are unavailable. Shopping requests open results in your browser. You handle sign-in and payment."],
   ["Does project search upload my files?", "Project files stay on your PC. Enabling search by meaning downloads a separate 24 MiB MiniLM model from Hugging Face. Keyword search works without that download. The optional search model is separate from the chat model."],
   ["How do I dictate outside X1?", "Turn on system-wide dictation in Settings → Yuri. Put the cursor in an editable Windows field, press Ctrl+Alt+D and wait for Listening. Speak a short phrase. Press Ctrl+Alt+D again to insert it or Ctrl+Alt+Y to cancel. The preview expires after 15 seconds. Password fields, terminals and some apps are excluded."],
-  ["Can I use a different AI provider?", "Local Qwen is the default. Paste your key in Settings → API models. Check the provider, then choose Find models or enter a model ID. Pick from nine providers or use a custom HTTPS endpoint supporting Chat Completions, Messages or Responses. Your provider receives the current text, selected skill and up to five recent exchanges with that API model. Provider charges may apply. Replies can stream as they arrive. Commands includes local usage estimates and a monthly request limit. Estimates can differ from provider bills. Keys stay in memory by default. You can choose to save a connection with Windows encryption and remove it in Settings."],
+  ["Can I use a different AI provider?", "Local Qwen is the default. Select API above the message box or type /api. Enter the key in the connection form. Type /local to switch back. Check the provider, then choose Find models or enter a model ID. Pick from nine providers or use a custom HTTPS endpoint supporting Chat Completions, Messages or Responses. Your provider receives the current text, selected skill and up to five recent exchanges with that API model. Provider charges may apply. Replies can stream as they arrive. Commands includes local usage estimates and a monthly request limit. Estimates can differ from provider bills. Keys stay in memory by default. You can choose to save a connection with Windows encryption and remove it in Settings."],
   ["What can /cmd do?", "Type /cmd open to choose a Windows folder. Try /cmd dir to list files or /cmd type notes.txt to read a text file. X1 asks before creating a file or folder. Saved chats keep command output."],
   ["How do I control memory?", "On Windows, select Memory on the home screen or open Settings → Chat. Saved chats can remember preferences and up to eight recent questions. Turn on Separate project memories to keep preferences and suggestions within their category. You can review, edit or forget memories at any time. Anyone using the same Windows profile can see these details. Temporary chats skip memory."],
   ["What goes online when I search?", "You can review the provider and query before sending. Wikipedia receives topics and Google News receives news queries. For a research brief, type /research followed by a topic. The approved topic goes to Wikipedia, Crossref and Google News. For personal, non-commercial weather lookups, Open-Meteo receives the city and its coordinates. Automatic weather is optional. These searches do not send your full chat or local memory."],
@@ -75,7 +76,7 @@ export default async function Home() {
   return (
     <main id="main-content" tabIndex={-1} className="launch">
       <section className="intro">
-        <a className="release-note" href="#windows"><i />Windows Beta 30 is here<ArrowUpRight size={14} /></a>
+        <a className="release-note" href="#windows"><i />Windows Beta 31 is here<ArrowUpRight size={14} /></a>
         <h1>Your AI. <em>On device.</em></h1>
         <p>Chat offline on your PC or Android phone after one model download. On Windows, talk to Yuri, try 100 skills or bring your own API key and choose a model.</p>
         <PlatformHint/>
@@ -89,9 +90,9 @@ export default async function Home() {
       <section className="voice-tour" id="windows" aria-labelledby="windows-title">
         <div>
           <Sunrise />
-          <div className="kicker">Windows · Beta 30</div>
-          <h2 id="windows-title">Say it. <em>See it typed.</em></h2>
-          <p>Enable dictation in Settings → Yuri. Press <strong>Ctrl+Alt+D</strong> in a supported Windows text field, then speak. Check the words and press the shortcut again to insert them. Press Ctrl+Alt+Y to discard.</p>
+          <div className="kicker">Windows · Beta 31</div>
+          <h2 id="windows-title">Meet <em>Napolean.</em></h2>
+          <p>Find the biggest PDFs in Documents, save a report or move text between apps. Type a request or speak to Yuri. Review the windows Napolean finds, then watch it work. <strong>Ctrl+Alt+Y</strong> stops a window task.</p>
           <a className="quiet-link" href={release.downloadUrl}><ArrowDownToLine size={17}/> Download for Windows · {release.sizeLabel}</a>
           <a className="quiet-link" href={"/changelog#v"+release.version}>Read the release notes <ArrowUpRight size={15}/></a>
         </div>
@@ -117,8 +118,9 @@ export default async function Home() {
         <div>
           <div className="kicker">Meet Yuri</div>
           <h2>One click. <em>Start talking.</em></h2>
-          <p>Click Talk to Yuri and try “Switch to light mode.” For tasks across shared windows, follow each step on the floating indicator. If interrupted, check the window and say “resume task” within 15 minutes when offered. Turn on local voice follow-ups in Settings. Say “stop Yuri” to finish.</p>
+          <p>Choose Talk to Yuri and say “Find PDF files over ten megabytes in Documents.” If Yuri is unsure, review the words and correct them before pressing Enter. Type names and longer instructions directly for more precision. Say “stop Yuri” to finish.</p>
           <a className="quiet-link" href="#watch-yuri">Watch Yuri in 30 seconds ↑</a>
+          <a className="quiet-link" href={REPO + "/blob/main/docs/beta31.md"}>Try Napolean tasks <ArrowUpRight size={16}/></a>
           <a className="quiet-link" href={REPO + "/blob/main/docs/browsers.md"}>Explore browser workflows <ArrowUpRight size={16}/></a>
         </div>
         <div className="voice-demo">
