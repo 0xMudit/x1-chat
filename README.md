@@ -2,7 +2,7 @@
 
 **Chat with a local model. Ask Yuri to help across Windows apps.** Draft a reply, ask about an image or move text between two windows you approve. Local chat works without an account, API key or Ollama.
 
-[Windows Beta 27](https://x1-chat-0x-mudit.vercel.app/download) · [Android Beta 2](https://x1-chat-0x-mudit.vercel.app/download#android) · [Build from source](#build-from-source-on-windows-x64) · [Roadmap](https://x1-chat-0x-mudit.vercel.app/roadmap) · [Discussions](https://github.com/0xMudit/x1-chat/discussions)
+[Windows Beta 28](https://x1-chat-0x-mudit.vercel.app/download) · [Android Beta 2](https://x1-chat-0x-mudit.vercel.app/download#android) · [Build from source](#build-from-source-on-windows-x64) · [Roadmap](https://x1-chat-0x-mudit.vercel.app/roadmap) · [Discussions](https://github.com/0xMudit/x1-chat/discussions)
 
 [![Watch Hey Yuri, a 30-second Windows demo](website/public/yuri-poster.jpg)](https://x1-chat-0x-mudit.vercel.app/#watch-yuri)
 
@@ -19,6 +19,15 @@ Start with [a screen reader label for Yuri](https://github.com/0xMudit/x1-chat/i
 ## Android Beta 2 · In-place updates
 
 [Download Android 0.5.2](https://x1-chat-0x-mudit.vercel.app/download/android). Install it over public Beta 1 without uninstalling. Future updates can download on unmetered networks. Android may ask you to confirm installation. Open Settings to manage downloads, installation and optional usage statistics.
+
+## Beta 28 · Recovery and release channels
+
+- In **Settings → Updates**, choose Beta to keep previewing releases or Stable to wait for the next final build. This never downgrades the installed app.
+- After an update from a compatible version, **Check for recovery** verifies a retained installer before offering to restart. Availability depends on the local cache. Back up first.
+- Workspace backups preserve branches and bookmarks. Category instructions are optional and existing instructions win. Only import files you trust.
+- X1 retries interrupted downloads and can restart the local worker without replaying a command. Press **Ctrl+Alt+Y** to stop Yuri during a session.
+
+[Windows release checklist and recovery guide](docs/beta28.md)
 
 ## Beta 27 · Optional usage statistics
 

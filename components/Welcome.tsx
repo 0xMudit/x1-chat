@@ -9,6 +9,8 @@ const {version}=metadata
 
 const releases=[
   [version,'Optional usage sharing','Open Settings → Privacy to help measure installations, reliability and Yuri usage. Sharing is off by default and excludes chat content and recordings.'],
+  ['2.0.2-beta.28','Stay in control','Choose Beta or Stable in Settings → Updates. X1 can restart a stopped model without closing your workspace. Workspace backups now preserve conversation branches and can include category instructions. Ctrl+Alt+Y stops Yuri and cancels pending tool requests.'],
+  ['2.0.2-beta.27','Optional analytics','Choose whether to share daily usage statistics in Settings → Privacy. Sharing is off by default.'],
   ['2.0.2-beta.26','Faster conversations','Start typing before the model is ready, scroll long chats in smaller pages and resume Yuri faster between turns.'],
   ['2.0.2-beta.24','Compare and organize','Press Ctrl+K to compare models, check estimated API usage and schedule reminders. Index a folder in Code or browse new branches in Workspace. Enable a local follow-up in Yuri settings.'],
   ['2.0.2-beta.23','Dawn','Open Commands with Ctrl+K, save a prompt, or edit a reply in Canvas. Attach up to four documents for local comparison. Try /research and a topic to review online sources. Yuri can resume interrupted tasks in shared windows. API answers can stream as they arrive.'],

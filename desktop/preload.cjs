@@ -6,6 +6,13 @@ contextBridge.exposeInMainWorld('x1Metrics', {
   model: id => ipcRenderer.send('metrics:model',id),
 })
 contextBridge.exposeInMainWorld('x1Updater', {
+  engineStatus:callback=>{
+    const listener=(_event,message)=>callback(message)
+    ipcRenderer.on('updater:engine',listener)
+    return ()=>ipcRenderer.removeListener('updater:engine',listener)
+  },
+  rollback:()=>ipcRenderer.invoke('updater:rollback'),
+  channel:value=>ipcRenderer.invoke('updater:channel',value),
   getState: () => ipcRenderer.invoke('updater:get-state'),
   pause:()=>ipcRenderer.invoke('updater:pause'),
   check: () => ipcRenderer.invoke('updater:check'),

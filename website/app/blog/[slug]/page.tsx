@@ -20,12 +20,12 @@ export function generateStaticParams() {
   return allPosts.map((post) => ({ slug: post.slug }));
 }
 
-export function generateMetadata({
+export async function generateMetadata({
   params,
 }: {
-  params: { slug: string };
-}): Metadata {
-  const post = getPost(params.slug);
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const post = getPost((await params).slug);
   if (!post) return { title: "Story not found" };
   const url = `/blog/${post.slug}`;
   return {
@@ -163,12 +163,12 @@ function renderBlocks(blocks: Block[]) {
   return out;
 }
 
-export default function BlogPostPage({
+export default async function BlogPostPage({
   params,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }) {
-  const post = getPost(params.slug);
+  const post = getPost((await params).slug);
   if (!post) notFound();
 
   const related = relatedPosts(post, 2);

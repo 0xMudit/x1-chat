@@ -1,10 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  experimental: { cpus: 2 },
   output: 'standalone',
-  experimental: {
-    serverComponentsExternalPackages: ['better-sqlite3'],
-  },
+  images: { unoptimized:true },
+  serverExternalPackages: ['better-sqlite3'],
   webpack(config, {webpack, isServer}) {
     // PptxGenJS conditionally imports Node transports that cannot run in a browser.
     if (!isServer) config.plugins.push(new webpack.IgnorePlugin({

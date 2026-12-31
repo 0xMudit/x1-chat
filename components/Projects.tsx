@@ -1,3 +1,4 @@
+import {archive,restoredMetadata} from '@/lib/backup'
 import { confirmAction } from '@/lib/dialogs'
 import {Workflows} from './Workflows'
 import {ProjectEditor} from './ProjectEditor'
@@ -69,7 +70,8 @@ export function Projects({onNavigate}:{onNavigate:()=>void}){
    window.dispatchEvent(new CustomEvent('x1-reveal-message',{detail:i}))
  }
  useEffect(()=>{if(q&&matches.length)go(matches[at%matches.length])},[q,at]) // eslint-disable-line react-hooks/exhaustive-deps
- async function restore(items:Chat[],names?:string[],stars?:number[][],parent?:string){
+ const [includeNotes,setIncludeNotes]=useState(false)
+ async function restore(items:Chat[],names?:string[],stars?:number[][],parent?:string,branches?:unknown,instructions?:unknown){
   const res=await fetch('/api/workspace',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(items)})
   if(!res.ok)throw Error('Unsupported chat data. No changes made.')
   const saved:Chat[]=await res.json()
@@ -78,7 +80,8 @@ export function Projects({onNavigate}:{onNavigate:()=>void}){
    if(typeof names?.[i]==='string')folders[c.id]=names[i].slice(0,50)
    if(Array.isArray(stars?.[i]))for(const n of stars[i])if(c.messages[n])pins[c.id+'/'+n]=true
   })
-  saveDesk({folders,pins,...(parent?{parents:{...d.parents,[saved[0].id]:parent}}:{})})
+  const extra=restoredMetadata(saved.map(c=>c.id),d,branches,instructions)
+  saveDesk({folders,pins,...extra,...(parent?{parents:{...d.parents,[saved[0].id]:parent}}:{})})
   useStore.setState(s=>({chats:[...saved,...s.chats],activeId:saved[0].id}))
   setOpen(false)
  }
@@ -106,14 +109,21 @@ export function Projects({onNavigate}:{onNavigate:()=>void}){
  </div>}
  <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={()=>setMarks(!marks)}><Bookmark size={14}/>{marks?'All chats':'Bookmarks'}</Button>
  <Button size="sm" variant="outline" onClick={()=>{setOpen(false);setTimeout(()=>window.print(),280)}} disabled={!chat}><Printer size={14}/>Print</Button>
- <Button size="sm" variant="outline" disabled={generating||!saved.length} onClick={()=>downloadText(JSON.stringify({format:'x1-archive-1',chats:saved,projects:saved.map(c=>d.folders[c.id]||''),stars:saved.map(c=>c.messages.map((_,i)=>i).filter(i=>d.pins[c.id+'/'+i]))}),'x1-backup.json','application/json')}><Archive size={14}/>Back up</Button>
+ <Button size="sm" variant="outline" disabled={generating||!saved.length} onClick={()=>{
+  const json=JSON.stringify(archive(saved,d,includeNotes))
+  if(saved.length>2000||new Blob([json]).size>256*1024*1024){setNotice('Backup exceeds the restore limit of 2,000 chats or 256 MiB. Export individual chats instead.');return}
+  downloadText(json,'x1-backup.json','application/json')
+ }}><Archive size={14}/>Back up</Button>
  <Button size="sm" variant="outline" disabled={generating} onClick={()=>file.current?.click()}>Restore</Button></div>
  <input ref={file} type="file" accept=".json" hidden onChange={async e=>{
  const f=e.target.files?.[0];e.target.value='';if(!f)return
- try{const v=JSON.parse(await f.text());if(v.format!=='x1-archive-1'||!Array.isArray(v.chats))throw Error()
- if(await confirmAction('Restore this backup?', 'Restore chats', {label:'Workspace',note:'Add '+v.chats.length+' conversations as new copies. Your existing chats will stay unchanged.'}))await restore(v.chats,v.projects,v.stars)}catch{setNotice('Could not restore this archive. Check its format.')}
+ try{if(f.size>256*1024*1024){setNotice('Choose an archive up to 256 MiB.');return}
+ const v=JSON.parse(await f.text());if(!['x1-archive-1','x1-archive-2'].includes(v.format)||!Array.isArray(v.chats))throw Error()
+ const withNotes=includeNotes&&Array.isArray(v.instructions)&&v.instructions.length>0
+ if(await confirmAction('Restore this backup?', 'Restore chats', {label:'Workspace',note:'Add '+v.chats.length+' conversations as new copies. Your existing chats will stay unchanged.'+(withNotes?' Only restore trusted files. New category instructions can influence future replies.':'')}))await restore(v.chats,v.projects,v.stars,undefined,v.branches,withNotes?v.instructions:undefined)}catch{setNotice('Could not restore this archive. Check its format.')}
  }}/>
- <p className="text-xs text-muted-foreground">Backups are unencrypted and include chats, images, project labels and bookmarks. Drafts, notes and temporary chats stay out.</p>
+ <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={includeNotes} onChange={e=>setIncludeNotes(e.target.checked)}/>Include category instructions on backup and restore</label>
+ <p className="text-xs text-muted-foreground">Unencrypted backups include chats, images, branches, categories and bookmarks. Existing instructions stay unchanged. Drafts, credentials and temporary chats are excluded.</p>
  {notice&&<p role="status">{notice}</p>}
  <div className="max-h-48 overflow-y-auto text-sm">{open&&saved.slice().sort((a,b)=>(d.folders[a.id]||'').localeCompare(d.folders[b.id]||'')).map(c=>marks?c.messages.map((m,i)=>d.pins[c.id+'/'+i]&&<button key={c.id+i} className="block w-full truncate p-2 text-left hover:bg-accent" onClick={()=>{setActiveId(c.id);onNavigate();setOpen(false);setTimeout(()=>go(i),260)}}>★ {m.content}</button>):<button key={c.id} className="flex w-full gap-3 rounded-lg p-2 text-left hover:bg-accent" onClick={()=>{setActiveId(c.id);onNavigate();setOpen(false)}}><span className="w-24 shrink-0 truncate text-primary">{d.folders[c.id]||'General'}</span><span className="truncate">{c.title}</span></button>)}</div>
  {open&&chat&&!isTemp&&<details><summary className="cursor-pointer text-sm">Branch, bookmark or compare answers</summary>
