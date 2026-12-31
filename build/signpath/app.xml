@@ -1,0 +1,19 @@
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <pe-file path="X1 Chat.exe" product-name="X1 Chat" product-version="${version}" file-version="${version}">
+      <authenticode-sign />
+    </pe-file>
+    <pe-file path="X1Loader.exe" product-name="X1 Chat" product-version="${version}" file-version="${version}">
+      <authenticode-sign />
+    </pe-file>
+    <pe-file path="YuriPractice.exe" product-name="X1 Chat" product-version="${version}" file-version="${version}">
+      <authenticode-sign />
+    </pe-file>
+    <pe-file path="YuriWindow.exe" product-name="X1 Chat" product-version="${version}" file-version="${version}">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>
