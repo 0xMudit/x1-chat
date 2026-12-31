@@ -131,6 +131,12 @@ if (process.platform === 'win32') {
       ipcRenderer.on('yuri:activate',fn)
       return ()=>ipcRenderer.removeListener('yuri:activate',fn)
     },
+    onSearchProgress:callback=>{
+      const receive=(_,data)=>callback(data)
+      ipcRenderer.on('yuri:search-progress',receive)
+      return ()=>ipcRenderer.removeListener('yuri:search-progress',receive)
+    },
+    globalDictation:enabled=>ipcRenderer.invoke('yuri:global-dictation',enabled),
     dictate:()=>ipcRenderer.invoke('yuri:dictate'),
     listen: () => ipcRenderer.invoke('yuri:listen'),
     run: text => ipcRenderer.invoke('yuri:run', text),

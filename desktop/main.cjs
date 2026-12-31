@@ -240,7 +240,7 @@ if (!app.requestSingleInstanceLock()) {
   })
   app.whenReady().then(async () => {
     try {
-      app.setAppUserModelId('com.x1chat.desktop')
+      app.setAppUserModelId(app.getVersion().includes('-preview.')?'com.x1chat.preview':'com.x1chat.desktop')
       const port = await getFreePort()
       if (quitting) return
       // The workspace and inference worker can start independently on repeat launches.
@@ -275,7 +275,7 @@ if (!app.requestSingleInstanceLock()) {
       }catch{}
       const acceleration=require('./acceleration.cjs')
       const prefs=path.join(app.getPath('userData'),'processor.txt')
-      let mode='auto',fallback=false
+      let mode=app.getVersion().includes('-preview.')?'cpu':'auto',fallback=false
       try{mode=fs.readFileSync(prefs,'utf8')}catch{}
       let discovery=mode==='cpu'?null:acceleration.probe(runtime)
       config.idle=require('./care.cjs').idleMode(config.idle)

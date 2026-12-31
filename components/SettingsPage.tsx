@@ -283,10 +283,12 @@ function YuriSettings() {
   },[])
   const { voice, speed, chime, barge, device, followWake } = useDesk()
   const [devices, setDevices] = useState<string[]>([])
+  const [dictation,setDictation]=useState(false)
   const [voices, setVoices] = useState<string[]>([])
   const [notice, setNotice] = useState('')
   useEffect(() => {
     let active = true
+    void window.yuri?.globalDictation?.().then(r=>{if(active){setDictation(r.enabled);if(r.error)setNotice(r.error)}}).catch(()=>{})
     if (!window.yuri) setNotice('Open the Windows app to see installed microphones and voices.')
     else void window.yuri.devices().then(data => {
       if (active) { setDevices(data.devices); setVoices(data.voices) }
@@ -296,6 +298,15 @@ function YuriSettings() {
   return <>
     <div id="yuri-settings"/>
     <h3>Speech</h3>
+    <Row title="System-wide dictation" hint="With X1 running, place the cursor in a supported Windows text field. Press Ctrl+Alt+D, speak, then press it again to insert. Ctrl+Alt+Y discards the preview. Password fields and terminals are excluded." wide>
+      <label className="flex items-center gap-2"><input type="checkbox" checked={dictation} onChange={async e=>{
+        if(!window.yuri?.globalDictation)return setNotice('Dictation needs the updated Windows app.')
+        try{
+          const r=await window.yuri.globalDictation(e.target.checked)
+          setDictation(r.enabled);setNotice(r.error||(r.enabled?'Dictation shortcut enabled.':'Dictation shortcut off.'))
+        }catch{setNotice('Could not update dictation.')}
+      }}/>Enable Ctrl+Alt+D</label>
+    </Row>
     <Row title="Wake phrase" hint="Use two English words, such as Hey Yuri. Restart wake listening after changing it." wide>
       <div className="flex items-center gap-2"><input className="min-w-0 rounded-lg border bg-transparent px-3 py-2" aria-label="Wake phrase" value={phrase} maxLength={25} onChange={e=>setPhrase(e.target.value)}/>
         <Button size="sm" disabled={!/^[a-z]{2,12} [a-z]{2,12}$/i.test(phrase)||/^stop /i.test(phrase)} onClick={()=>{saveDesk({wakePhrase:phrase});setNotice('Wake phrase saved.')}}>Save phrase</Button>

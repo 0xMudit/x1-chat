@@ -1,11 +1,49 @@
 const path=require('node:path')
 const fs=require('node:fs/promises')
 const crypto=require('node:crypto')
+const semantic=require('./semantic.cjs')
 const blocked=/^(?:\.|node_modules$|dist(?:-electron)?$|build$|target$|vendor$|coverage$|runtime$|desktop-server$|secrets?$|credentials?$|__pycache__$|venv$)/i
 const allowed=/\.(?:[cm]?[jt]sx?|py|rb|rs|c|cpp|cc|h|hpp|cs|go|swift|kt|java|html?|css|scss|less|vue|svelte|mdx?|txt|csv|jsonl|ndjson|sql|xml|yaml|yml|json|toml|php|dart|lua|r|scala|sh|ps1)$/i
 const sensitive=/(?:^|[-_.])(?:id_rsa|secrets?|credentials?|passwords?|keys?|tokens?|private|service[-_]?account|auth|env)(?:$|[-_.])/i
 const digest=bytes=>crypto.createHash('sha256').update(bytes).digest('hex')
-async function project(root,storage,vault){
+async function project(root,storage,vault,encoder){
+ let vectorCache=new Map(),operation
+ async function withEncoder(fn,install=false){
+   if(operation)throw Error('Finish or stop the current search first.')
+   const control=operation=new AbortController()
+   let worker
+   try{
+     worker=await encoder(control.signal,install)
+     return await fn(worker,control.signal)
+   }finally{worker?.close();operation=undefined}
+ }
+ function cancel(){generation++;operation?.abort()}
+ async function embedIndex(progress=()=>{}){
+   const rows=index,epoch=generation
+   if(!rows.length)throw Error('Index the folder first.')
+   const updated=new Map(),pending=[]
+   for(const row of rows){
+     const known=vectorCache.get(row.file)
+     if(known?.hash===row.hash)updated.set(row.file,known)
+     else pending.push(row)
+   }
+   progress(updated.size,rows.length)
+   if(pending.length)await withEncoder(async(worker,signal)=>{
+     for(const row of pending){
+       signal.throwIfAborted()
+       const doc=await inspect(row.file)
+       if(doc.hash!==row.hash)throw Error('File changed. Refresh the index.')
+       const blocks=semantic.slices(row.file,doc.text)
+       const vectors=blocks.length?await worker.embed(blocks.map(b=>b.text)):[]
+       updated.set(row.file,{hash:row.hash,parts:blocks.map((b,i)=>({line:b.line,vector:vectors[i]}))})
+       progress(updated.size,rows.length)
+     }
+     signal.throwIfAborted()
+   },true)
+   if(epoch!==generation)throw Error('Folder changed.')
+   vectorCache=updated
+   return updated.size
+ }
  const cacheFile=path.join(storage,'index-'+digest(await fs.realpath(root))+'.bin')
  const persistent=vault?.isEncryptionAvailable()===true
  root=await fs.realpath(root)
@@ -52,7 +90,7 @@ async function project(root,storage,vault){
    }catch{return false}
  }
  async function forget(){
-   clear()
+   clear();cancel();vectorCache.clear()
    await fs.unlink(cacheFile).catch(e=>{if(e.code!=='ENOENT')throw e})
  }
  let index=[],generation=0
@@ -114,17 +152,31 @@ async function project(root,storage,vault){
     return stdout.trimEnd()||'No staged changes.'
   }catch{throw Error('Cannot read repository status. Check your Git installation.')}
  }
- async function query(question){
+ async function query(question,meaning=false){
   const epoch=generation
   const terms=[...new Set(String(question).toLowerCase().match(/[\p{L}\p{N}_]{3,50}/gu)||[])].filter(w=>!['what','show','which','the','does','how','where','why','from','for','are','can','this'].includes(w)).slice(0,25)
-  const matches=index.map(row=>({...row,score:terms.reduce((n,t)=>n+(row.words.has(t)?1:0)+(row.file.toLowerCase().includes(t)?2:0),0)})).filter(r=>r.score).sort((a,b)=>b.score-a.score).slice(0,6)
+  const needle=meaning?await withEncoder(async w=>(await w.embed([String(question).slice(0,1200)]))[0]):null
+  if(epoch!==generation)throw Error('Folder closed.')
+  const matches=index.map(row=>{
+    const exact=terms.reduce((n,t)=>n+(row.words.has(t)?1:0)+(row.file.toLowerCase().includes(t)?2:0),0)
+    let best=0,at=0
+    if(needle){
+      const cached=vectorCache.get(row.file)
+      if(cached?.hash!==row.hash)throw Error('Refresh semantic search first.')
+      for(const {vector,line} of cached.parts){
+        const value=semantic.similarity(needle,vector)
+        if(value>best){best=value;at=line}
+      }
+    }
+    return {...row,at:best>=0.32?at:0,score:exact+(best>=0.32?4*best:0)}
+  }).filter(r=>r.score).sort((a,b)=>b.score-a.score).slice(0,6)
   const result=[]
-  for(const {file,hash} of matches){
+  for(const {file,hash,at} of matches){
    const doc=await inspect(file).catch(()=>null)
    if(epoch!==generation)throw Error('Folder closed.')
    if(!doc||doc.hash!==hash)throw Error('A matching file changed. Update the index and try again.')
    const lines=doc.text.split('\n')
-   let top=0,high=0
+   let top=at?at-1:0,high=at?1:0
    for(let i=0;i<lines.length;i++){
     const line=lines[i].toLowerCase()
     const score=terms.filter(t=>line.includes(t)).length
@@ -157,7 +209,7 @@ async function project(root,storage,vault){
    return backup
   }finally{await fs.unlink(tmp).catch(()=>{})}
  }
- return {name:path.basename(root),files:[...files].sort(),read,save,build,refresh,status,clear,query,restore,forget,count:()=>index.length}
+ return {name:path.basename(root),files:[...files].sort(),read,save,build,refresh,embedIndex,cancel,status,clear,query,restore,forget,count:()=>index.length}
 }
 function checkSyntax(name,text){
  if(typeof text!=='string'||text.length>262144||!/\.(?:c?js|json)$/i.test(name))throw Error('Choose a JavaScript or JSON file.')
@@ -169,15 +221,21 @@ function checkSyntax(name,text){
 }
 function attach(register,win){
  const {dialog,app}=require('electron')
+ const runtime=app.isPackaged?path.join(process.resourcesPath,'engine'):path.resolve(__dirname,'../runtime/win-x64')
+ const encoder=(signal,install)=>semantic.open(runtime,path.join(app.getPath('userData'),'search-encoder'),signal,install)
  let current
+ const cancel=()=>current?.cancel()
+ win.once('closed',cancel)
+ app.once('before-quit',cancel)
  register('project',async arg=>{
+  if(arg?.op==='cancel')return cancel()
   if(!win.isFocused())throw Error('Focus X1 Chat first.')
   if(arg?.op==='close'){await current?.forget();current=undefined;return}
   if(arg?.op==='open'){
     const pick=await dialog.showOpenDialog(win,{title:'Choose a local project folder',properties:['openDirectory']})
     if(pick.canceled)return null
-    current?.clear()
-    current=await project(pick.filePaths[0],path.join(app.getPath('userData'),'project-backups'),require('electron').safeStorage)
+    current?.cancel();current?.clear()
+    current=await project(pick.filePaths[0],path.join(app.getPath('userData'),'project-backups'),require('electron').safeStorage,encoder)
     const restored=await current.restore()
     return {name:current.name,files:current.files,indexed:restored?current.count():undefined}
   }
@@ -185,7 +243,13 @@ function attach(register,win){
   if(arg.op==='check')return checkSyntax(arg.key,arg.text)
   if(arg.op==='index')return current.refresh()
   if(arg.op==='status')return current.status()
-  if(arg.op==='query')return current.query(arg.text)
+  if(arg.op==='embed'){
+    const active=current
+    return active.embedIndex((done,total)=>{
+      if(current===active&&!win.isDestroyed())win.webContents.send('yuri:search-progress',{done,total})
+    })
+  }
+  if(arg.op==='query')return current.query(arg.text,arg.semantic===true)
   if(arg.op==='clear')return current.forget()
   if(arg.op==='read')return current.read(arg.key)
   if(arg.op==='save'){
