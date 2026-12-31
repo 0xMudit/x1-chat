@@ -72,15 +72,10 @@ it('bounds the wait for native first paint',()=>{
   }finally{vi.useRealTimers()}
 })
 
-it('transfers a fragmented Unicode draft on close only once',async()=>{
-  const {child,loader}=fixture()
-  child.stdout.write('visible\n')
-  const claimed=loader!.takeDraft()
+it('keeps startup display-only',async()=>{
+  const source=await import('node:fs/promises').then(fs=>fs.readFile('native/startup/src/main.rs','utf8'))
+  expect(source).not.toMatch(/w!\("EDIT"\)|GetWindowTextW|draft:/)
+  const {loader}=fixture()
+  expect(loader).not.toHaveProperty('takeDraft')
   loader!.close()
-  const bytes=Buffer.from('draft:Hello 🌅 नमस्ते\n')
-  child.stdout.write(bytes.subarray(0,14))
-  child.stdout.write(bytes.subarray(14))
-  child.emit('close',0)
-  expect(await claimed).toBe('Hello 🌅 नमस्ते')
-  expect(await loader!.takeDraft()).toBe('')
 })

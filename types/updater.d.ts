@@ -15,6 +15,9 @@ export interface UpdaterState {
 }
 
 export interface X1UpdaterApi {
+  engineStatus?:(callback:(message:string)=>void)=>()=>void
+  rollback?:()=>Promise<string>
+  channel?:(value?:'beta'|'stable')=>Promise<'beta'|'stable'>
   getState: () => Promise<UpdaterState>
   pause: () => Promise<UpdaterState>
   check: () => Promise<UpdaterState>
@@ -24,6 +27,7 @@ export interface X1UpdaterApi {
 
 declare global {
   interface Window {
+    x1Metrics?: { consent(on?:boolean):Promise<boolean>; model(id:string):void }
     x1Updater?: X1UpdaterApi
   }
 }

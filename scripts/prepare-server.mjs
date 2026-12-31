@@ -4,7 +4,7 @@
 // So we copy everything into desktop-server/app and let electron-builder
 // copy that folder into resources/app.
 
-import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -34,6 +34,17 @@ copyDir(
   path.join(appDir, 'node_modules', 'better-sqlite3')
 )
 
+// Desktop attachments are rendered locally with unoptimized images.
+// Don't distribute a second image pipeline or binaries for other operating systems.
+if(process.platform==='win32'&&process.arch==='x64'){
+  for(const name of ['sharp','@img/sharp-win32-x64']){
+    rmSync(path.join(appDir,'node_modules',name),{recursive:true,force:true})
+  }
+  const prebuilds=path.join(appDir,'node_modules','better-sqlite3','prebuilds')
+  if(existsSync(prebuilds))for(const file of readdirSync(prebuilds)){
+    if(file.endsWith('.node') && file!=='win32-x64.node')rmSync(path.join(prebuilds,file))
+  }
+}
 await import('./prepare-browser.mjs')
 console.log('Prepared desktop server in', path.relative(root, appDir))
 // Ship the CPU binding only. The voice runs in a separate local process.

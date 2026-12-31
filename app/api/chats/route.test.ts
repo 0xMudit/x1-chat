@@ -66,7 +66,7 @@ describe('/api/chats/[id]/messages', () => {
     const id = await newChatId()
     const res = await addMessageRoute(
       jsonRequest(`http://localhost/api/chats/${id}/messages`, { role: 'admin', content: 'hi' }),
-      { params: { id } }
+      { params: Promise.resolve({ id }) }
     )
     expect(res.status).toBe(400)
   })
@@ -80,7 +80,7 @@ describe('/api/chats/[id]/messages', () => {
         content: 'hi',
         images: ['not-an-image'],
       }),
-      { params: { id } }
+      { params: Promise.resolve({ id }) }
     )
     expect(badImages.status).toBe(400)
 
@@ -90,7 +90,7 @@ describe('/api/chats/[id]/messages', () => {
         content: '',
         perf: { tps: 'fast' },
       }),
-      { params: { id } }
+      { params: Promise.resolve({ id }) }
     )
     expect(badPerf.status).toBe(400)
   })
@@ -99,7 +99,7 @@ describe('/api/chats/[id]/messages', () => {
     const id = '11111111-1111-1111-1111-111111111111'
     const res = await addMessageRoute(
       jsonRequest(`http://localhost/api/chats/${id}/messages`, { role: 'user', content: 'hi' }),
-      { params: { id } }
+      { params: Promise.resolve({ id }) }
     )
     expect(res.status).toBe(404)
   })
@@ -108,7 +108,7 @@ describe('/api/chats/[id]/messages', () => {
     const id = await newChatId()
     const res = await addMessageRoute(
       jsonRequest(`http://localhost/api/chats/${id}/messages`, { role: 'assistant', content: '' }),
-      { params: { id } }
+      { params: Promise.resolve({ id }) }
     )
     expect(res.status).toBe(201)
   })

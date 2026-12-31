@@ -17,7 +17,7 @@ const simple = new Map([
   ['what is the date','date'], ['what day is it','date'], ['today’s date','date'],
   ['open settings','settings'],['open windows settings','settings'],
   ['dark mode','dark'],['light mode','light'],['switch to light mode','light'],['switch to dark mode','dark'],
-  ['help','help'],['what can you do','help'],['stop','stop'],['cancel','stop'], ['stop listening','stop'], ['stop yuri','stop'],
+  ['help','help'],['what can you do','help'],['stop','stop'],['cancel','stop'], ['stop listening','stop'], ['stop yuri','stop'],['stop task','stop'],['cancel task','stop'],['cancel yuri','stop'],
   ['describe this window','screen'], ['what is on my screen','screen'], ['read my screen','screen'],
 ])
 const targets = [...applications.keys(), ...folders.keys()]
@@ -137,10 +137,10 @@ function wakeResult(result, prefix='hey yuri') {
   const phrase=result.text?.trim().toLowerCase()
   const command=phrase?.startsWith(prefix+' ')?phrase.slice(prefix.length+1):''
   if(command && wakeActions.includes(command))return {awake:true,command}
-  return {awake:phrase===prefix,stop:phrase==='stop listening'||phrase==='stop yuri'}
+  return {awake:phrase===prefix,stop:['stop listening','stop yuri','stop task','cancel task'].includes(phrase)}
 }
 
-function attachYuri(win, url, engine) {
+function attachYuri(win, url, engine, metrics) {
   if (process.platform !== 'win32') return
   const { app, shell, ipcMain } = require('electron')
   const dialog = require('./popup.cjs')
@@ -154,12 +154,12 @@ function attachYuri(win, url, engine) {
     ipcMain.handle(channel,async (event,arg)=>{
       if (event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame ||
           new URL(event.senderFrame.url).origin !== url) throw Error('Invalid window')
+      if(['run','task','execute'].includes(operation))metrics?.update('yuri')
       return fn(arg)
     })
     channels.push(channel)
   }
   require('./synth.cjs').renderer(win,register,app)
-  register('startup-draft',()=>engine.takeDraft?.()||'')
   const wakeModel=require('./engine.cjs').wakeOnInput(engine)
   register('draft-started',()=>{if(win.isFocused())return wakeModel()})
   register('engine-idle',()=>engine.idle)
@@ -173,7 +173,9 @@ function attachYuri(win, url, engine) {
   require('./terminal.cjs').attach(register,win,dialog)
   win.once('closed',stop)
   app.once('before-quit',stop)
-  const session=require('./yuri-session.cjs').connect(win,register,stop,{
+  let searching=false,searchId=0,cancelTool
+  const stopAll=()=>{searchId++;cancelTool?.();stop()}
+  const session=require('./yuri-session.cjs').connect(win,register,stopAll,{
     engine,speech:req=>speech({...req,device}),launch:async name=>{
       if(!['Calculator','Notepad'].includes(name))throw Error('Choose a supported app.')
       await openProgram(applications.get(name.toLowerCase())[0])
@@ -183,8 +185,8 @@ function attachYuri(win, url, engine) {
     engine,active:()=>engine.id,switchTo:(model,dir)=>engine.switchTo(model,dir)})
   followUp=followUpSpeech(()=>session.live())
   const capture=require('./multilingual.cjs').attach({app,win,register,speech:followUp.capture})
-  const cancelTool=require('./connections.cjs').attach({win,register,session,app,dialog,safeStorage:require('electron').safeStorage})
-  register('stop',()=>{cancelTool();session.stop(false,true)})
+  cancelTool=require('./connections.cjs').attach({win,register,session,app,dialog,safeStorage:require('electron').safeStorage})
+  register('stop',()=>session.stop(false,true))
   require('./web-ipc.cjs').attachWeb({win,register,session,engine,app,dialog})
   async function voice(request) {
     stopActive()
@@ -192,7 +194,10 @@ function attachYuri(win, url, engine) {
       if (running === task && !win.isDestroyed()) win.webContents.send('yuri:ready')
     })
     running=task
-    try { return await task.done }
+    try {
+      const result=await task.done
+      return running===task?result:{error:'Voice request cancelled.'}
+    }
     finally { if (running===task) running=undefined }
   }
   register('devices',async()=>speech({mode:'devices'}).done)
@@ -235,7 +240,7 @@ function attachYuri(win, url, engine) {
     if(!session.live()||session.handsFree())return {error:'Start Hey Yuri first.'}
     try {
       const prefix=typeof value==='string'&&/^[a-z]{2,12} [a-z]{2,12}$/i.test(value)&&!/^stop /i.test(value)?value.toLowerCase():'hey yuri'
-      const result=await voice({mode:'wake',commands:[prefix,'stop listening','stop yuri',...wakeActions.map(action=>prefix+' '+action)]})
+      const result=await voice({mode:'wake',commands:[prefix,'stop listening','stop yuri','cancel task','stop task',...wakeActions.map(action=>prefix+' '+action)]})
       return wakeResult(result,prefix)
     }catch{return {error:'Check your microphone and Windows speech permissions, or type your request.'}}
   })
@@ -247,7 +252,8 @@ function attachYuri(win, url, engine) {
   register('listen',async ()=>{
     if (!win.isFocused() && !session.live()) return {error:'Focus X1 Chat to listen.'}
     try {
-      const result=await voice({mode:'listen',commands:commands.concat(session.labels())})
+      metrics?.update('yuri')
+        const result=await voice({mode:'listen',commands:commands.concat(session.labels())})
       if (result.error || result.silence) return result
       const confidence=Number(result.confidence)
       return {text:result.text, review:!Number.isFinite(confidence) || confidence < (result.grammar === 'commands' ? 0.55 : 0.78) ||
@@ -259,7 +265,6 @@ function attachYuri(win, url, engine) {
     if (typeof text !== 'string' || !text.trim()) return false
     try { await voice({mode:'speak',text:text.slice(0,650),name:typeof name==='string'?name.slice(0,100):'',rate:Math.max(-5,Math.min(6,Number(rate)||0))}); return true } catch { return false }
   })
-  let searching=false,searchId=0
   register('cancel-research',()=>{searchId++})
   async function online(text,fromChat){
     const {parse,research}=require('./research.cjs')

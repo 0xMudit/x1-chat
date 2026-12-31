@@ -41,15 +41,18 @@ function waitForServer(url, timeoutMs) {
   const started = Date.now()
   return new Promise((resolve) => {
     const attempt = () => {
+      let settled=false
+      const done=ok=>{
+        if(settled)return
+        settled=true
+        if(ok || quitting || Date.now()-started>=timeoutMs)return resolve(ok)
+        setTimeout(attempt,Math.min(150,30+(Date.now()-started)/16))
+      }
       const req = http.get(url, (res) => {
         res.resume()
-        resolve(res.statusCode < 500)
+        done(res.statusCode>=200 && res.statusCode<400)
       })
-      req.on('error', () => {
-        if (Date.now() - started > timeoutMs) resolve(false)
-        else if (quitting) resolve(false)
-        else setTimeout(attempt, Math.min(220, 35+(Date.now()-started)/12))
-      })
+      req.on('error', () => done(false))
       req.setTimeout(2000, () => req.destroy())
     }
     attempt()
@@ -125,12 +128,13 @@ async function createWindow(url) {
   // Keep the restore size, but start maximized on the first visible launch.
   // Maximizing a hidden window can show it, so defer that step for --tray.
   if (trayLaunch) mainWindow.once('show', () => mainWindow?.maximize())
-  require('./updater.cjs').initUpdater(mainWindow)
+  const metrics = !smoke ? require('./analytics-ipc.cjs').attach(mainWindow,url) : null
+  require('./updater.cjs').initUpdater(mainWindow,metrics)
   if(!smoke)void engine.initialized.then(ready=>{
     if(ready && !quitting && mainWindow)require('./quick.cjs').attach(mainWindow,url)
   })
   mainWindow.setMaxListeners(32)
-  const yuri = require('./yuri.cjs').attachYuri(mainWindow, url, engine)
+  const yuri = require('./yuri.cjs').attachYuri(mainWindow, url, engine, metrics)
   if(yuri) {
     require('./resident.cjs').resident(mainWindow,url,yuri,path.join(projectRoot,'public/icons/icon-192.png'))
   }
@@ -182,17 +186,19 @@ function updateSplash(label, progress) {
 function fallbackSplash(){
         if (!opening || quitting || splash) return
         splash = new BrowserWindow({
-          width: 440, height: 288, useContentSize: true, resizable: false, autoHideMenuBar: true,
-          title: 'X1 Chat', backgroundColor: '#191817', icon: path.join(projectRoot, 'public/icons/icon-192.png'),
+          width: 498, height: 318, useContentSize: true, resizable: false, autoHideMenuBar: true,
+          title: 'X1 Chat', backgroundColor: '#121218', icon: path.join(projectRoot, 'public/icons/icon-192.png'),
           webPreferences: { sandbox: true, nodeIntegration: false, contextIsolation: true },
         })
         const icon = fs.readFileSync(path.join(projectRoot, 'public/icons/icon-192.png')).toString('base64')
         const art = fs.readFileSync(path.join(projectRoot, 'public/valley.webp')).toString('base64')
-        const html = `<body style="margin:0;background:#191817;color:#fff6ef;font:14px system-ui">
-          <div style="height:100px;background:url(data:image/webp;base64,${art}) center 47%/cover"></div>
-          <div style="display:flex;align-items:center;gap:14px;padding:24px"><img width="44" src="data:image/png;base64,${icon}">
-          <div><b style="font-size:18px">X1 Chat</b><small style="margin-left:10px;color:#ffa178">${launchVersion}</small><br><span style="color:#d3c9c0">Setting up X1 Chat…</span></div></div>
-          <progress style="margin:0 24px;width:calc(100% - 48px);accent-color:#ff8058"></progress></body>`
+        const html = `<body style="margin:0;background:#121218;color:#fff5e9;font:14px system-ui;text-align:center">
+          <div style="height:180px;background:linear-gradient(transparent 52%,#121218),url(data:image/webp;base64,${art}) center/cover"></div>
+          <div style="display:flex;align-items:center;justify-content:center;gap:14px;margin-top:-22px;text-align:left">
+          <img width="54" src="data:image/png;base64,${icon}">
+          <div><b style="font-size:28px">X1 Chat</b><br><small style="color:#ffa178;font-size:14px">${launchVersion.replace('-beta.', ' &middot; Beta ')}</small></div></div>
+          <span style="display:block;color:#cac6d1;margin:18px 16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Opening your workspace…</span>
+          <progress style="width:262px;height:6px;accent-color:#ff8058"></progress></body>`
         splash.webContents.once('did-finish-load', () => {
           if (splashState) updateSplash(splashState.label, splashState.progress)
         })
@@ -264,7 +270,7 @@ if (!app.requestSingleInstanceLock()) {
       const server=startServer({port,key}).then(url=>({url}),error=>({error}))
       let discovery=mode==='cpu'?null:acceleration.probe(runtime)
       config.idle=require('./care.cjs').idleMode(config.idle)
-      engine={idle:config.idle,takeDraft:()=>loader?.takeDraft()||''}
+      engine={idle:config.idle}
       const early=process.platform==='win32' && !smoke && await require('./model-library.cjs').available(base,starter)
       async function initialize(){
         const initial=await plan
@@ -325,9 +331,28 @@ if (!app.requestSingleInstanceLock()) {
           await boot()
         }
         if (quitting) return
-        const monitor=worker=>worker.child.once('exit',()=>{
-          if (!quitting && engine.child===worker.child && !switching) {
-            void dialog.showMessageBox(mainWindow,{type:'error',message:'The local model stopped',detail:'Please restart X1 Chat.'}).finally(()=>app.quit())
+        const canRecover=require('./engine.cjs').recoveryBudget()
+        const monitor=worker=>worker.child.once('exit',async()=>{
+          if(quitting || engine.child!==worker.child || switching)return
+          switching=true
+          const active=catalog.find(model=>model.id===worker.id)
+          const notify=message=>{
+            if(mainWindow&&!mainWindow.isDestroyed())mainWindow.webContents.send('updater:engine',message)
+          }
+          try{
+            if(active && canRecover()){
+              notify('Restarting the local model…')
+              if(worker.backend!=='CPU'){mode='cpu';fallback=true}
+              await activate(active,active===starter?base:storage)
+              if(!quitting)notify('Local model ready. Retry any interrupted message.')
+              return
+            }
+          }catch{ /* Keep history and settings accessible when recovery fails. */ }
+          finally{switching=false}
+          if(!quitting&&mainWindow&&!mainWindow.isDestroyed()){
+            notify('Model stopped. Select a model to retry.')
+            void dialog.showMessageBox(mainWindow,{type:'error',message:'The local model stopped',
+              detail:'Your chats are still here. Free some memory and select the model again. Interrupted requests will not be repeated.'}).catch(()=>{})
           }
         })
         let switching=false
@@ -352,7 +377,7 @@ if (!app.requestSingleInstanceLock()) {
         }
         engine.switchTo=async (model,dir)=>{
           if(switching||quitting)throw Error('Busy')
-          if(engine.id===model.id)return
+          if(engine.id===model.id && engine.child.exitCode===null && engine.child.signalCode===null)return
           switching=true
           const previous=catalog.find(m=>m.id===engine.id)
           try{

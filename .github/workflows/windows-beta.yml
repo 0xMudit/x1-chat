@@ -1,7 +1,7 @@
 name: Windows beta
 on:
   push:
-    tags: ['v*.*.*-beta.*']
+    tags: ['v*.*.*-beta.*', 'v[0-9]+.[0-9]+.[0-9]+']
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,7 +21,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$ ]] || exit 1
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]] || exit 1
           # Never overwrite a published version or a manually staged draft.
           if gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release already exists"
@@ -75,6 +75,14 @@ jobs:
           node scripts/windows-beta.mjs update
           if ($LASTEXITCODE) { throw 'Update package failed' }
           node scripts/windows-beta.mjs setup
+          if ($LASTEXITCODE) { throw 'Setup package failed' }
+          if ($env:GITHUB_REF_NAME -notmatch '-beta\.') {
+            $v = $env:GITHUB_REF_NAME.Substring(1)
+            foreach ($path in "setup/X1-Chat-Setup-$v.exe", "update/X1-Chat-Update-$v.exe", "setup/win-unpacked/X1 Chat.exe") {
+              $sig = Get-AuthenticodeSignature "dist-electron/$v/$path"
+              if ($sig.Status -ne 'Valid') { throw "Stable publisher signature missing or invalid for $path" }
+            }
+          }
       - name: Install, reconstruct patch, upgrade and verify model preservation
         shell: pwsh
         run: |
@@ -114,7 +122,7 @@ jobs:
         run: |
           node scripts/check-beta-updater.cjs "$env:LOCALAPPDATA/Programs/x1-chat"
           if ($LASTEXITCODE) { throw 'Signed patch failed verification' }
-      - name: Publish the complete prerelease
+      - name: Publish the verified Windows release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -123,16 +131,23 @@ jobs:
           $files = Get-ChildItem "dist-electron/$v/publish" -File
           if ($files.Count -ne 5) { throw 'Missing release assets' }
           $assets = @($files.FullName)
-          $notes = @'
-          ## Beta 26 · Start writing sooner
+          $flags = @('--latest')
+          if ($v -match '-beta\.') {
+            $flags = @('--prerelease','--latest=false')
+            $notes = @'
+          ## Beta 28 · Recovery and updates
 
-          - Start a draft in the Windows startup window. Your text carries into the new chat for review. Nothing is sent automatically.
-          - On repeat launches, read conversations while the local model starts. Scroll through earlier messages in smaller groups and jump back to the latest reply.
-          - Use an API model in another chat while a local reply is running. Each request keeps its own destination. Temporary chats stay local.
-          - PCs with up to 8 GiB of RAM default to automatic idle release unless you saved a preference. Typing a local prompt can wake the model early without forwarding your text.
-          - Yuri can prepare the next English voice turn during a live session. Preparation does not open the microphone.
-          - Beta 25 installations can receive a small patch when the installed files match. Quit normally after staging or choose Restart to update. The updater reuses both local model files.
+          - A quieter sunrise screen shows the version and progress without a text box.
+          - Choose Beta or Stable in Settings → Updates. Stable waits for a newer final release.
+          - X1 can restart a stopped local worker without quitting your workspace. Interrupted requests are never replayed.
+          - Model downloads retry interrupted connections and reuse verified files.
+          - Workspace backups preserve conversation branches and can include category instructions. Treat exports as private files.
+          - Yuri cancels pending tool requests when stopped. Use Ctrl+Alt+Y during a session.
+          - From Beta 27, quit normally after staging or choose Restart to update. The updater reuses intact models.
 
-          For a new Windows x64 installation, download the **X1-Chat-Setup** executable and check SHA256SUMS.txt. Windows may show an unknown publisher warning.
+          For a new Windows x64 installation use **X1-Chat-Setup**. Verify the checksum. Windows may show an unknown publisher warning.
           '@
-          gh release create $env:GITHUB_REF_NAME --verify-tag --prerelease --latest=false --notes $notes --title "X1 Chat $v for Windows x64" @assets
+          } else {
+            $notes = Get-Content "docs/releases/$v.md" -Raw -ErrorAction Stop
+          }
+          gh release create $env:GITHUB_REF_NAME --verify-tag @flags --notes $notes --title "X1 Chat $v for Windows x64" @assets

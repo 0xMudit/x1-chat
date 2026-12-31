@@ -2,7 +2,7 @@
 
 **Chat with a local model. Ask Yuri to help across Windows apps.** Draft a reply, ask about an image or move text between two windows you approve. Local chat works without an account, API key or Ollama.
 
-[Windows Beta 26](https://x1-chat-0x-mudit.vercel.app/download) · [Android beta](https://x1-chat-0x-mudit.vercel.app/download#android) · [Build from source](#build-from-source-on-windows-x64) · [Roadmap](https://x1-chat-0x-mudit.vercel.app/roadmap) · [Discussions](https://github.com/0xMudit/x1-chat/discussions)
+[Windows Beta 28](https://x1-chat-0x-mudit.vercel.app/download) · [Android Beta 2](https://x1-chat-0x-mudit.vercel.app/download#android) · [Build from source](#build-from-source-on-windows-x64) · [Roadmap](https://x1-chat-0x-mudit.vercel.app/roadmap) · [Discussions](https://github.com/0xMudit/x1-chat/discussions)
 
 [![Watch Hey Yuri, a 30-second Windows demo](website/public/yuri-poster.jpg)](https://x1-chat-0x-mudit.vercel.app/#watch-yuri)
 
@@ -16,9 +16,28 @@ Start with [a screen reader label for Yuri](https://github.com/0xMudit/x1-chat/i
 
 [Find a first issue by topic](https://x1-chat-0x-mudit.vercel.app/contributors#start) · [Set up your fork](CONTRIBUTING.md) · [Ask for guidance](https://github.com/0xMudit/x1-chat/discussions/categories/q-a)
 
+## Android Beta 2 · In-place updates
+
+[Download Android 0.5.2](https://x1-chat-0x-mudit.vercel.app/download/android). Install it over public Beta 1 without uninstalling. Future updates can download on unmetered networks. Android may ask you to confirm installation. Open Settings to manage downloads, installation and optional usage statistics.
+
+## Beta 28 · Recovery and release channels
+
+- In **Settings → Updates**, choose Beta to keep previewing releases or Stable to wait for the next final build. This never downgrades the installed app.
+- After an update from a compatible version, **Check for recovery** verifies a retained installer before offering to restart. Availability depends on the local cache. Back up first.
+- Workspace backups preserve branches and bookmarks. Category instructions are optional and existing instructions win. Only import files you trust.
+- X1 retries interrupted downloads and can restart the local worker without replaying a command. Press **Ctrl+Alt+Y** to stop Yuri during a session.
+
+[Windows release checklist and recovery guide](docs/beta28.md)
+
+## Beta 27 · Optional usage statistics
+
+In **Settings → Privacy**, you can opt in to [usage statistics](docs/analytics.md). Sharing starts off. Reports exclude chats, files, recordings and API keys. Turn it off to stop reporting and remove the local installation ID.
+
+Already on Beta 26? Keep X1 online, then quit normally once the update is ready. Your local model files are reused.
+
 ## Beta 26 · Start writing sooner
 
-- Start a draft in the Windows startup window. Your text carries into the new chat for review. Nothing is sent automatically.
+- Beta 28 now uses a display-only startup window. Start a draft when the workspace is ready.
 - On repeat launches, read conversations while the local model starts. Scroll through earlier messages in smaller groups and jump back to the latest reply.
 - Use an API model in another chat while a local reply is running. Each request keeps its own destination. Temporary chats stay local.
 - PCs with up to 8 GiB of RAM default to automatic idle release unless you saved a preference. Typing a local prompt can wake the model early without forwarding your text.
@@ -72,7 +91,7 @@ Use **Search** for linked Wikipedia extracts or Google News headlines. Ask “Wh
 
 ## What’s new in Beta 18
 
-Windows shows a native sunset loader while X1 checks local files and opens your workspace. Press Esc or click the close button to cancel startup. The chat window opens maximized when ready.
+Windows shows a native sunrise loader while X1 checks local files and opens your workspace. Press Esc or click the close button to cancel startup. The chat window opens maximized when ready.
 
 The server starts alongside model verification. CPU mode defers GPU discovery until needed, and a verified saved model can start directly when enough memory is available. The Beta 17 update reuses the existing model files. Text attachments now show their file size and support UTF-16 with a byte order mark.
 

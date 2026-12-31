@@ -60,7 +60,7 @@ const context = {
       return result
     }
     const bytes = url.includes('/releases?') ?
-      JSON.stringify([{tag_name:tag,prerelease:true,assets:[{name:core.manifestName,state:'uploaded'}]}]) :
+      JSON.stringify([{tag_name:tag,prerelease:version.includes('-beta.'),assets:[{name:core.manifestName,state:'uploaded'}]}]) :
       fs.readFileSync(path.join(pub,path.basename(url)))
     if (url === base + core.manifestName) signedRelease=authenticate(JSON.parse(bytes))
     return {ok:true,url,body:[Buffer.from(bytes)]}

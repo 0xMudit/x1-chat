@@ -8,7 +8,11 @@ import metadata from '../package.json'
 const {version}=metadata
 
 const releases=[
-  [version,'Compare and organize','Press Ctrl+K to compare models, check estimated API usage and schedule reminders. Index a folder in Code or browse new branches in Workspace. Enable a local follow-up in Yuri settings.'],
+  [version,'Optional usage sharing','Open Settings → Privacy to help measure installations, reliability and Yuri usage. Sharing is off by default and excludes chat content and recordings.'],
+  ['2.0.2-beta.28','Stay in control','Enjoy a simpler startup screen. Choose Beta or Stable in Settings → Updates. X1 can restart a stopped model without closing your workspace. Workspace backups now preserve conversation branches and can include category instructions. Ctrl+Alt+Y stops Yuri and cancels pending tool requests.'],
+  ['2.0.2-beta.27','Optional analytics','Choose whether to share daily usage statistics in Settings → Privacy. Sharing is off by default.'],
+  ['2.0.2-beta.26','Faster conversations','Scroll long chats in smaller pages and resume Yuri faster between turns.'],
+  ['2.0.2-beta.24','Compare and organize','Press Ctrl+K to compare models, check estimated API usage and schedule reminders. Index a folder in Code or browse new branches in Workspace. Enable a local follow-up in Yuri settings.'],
   ['2.0.2-beta.23','Dawn','Open Commands with Ctrl+K, save a prompt, or edit a reply in Canvas. Attach up to four documents for local comparison. Try /research and a topic to review online sources. Yuri can resume interrupted tasks in shared windows. API answers can stream as they arrive.'],
   ['2.0.2-beta.22','Recall prompts and explore API models','Press ↑ in an empty prompt box to recall your last question. Use ↓ to return to your draft. Settings → API models now lets you browse models from nine providers or use a custom HTTPS endpoint. The startup window shows your version.'],
   ['2.0.2-beta.21','Skills, one-click Yuri and optional APIs','Choose the sparkle beside the model for 100 skills, or create your own. Talk to Yuri starts listening immediately. Find voice controls and optional API models in Settings. Type /cmd open for local file commands. Review learned suggestions in Settings → Chat.'],
@@ -55,7 +59,7 @@ export function Welcome(){
         <div className="flex gap-3"><MessagesSquare className="shrink-0 text-primary" size={19}/><div><strong>Ask a question</strong><p className="text-muted-foreground">Saved chats remember preferences and recent questions on this PC. Select Memory to review or pause it. Use Temporary chat on a shared PC.</p></div></div>
         <div className="flex gap-3"><ImagePlus className="shrink-0 text-primary" size={19}/><div><strong>Try a picture</strong><p className="text-muted-foreground">Attach an image and ask what’s in it. Check important answers for mistakes.</p></div></div>
         <div className="flex gap-3"><AudioLines className="shrink-0 text-primary" size={19}/><div><strong>Talk to Yuri · Ctrl+Shift+Y</strong><p className="text-muted-foreground">Choose Hey Yuri for a wake phrase or press Ctrl+Alt+Space to speak once. Share only windows you trust.</p></div></div>
-        <div className="flex gap-3 rounded-lg bg-primary/10 p-3"><ShieldCheck className="shrink-0 text-primary" size={19}/><p className="text-xs leading-relaxed">Voice and window access are optional. Ctrl+Alt+Y stops an active session. Check suggested actions before approving.</p></div>
+        <div className="flex gap-3 rounded-lg bg-primary/10 p-3"><ShieldCheck className="shrink-0 text-primary" size={19}/><p className="text-xs leading-relaxed">Voice and window access are optional. Ctrl+Alt+Y stops an active session. Check suggested actions before approving. Usage sharing is off by default. You can opt in under Settings → Privacy.</p></div>
       </div>:<div className="space-y-4">
         {releases.map(([v,title,detail])=><div key={v} className="border-l-2 border-primary/40 pl-3">
           <p className="text-xs text-primary">v{v}</p><strong className="text-sm">{title}</strong>
