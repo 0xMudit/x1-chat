@@ -5,6 +5,7 @@ import { Button } from './ui/button'
 import { Input } from './ui/input'
 import { Switch } from './ui/switch'
 import { Plus } from 'lucide-react'
+import {pluginName} from '@/lib/commands'
 import presets from '@/desktop/plugins.json'
 
 const providers = [
@@ -80,7 +81,7 @@ export function Connections() {
         setItems(result.items)
         window.dispatchEvent(new Event('x1-plugins-changed'))
         if(op!=='toggle')edit()
-        setStatus(op==='revoke'?'Approval cleared. The next request will ask again.':op === 'remove' ? 'Connection removed from this PC.' : op==='toggle'?'@'+service+(enabled?' enabled.':' disabled.'):'Saved. Type @'+service+' in chat to use it.')
+        setStatus(op==='revoke'?'Approval cleared. The next request will ask again.':op === 'remove' ? 'Connection removed from this PC.' : op==='toggle'?'/'+pluginName(service)+(enabled?' enabled.':' disabled.'):'Saved. Type /'+pluginName(service)+' in chat to use it.')
       }
     } catch { setStatus('Could not reach X1 Chat for Windows.') }
     finally { setBusy(false) }
@@ -93,7 +94,7 @@ export function Connections() {
       <h3>Plugins</h3>
       <Button variant="outline" disabled={!desktop||busy} onClick={()=>edit(adding?'':':new')}><Plus size={15}/>Add MCP plugin</Button>
     </div>
-    <p>Start a message with @ to choose a plugin. You can remember approval for supported lookups in saved chats. Other tools and temporary chats always ask.</p>
+    <p>Start a message with / to choose a plugin. You can remember approval for supported lookups in saved chats. Other tools and temporary chats always ask.</p>
     <p>Use a service credential or a trusted MCP server. Credentials are encrypted on this Windows account. Only enter them here. Tool results in saved chats stay in chat history.</p>
     {!desktop && <p role="status" className="pref-help">Open the Windows desktop app to manage connections.</p>}
     {!active && <p role="status" className="pref-help">{busy?'Checking the plugin…':status}</p>}
@@ -101,7 +102,7 @@ export function Connections() {
       {available.filter(p=>p.tool).map(p=><div key={p.service} className="flex min-w-0 flex-col gap-2 rounded-xl border p-3">
         <strong>{p.name}</strong>
         <p className="flex-1">{p.hint} · No key needed</p>
-        <Button variant="outline" disabled={!desktop||busy||!!active} onClick={()=>submit('preset',p.service)}>Enable @{p.service}</Button>
+        <Button variant="outline" disabled={!desktop||busy||!!active} onClick={()=>submit('preset',p.service)}>Enable /{pluginName(p.service)}</Button>
       </div>)}
     </div>}
     {available.some(p=>!p.tool) && <div className="connection-form">
@@ -129,7 +130,7 @@ export function Connections() {
           <div className="min-w-0 break-words [overflow-wrap:anywhere]">
             <strong>{presets.find(p=>p.service===id && new URL(p.url).host===item?.host)?.name ?? name}</strong>
             <p>{item ? item.host + (item.tool ? ' · ' + item.tool : ' · Credential saved') : credential ? 'Direct API or MCP' : 'Optional MCP server'}</p>
-            {item && <p>@{id} · {item.enabled===false?'Disabled':'Enabled'}</p>}
+            {item && <p>/{pluginName(id)} · {item.enabled===false?'Disabled':'Enabled'}</p>}
             {item?.autoRead && <div className="flex flex-wrap items-center gap-2 text-sm">Lookups allowed on this PC
               <Button variant="outline" size="sm" disabled={busy} onClick={()=>submit('revoke',id)}>Ask every time</Button>
             </div>}
@@ -146,7 +147,7 @@ export function Connections() {
           {id===':new'&&<>
             <label>Plugin name<Input autoFocus autoComplete="off" value={custom} maxLength={32} placeholder="Linear"
               onChange={e=>setCustom(e.target.value.trim())}/></label>
-            <p>{custom&&!validName?'Choose a unique name starting with a letter. Use only letters, numbers, _ or -.':'Use @'+(custom||'Linear')+' in chat.'}</p>
+            <p>{custom&&!validName?'Choose a unique name starting with a letter. Use only letters, numbers, _ or -.':'Use /'+pluginName(custom||'Linear')+' in chat.'}</p>
           </>}
           {id==='Notion'&&<Button variant="outline" onClick={()=>submit('signin',id)}>Sign in with Notion</Button>}
           {id==='Google'&&<details>
@@ -189,7 +190,7 @@ export function Connections() {
                 onChange={e=>setFixed({...fixed,[k]:e.target.value})}/>
             </label>)}
           </>}
-          <p>Example · {mcp ? '@' + (adding?custom||'Linear':id) + ' ' + (id === 'Chrome' ? 'https://example.org' : 'weekly notes') : example}</p>
+          <p>Example · {mcp ? '/' + pluginName(adding?custom||'Linear':id) + ' ' + (id === 'Chrome' ? 'https://example.org' : 'weekly notes') : example}</p>
           <div className="pref-tools">
             {mcp && <Button variant="outline" disabled={!url||(adding&&!validName)||!!(preset&&!preset.tool&&!token)} onClick={() => submit('discover', id)}>List tools</Button>}
             <Button disabled={mcp ? !field || !tool || (adding&&!validName) || remaining.length>12 || remaining.some(k=>!fixed[k]?.trim()) : !token} onClick={() => submit('save', id)}>Save connection</Button>

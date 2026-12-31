@@ -4,15 +4,15 @@ In Beta 16, open **Plugins** in the sidebar or **Settings → Connections**.
 
 ## Try a public plugin
 
-Choose **Enable** and review the server address. X1 checks that the expected tool is still available before saving it. Return to chat, type `@` and pick a suggestion with the mouse or arrow keys and Enter. Use Escape to close suggestions.
+Choose **Enable** and review the server address. X1 checks that the expected tool is still available before saving it. Return to chat, type `/` and pick a suggestion with the mouse or arrow keys and Enter. Use Escape to close suggestions.
 
 | Try this message | What you get |
 | --- | --- |
-| `@Learn What is DNS?` | A search of [Microsoft Learn](https://learn.microsoft.com/en-us/training/support/mcp) |
-| `@Cloudflare How do I configure DNS records?` | Results from [Cloudflare Docs](https://developers.cloudflare.com/agents/model-context-protocol/cloudflare/servers-for-cloudflare/) |
-| `@DeepWiki modelcontextprotocol/typescript-sdk` | An outline of the documentation for a public repository indexed by [DeepWiki](https://docs.devin.ai/work-with-devin/deepwiki-mcp) |
+| `/learn What is DNS?` | A search of [Microsoft Learn](https://learn.microsoft.com/en-us/training/support/mcp) |
+| `/cloudflare How do I configure DNS records?` | Results from [Cloudflare Docs](https://developers.cloudflare.com/agents/model-context-protocol/cloudflare/servers-for-cloudflare/) |
+| `/deepwiki modelcontextprotocol/typescript-sdk` | An outline of the documentation for a public repository indexed by [DeepWiki](https://docs.devin.ai/work-with-devin/deepwiki-mcp) |
 
-For supported read-only lookups, start a saved chat message with the plugin name, such as @Notion. Choose **Always allow** once to skip repeat approvals for that exact connection and operation on this PC. To reset, choose **Ask every time** in **Settings → Connections** or disable the plugin. Temporary chats, voice requests, custom tools and message sends still ask.
+For supported read-only lookups, start a saved chat message with the plugin name, such as /notion. Choose **Always allow** once to skip repeat approvals for that exact connection and operation on this PC. To reset, choose **Ask every time** in **Settings → Connections** or disable the plugin. Temporary chats, voice requests, custom tools and message sends still ask.
 
 Review the destination, tool, saved inputs and message before approving. Each message can use one plugin. The plugin receives your request without the mention. Category instructions, chat history and attachments stay out of that request. A tool result appears directly in the chat. Saved chats retain those results.
 
@@ -30,7 +30,7 @@ These templates supply the endpoint. They require your own credentials and a com
 
 1. Use a template or choose **Add MCP plugin**. Give the plugin a unique name such as `RepoHelp`. For a custom plugin enter a trusted Streamable HTTP endpoint. Use HTTPS for remote servers. Local loopback servers may also use HTTP.
 2. Click **List tools**. Select a tool and the text field that should receive your message. Fill in its other required text fields. For example, DeepWiki’s `ask_wiki_question` can use `question` for messages and a fixed `repoName` such as `modelcontextprotocol/typescript-sdk`.
-3. Choose **Save connection**. Try `@RepoHelp How do I initialize a client?` in chat. To use another tool from the same server, add it under a different name.
+3. Choose **Save connection**. Try `/repohelp How do I initialize a client?` in chat. To use another tool from the same server, add it under a different name.
 
 A plugin maps to one tool. Tools requiring non-text inputs, servers launched by command line and interactive browser authorization for arbitrary servers are outside this picker’s scope. If no tool is selectable, check the schema and permissions.
 

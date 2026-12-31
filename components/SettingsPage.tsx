@@ -299,7 +299,7 @@ function YuriSettings() {
   return <>
     <div id="yuri-settings"/>
     <h3>Napolean</h3>
-    <Row title="PC tasks" hint="Manage file searches, app launches and web searches. Type /napolean in chat or speak to Yuri.">
+    <Row title="PC tasks" hint="Manage file searches, app launches and web searches. Type /napolean at the start of a message or speak to Yuri.">
       <Button variant="outline" onClick={()=>window.dispatchEvent(new Event('x1-napolean'))}>Manage access</Button>
     </Row>
     <h3>Speech</h3>

@@ -80,8 +80,8 @@ function attach({register,win,app,shell,launch,voice,session,browserTasks,confir
   })
   register('napolean',async text=>{
     if(typeof text!=='string')return {reply:help}
-    const request=plan(text)
-    if(!request?.steps)return {reply:request?.error||help}
+    let request=plan(text)
+    if(!request?.steps&&!request?.goal)return {reply:request?.error||help}
     if(active)return {reply:'Napolean is busy. Stop the current task or wait for it to finish.'}
     if(!win.isFocused()&&!voice())return {reply:'Return to X1 Chat first.'}
     const controller=active=new AbortController()
@@ -89,8 +89,21 @@ function attach({register,win,app,shell,launch,voice,session,browserTasks,confir
     const results=[]
     try{
       const granted=await access.read()
+      let proposal
+      signal.throwIfAborted()
+      if(request.goal){
+        if(!scopes.some(scope=>granted[scope]))return {reply:'Enable the access you need in Settings → Yuri → Napolean, then send your request again.'}
+        proposal=await require('./napolean-planner.cjs').propose(request.goal,engine,signal)
+        signal.throwIfAborted()
+        if(!proposal.steps)return {reply:proposal.error}
+        request=proposal
+      }
       const missing=request.steps.find(step=>!granted[step.scope])
       if(missing)return {reply:'Napolean needs '+({files:'file search',apps:'app and folder',web:'web search'})[missing.scope]+' access. Enable it under Settings → Yuri → Napolean.'}
+      if(proposal){
+        if(!await confirm('Napolean planned these steps locally.\n\n'+proposal.summary+'\n\nRun this plan once?',signal))return {reply:'Plan cancelled. No steps ran.'}
+        signal.throwIfAborted()
+      }
       for(const step of request.steps){
         signal.throwIfAborted()
         if(step.delegate==='pc'){

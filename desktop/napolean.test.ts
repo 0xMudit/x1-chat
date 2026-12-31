@@ -3,6 +3,7 @@ import {readdir,readFile,mkdtemp,mkdir,writeFile,rm,symlink,truncate} from 'node
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {runPC,resolveWindows} from './napolean-pc.cjs'
+import {validate,propose} from './napolean-planner.cjs'
 import {plan} from './napolean-plan.cjs'
 import {attach,scan} from './napolean.cjs'
 import {localHistory} from '../lib/online'
@@ -127,4 +128,42 @@ it('writes a new report only after approval',async()=>{
   const data=await readFile(join(root,'downloads',name),'utf8')
   expect(data).toContain('report.pdf')
   expect(data).not.toContain('not read')
+})
+
+it('routes leading commands before plugin matching',async()=>{
+  const a=fixture()
+  await a.access(all)
+  await a.run('/napolean open Calculator then open Paint')
+  expect(a.launch.mock.calls).toEqual([['calculator'],['paint']])
+  expect(plan('/napoleon: find PDFs in Documents')).toEqual(plan('/napolean find PDFs in Documents'))
+  expect(plan('/napolean, bring up Notepad')?.steps?.[0]).toMatchObject({target:'notepad'})
+  expect(plan('/napolean I need Calculator and Paint ready')).toMatchObject({goal:'I need Calculator and Paint ready'})
+  expect(plan('/napolean get Notepad and Calculator ready for my meeting')?.steps).toHaveLength(2)
+  expect(plan('/napolean Can I see all the PDFs over 10 MB in my Downloads folder')?.steps?.[0]).toMatchObject({folder:'downloads',bytes:10000000})
+  expect(plan('/napolean /notion read my data')).toMatchObject({error:expect.any(String)})
+  expect(plan('/napolean')).toMatchObject({error:expect.any(String)})
+  expect(plan('Email me@example.com')).toBeUndefined()
+  expect(plan('/other ask /napolean about this')).toBeUndefined()
+  expect(plan('/napoleanHelper open Calculator')).toBeUndefined()
+})
+it('validates generated actions, limits web disclosure and aborts planning',async()=>{
+  const goal='I need Calculator and Paint ready'
+  const jobs=validate(goal,'["open Calculator","open Paint"]')
+  expect(jobs.steps).toHaveLength(2)
+  for(const raw of ['["open Notepad"]','["open cmd"]','["search the web for Calculator"]','["open Paint then open Calculator"]','["open Paint","open Paint"]','[]','invalid']){
+    expect(()=>validate(goal,raw)).toThrow()
+  }
+  expect(()=>validate('Google cats','["search the web for dogs"]')).toThrow()
+  expect(()=>validate('Find PDFs over 12 MB in Documents','["find PDFs over 1 MB in Documents"]')).toThrow()
+  await expect(propose(goal,{},AbortSignal.abort())).rejects.toThrow()
+})
+
+it('rejects scope changes, swapped size units and reversed filters in generated plans',()=>{
+  const task='I need PDFs over 10 MB in Downloads'
+  expect(validate(task,'["find PDFs over 10 MB in Downloads"]').steps).toHaveLength(1)
+  for(const query of ['find PDFs under 10 MB in Downloads','find PDFs over 10 GB in Downloads','find files over 10 MB in Downloads','find PDFs over 10 MB in Documents']){
+    expect(()=>validate(task,JSON.stringify([query]))).toThrow()
+  }
+  expect(()=>validate('a painting','["open Paint"]')).toThrow()
+  expect(plan('/notion ask /napolean open Paint')).toBeUndefined()
 })

@@ -19,6 +19,7 @@ import dynamic from 'next/dynamic'
 const ApiModels=dynamic(()=>import('./ApiModels').then(m=>m.ApiModels))
 import { ModelPicker } from './ModelPicker'
 import { usePredictions } from './usePredictions'
+import {pluginRequest} from '@/lib/commands'
 import { usePlugins } from './usePlugins'
 import {draft,useDesk} from '@/lib/workspace'
 import {extract,evidence,SourceFile} from '@/lib/documents'
@@ -97,7 +98,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
   useEffect(()=>{isDesktop(!!window.yuri?.apiModels)},[])
   const temporary=!!activeId?.startsWith('temp-')
   const task=napoleanPlan(searchText)
-  const online=localReady||!!api||!!task||/^\/(?:local|api)$/i.test(searchText)||/^\/cmd(?:\s|$)/i.test(searchText)
+  const online=localReady||!!api||!!task||!!pluginRequest(searchText)||/^\/(?:local|api)$/i.test(searchText)||/^\/cmd(?:\s|$)/i.test(searchText)
   const lookup = lookupRequest(searchText)
   const autoWeather = useDesk(d=>d.autoWeather)
   const [hasText, setHasText] = useState(false)
@@ -277,8 +278,8 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
       draft(key,'');ta.value='';measure('');resize();setHasText(false);setAttachError('');predictions.close()
       return
     }
-    if ((source||attachments.length)&&/(?:^|\s)@[a-z][\w-]*(?=\s|:|$)/i.test(text)) {
-      setAttachError('Plugins receive text only. Remove the attachment or the @mention first.')
+    if ((source||attachments.length)&&pluginRequest(text)) {
+      setAttachError('Plugins receive text only. Remove the attachment or the plugin command first.')
       return
     }
     plugins.close()
@@ -401,8 +402,8 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
           <button type="button" aria-pressed={!api} disabled={generating||changing} onClick={()=>selectApi()} className="rounded-full px-3 py-1 text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm">Local</button>
           <button type="button" aria-pressed={!!api} disabled={generating||changing||!!source||!!attachments.length} onClick={()=>showPicker(true)} className="rounded-full px-3 py-1 text-muted-foreground aria-pressed:bg-background aria-pressed:text-primary aria-pressed:shadow-sm disabled:opacity-50">API</button>
         </div>
-        <span className="truncate text-muted-foreground">{task?'Napolean · PC task':api?api.host+' · '+api.model:'On this PC'}</span>
-        <button type="button" className="ml-auto shrink-0 text-muted-foreground hover:text-primary" onClick={()=>window.dispatchEvent(new Event('x1-napolean'))}>Napolean</button>
+        <span className="truncate text-muted-foreground">{task?'Napolean · On this PC':api?api.host+' · '+api.model:'On this PC'}</span>
+        <button type="button" className="ml-auto shrink-0 text-muted-foreground hover:text-primary" onClick={()=>window.dispatchEvent(new Event('x1-napolean'))} title="Manage Napolean access. Type /napolean to run a task.">Napolean</button>
         <Dialog open={picker} onOpenChange={showPicker}>
           <DialogContent className="max-h-[88dvh] max-w-[600px] overflow-y-auto">
             <DialogTitle>Chat with an API</DialogTitle>
@@ -484,7 +485,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
             }}
             ref={textareaRef}
             rows={home?2:1}
-            aria-label="Message X1 Chat" placeholder="Message X1 Chat or type @ for plugins…"
+            aria-label="Message X1 Chat" placeholder="Message X1 Chat or type / for Napolean, plugins and skills…"
             {...plugins.props}
             {...predictions.props}
             onCompositionStart={()=>{predictions.close();plugins.close()}}
@@ -496,7 +497,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
             className="max-h-[200px] min-h-[40px] flex-1 resize-none rounded-none border-0 bg-transparent px-1.5 py-2 text-[14.5px] leading-relaxed shadow-none focus-visible:border-transparent focus-visible:ring-0"
           />
 
-          {task && <p role="status" className="lookup-hint">{task.error||('Napolean · '+task.steps?.map(s=>s&&'delegate' in s?(s.delegate==='shared'?'Use windows shared with Yuri':s.delegate==='pc'?'Review access to matching windows':'Review browser steps'):s?.scope==='web'?'Search online in your default browser':s?.scope==='files'?'Search local file metadata':'Open app or folder').join(' → '))}</p>}
+          {task && <p role="status" className="lookup-hint">{'goal' in task?'Napolean · Plan locally and review before running':task.error||('Napolean · '+task.steps?.map(s=>s&&'delegate' in s?(s.delegate==='shared'?'Use windows shared with Yuri':s.delegate==='pc'?'Review access to matching windows':'Review browser steps'):s?.scope==='web'?'Search online in your default browser':s?.scope==='files'?'Search local file metadata':'Open app or folder').join(' → '))}</p>}
           {!task && lookup && !source && !attachments.length && <p role="status" className="lookup-hint">
             <Globe2 aria-hidden="true" size={14} />
             {providers[lookup.kind]+(lookup.kind==='weather' && autoWeather && !activeId?.startsWith('temp-') ? ' · City sent on submit' : ' · Review before sharing')}
