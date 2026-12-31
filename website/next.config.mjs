@@ -1,6 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  experimental: { cpus: 2 },
+  outputFileTracingRoot: process.cwd(),
   async headers() {
     return [{source:"/admin/:path*",headers:[
       {key:"X-Frame-Options",value:"DENY"},
@@ -10,9 +12,7 @@ const nextConfig = {
       {key:"Cache-Control",value:"private, no-store"}
     ]}]
   },
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
+
 };
 
 export default nextConfig;

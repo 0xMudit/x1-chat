@@ -23,7 +23,7 @@ function evaluate({total,free,cores,disk},installed=[],current=starter.id,partia
   return {rows,recommended:best?.id||starter.id}
 }
 
-async function download(dir,model,{progress=()=>{},signal,request=fetch}={}){
+async function attemptDownload(dir,model,{progress=()=>{},signal,request=fetch}={}){
   await fs.mkdir(dir,{recursive:true})
   let completed=0
   const total=bytes(model)
@@ -53,7 +53,14 @@ async function download(dir,model,{progress=()=>{},signal,request=fetch}={}){
       reset()
       const res=await request(url,{headers:offset?{Range:'bytes='+offset+'-'}:{},
         signal:signal?AbortSignal.any([timeout.signal,signal]):timeout.signal})
-      if(res.status===200)offset=0
+      if([408,429,500,502,503,504].includes(res.status)){
+        await res.body?.cancel()
+        throw Error('Temporary download failure.')
+      }
+      if(res.status===200){
+        if(offset && stat.bavail*stat.bsize+offset<spec.bytes+GiB)throw Error('Free more disk space and try again.')
+        offset=0
+      }
       else if(res.status!==206||!res.headers.get('content-range')?.startsWith('bytes '+offset+'-'))
         throw Error('Download unavailable. Check your internet connection and retry.')
       const handle=await fs.open(part,offset?'a':'w')
@@ -80,6 +87,20 @@ async function download(dir,model,{progress=()=>{},signal,request=fetch}={}){
   }
 }
 
+// Each attempt rechecks the partial file and resumes at its actual size.
+async function download(dir,model,options={}){
+  const wait=options.wait||require('node:timers/promises').setTimeout
+  for(let attempt=0;;attempt++){
+    try{return await attemptDownload(dir,model,options)}
+    catch(error){
+      options.signal?.throwIfAborted()
+      const transient=error.name==='AbortError'||error.name==='TypeError'||
+        /^(Temporary download failure|Incomplete download)/.test(error.message)
+      if(!transient||attempt>=2)throw error
+      await wait(1500*2**attempt,undefined,{signal:options.signal})
+    }
+  }
+}
 async function available(dir,m){
   for(const f of m.files){
     const stat=await fs.lstat(path.join(dir,f.name)).catch(()=>null)

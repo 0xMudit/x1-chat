@@ -15,6 +15,9 @@ export interface UpdaterState {
 }
 
 export interface X1UpdaterApi {
+  engineStatus?:(callback:(message:string)=>void)=>()=>void
+  rollback?:()=>Promise<string>
+  channel?:(value?:'beta'|'stable')=>Promise<'beta'|'stable'>
   getState: () => Promise<UpdaterState>
   pause: () => Promise<UpdaterState>
   check: () => Promise<UpdaterState>

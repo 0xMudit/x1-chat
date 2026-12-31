@@ -7,7 +7,7 @@ export async function GET(request:Request) {
   const url=new URL(request.url)
   let token=null
   try {
-    token=await unlock(cookies().get(pendingName)?.value,url.searchParams.get("code"))
+    token=await unlock((await cookies()).get(pendingName)?.value,url.searchParams.get("code"))
   } catch { /* Never expose the callback code or provider error. */ }
   const destination=new URL(token?"/admin/analytics":"/admin/analytics?error=code",url)
   const reply=NextResponse.redirect(destination,303)

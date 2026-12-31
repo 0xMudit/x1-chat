@@ -41,15 +41,18 @@ function waitForServer(url, timeoutMs) {
   const started = Date.now()
   return new Promise((resolve) => {
     const attempt = () => {
+      let settled=false
+      const done=ok=>{
+        if(settled)return
+        settled=true
+        if(ok || quitting || Date.now()-started>=timeoutMs)return resolve(ok)
+        setTimeout(attempt,Math.min(150,30+(Date.now()-started)/16))
+      }
       const req = http.get(url, (res) => {
         res.resume()
-        resolve(res.statusCode < 500)
+        done(res.statusCode>=200 && res.statusCode<400)
       })
-      req.on('error', () => {
-        if (Date.now() - started > timeoutMs) resolve(false)
-        else if (quitting) resolve(false)
-        else setTimeout(attempt, Math.min(220, 35+(Date.now()-started)/12))
-      })
+      req.on('error', () => done(false))
       req.setTimeout(2000, () => req.destroy())
     }
     attempt()
@@ -326,9 +329,28 @@ if (!app.requestSingleInstanceLock()) {
           await boot()
         }
         if (quitting) return
-        const monitor=worker=>worker.child.once('exit',()=>{
-          if (!quitting && engine.child===worker.child && !switching) {
-            void dialog.showMessageBox(mainWindow,{type:'error',message:'The local model stopped',detail:'Please restart X1 Chat.'}).finally(()=>app.quit())
+        const canRecover=require('./engine.cjs').recoveryBudget()
+        const monitor=worker=>worker.child.once('exit',async()=>{
+          if(quitting || engine.child!==worker.child || switching)return
+          switching=true
+          const active=catalog.find(model=>model.id===worker.id)
+          const notify=message=>{
+            if(mainWindow&&!mainWindow.isDestroyed())mainWindow.webContents.send('updater:engine',message)
+          }
+          try{
+            if(active && canRecover()){
+              notify('Restarting the local model…')
+              if(worker.backend!=='CPU'){mode='cpu';fallback=true}
+              await activate(active,active===starter?base:storage)
+              if(!quitting)notify('Local model ready. Retry any interrupted message.')
+              return
+            }
+          }catch{ /* Keep history and settings accessible when recovery fails. */ }
+          finally{switching=false}
+          if(!quitting&&mainWindow&&!mainWindow.isDestroyed()){
+            notify('Model stopped. Select a model to retry.')
+            void dialog.showMessageBox(mainWindow,{type:'error',message:'The local model stopped',
+              detail:'Your chats are still here. Free some memory and select the model again. Interrupted requests will not be repeated.'}).catch(()=>{})
           }
         })
         let switching=false
@@ -353,7 +375,7 @@ if (!app.requestSingleInstanceLock()) {
         }
         engine.switchTo=async (model,dir)=>{
           if(switching||quitting)throw Error('Busy')
-          if(engine.id===model.id)return
+          if(engine.id===model.id && engine.child.exitCode===null && engine.child.signalCode===null)return
           switching=true
           const previous=catalog.find(m=>m.id===engine.id)
           try{

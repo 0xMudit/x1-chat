@@ -66,4 +66,16 @@ function wakeOnInput(engine, request=fetch, now=Date.now) {
     finally { pending = false }
   }
 }
-module.exports = { launchEngine, wakeOnInput }
+// Keep intentional switches and late exits from reviving an old process.
+// Never resubmit an interrupted chat or Yuri command.
+function recoveryBudget(now=Date.now){
+  let attempts=[]
+  return ()=>{
+    const time=now()
+    attempts=attempts.filter(t=>time-t<60000)
+    if(attempts.length>=2)return false
+    attempts.push(time)
+    return true
+  }
+}
+module.exports = { launchEngine, wakeOnInput, recoveryBudget }

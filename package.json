@@ -1,6 +1,6 @@
 {
   "name": "x1-chat",
-  "version": "2.0.2-beta.27",
+  "version": "2.0.2-beta.28",
   "private": true,
   "description": "Private offline chat with built-in Qwen3.5",
   "author": "X1 Chat contributors",
@@ -8,14 +8,14 @@
   "homepage": "https://github.com/0xMudit/x1-chat",
   "main": "desktop/main.cjs",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
     "start": "next start",
     "desktop": "node scripts/desktop.mjs",
     "dist": "npm run prepare:engine && npm run build && node scripts/prepare-server.mjs && electron-builder --publish never",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "lint": "next lint",
+    "lint": "eslint app components lib store --ext .ts,.tsx",
     "prepare:engine": "node scripts/prepare-engine.mjs && node scripts/build-loader.cjs",
     "prepare:voice": "node scripts/prepare-voice.mjs",
     "predesktop": "node scripts/build-popup.mjs",
@@ -37,15 +37,15 @@
     "better-sqlite3": "^13.2.0",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",
-    "fflate": "^0.8.2",
+    "fflate": "^0.8.3",
     "katex": "^0.19.1",
     "lucide-react": "^0.400.0",
     "marked": "^12.0.0",
-    "next": "^14.2.35",
+    "next": "16.5.3",
     "postgres": "^4.3.0",
     "pptxgenjs": "^4.0.1",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "tailwind-merge": "^2.4.0",
     "zustand": "^4.5.4"
   },
@@ -122,10 +122,14 @@
     "onnxruntime-node": "1.22.0",
     "onnxruntime-web": "1.22.0",
     "pdfjs-dist": "5.4.624",
-    "postcss": "^8.4.39",
+    "postcss": "8.5.35",
     "puppeteer-core": "24.43.1",
     "tailwindcss": "^3.4.6",
     "typescript": "^5.5.3",
     "vitest": "^3.2.7"
+  },
+  "overrides": {
+    "postcss": "8.5.35",
+    "image-size": "2.4.0"
   }
 }

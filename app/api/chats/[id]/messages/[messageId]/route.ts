@@ -4,10 +4,10 @@ import { isUuid, isValidPerf, MAX_CONTENT_LEN } from '@/lib/validate'
 
 export async function PUT(
   request: Request,
-  { params }: { params: { id: string; messageId: string } }
+  { params }: { params: Promise<{ id: string; messageId: string }> }
 ) {
   try {
-    if (!isUuid(params.id) || !isUuid(params.messageId)) {
+    if (!isUuid((await params).id) || !isUuid((await params).messageId)) {
       return NextResponse.json({ error: 'Invalid id' }, { status: 400 })
     }
 
@@ -46,7 +46,7 @@ export async function PUT(
       return NextResponse.json({ error: 'Nothing to update' }, { status: 400 })
     }
 
-    const updated = await updateMessage(params.messageId, patch, params.id)
+    const updated = await updateMessage((await params).messageId, patch, (await params).id)
     if (!updated) {
       return NextResponse.json({ error: 'Message not found' }, { status: 404 })
     }

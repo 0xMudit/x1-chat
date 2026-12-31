@@ -9,7 +9,7 @@ export async function POST(req:Request) {
       Number(req.headers.get("content-length") || Infinity)>4096) return new Response(null,{status:403})
   const form=new URLSearchParams(await req.text())
   const action=form.get("action")
-  const pending=cookies().get(pendingName)?.value
+  const pending=(await cookies()).get(pendingName)?.value
   function redirect(error="",challenge="",session=""){
     const reply=NextResponse.redirect(new URL("/admin/analytics"+(error?"?error="+error:""),url),303)
     reply.headers.set("Cache-Control","private, no-store")

@@ -7,8 +7,8 @@ import "./private.css"
 export const dynamic = "force-dynamic"
 export const metadata = { title:"Installation overview", robots:{index:false,follow:false} }
 
-export default async function Page({searchParams}:{searchParams:{error?:string}}){
-  const step=!!cookies().get(pendingName)?.value
+export default async function Page({searchParams}:{searchParams:Promise<{error?:string}>}){
+  const step=!!(await cookies()).get(pendingName)?.value
   const errors=new Map([
     ['limited','Too many attempts or emails. Wait before trying again.'],
     ['invalid','Check the owner email and password and try again.'],
@@ -16,8 +16,8 @@ export default async function Page({searchParams}:{searchParams:{error?:string}}
     ['code','Open the latest link in the same browser where you started. If it expired, sign in again.'],
     ['unavailable','Sign-in is temporarily unavailable. Try again in a moment.']
   ])
-  const error=errors.get(searchParams.error||'')
-  const token=cookies().get(cookieName)?.value
+  const error=errors.get((await searchParams).error||'')
+  const token=(await cookies()).get(cookieName)?.value
   let report:Summary|null=null, unavailable=false
   try { report=await overview(token) } catch { unavailable=true }
   if (report) return <Dashboard s={report} updated={new Date().toISOString()} />
