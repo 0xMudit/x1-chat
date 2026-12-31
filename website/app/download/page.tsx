@@ -1,14 +1,14 @@
 import { Checksum, PlatformHint } from "@/components/DownloadTools";
 import Image from "next/image";
 import { ArrowDownToLine, ArrowUpRight } from "lucide-react";
-import { getLatestRelease, REPO } from "@/lib/release";
+import { getLatestRelease, getLatestStable, REPO } from "@/lib/release";
 import { getAndroid, androidUrl } from "@/lib/android";
 
 export const revalidate = 300;
 export const metadata = { title: "Download for Android and Windows", alternates: { canonical: "/download" }, description: "Download the Android APK or Windows installer and set up local AI chat." };
 
 export default async function DownloadPage() {
-  const [release, android] = await Promise.all([getLatestRelease(), getAndroid()]);
+  const [release, android, stable] = await Promise.all([getLatestRelease(), getAndroid(), getLatestStable()]);
   return (
     <main id="main-content" tabIndex={-1} className="launch download-launch">
       <section className="download-hero">
@@ -34,7 +34,7 @@ export default async function DownloadPage() {
           <article>
             <h2>Windows</h2>
             <small>Windows 10 / 11 x64 · v{release.version}</small>
-            <a className="pill secondary-os" href={release.downloadUrl}><ArrowDownToLine size={18}/>Download .exe · {release.sizeLabel}</a>
+            <a className="pill secondary-os" href={release.downloadUrl}><ArrowDownToLine size={18}/>Download beta .exe · {release.sizeLabel}</a>
             <p>New installation? Stay online for the first launch to get the 615 MiB starter model and vision files. Existing users can update inside X1.</p>
             <a className="quiet-link" href={"/changelog#v" + release.version}>Windows release notes <ArrowUpRight size={15} /></a>
           </article>
@@ -54,9 +54,13 @@ export default async function DownloadPage() {
       <section className="upgrade-beta" aria-labelledby="existing-install">
         <div>
           <h2 id="existing-install">Updating on Windows</h2>
-          <p>Coming from Beta 26? Leave X1 open and online. It checks GitHub and downloads a smaller patch when your files match. Choose Restart to update or quit normally after the download finishes. Both the patch and the app-only update reuse your existing model.</p>
-          <p>Choose <strong>Update</strong> when the verified update is ready or <strong>Later</strong> to keep working. Beta 4 and later download updates in the background and keep your Qwen model. Leave the app running while online, then choose <strong>Restart to update</strong> or quit X1 Chat from the tray.</p>
-          <p>In Beta 14 or later, open the three dots beside Settings and choose <strong>Check for updates</strong> to check immediately.</p>
+          <p>Coming from Beta 27? Leave X1 open and online. It checks GitHub and downloads a smaller patch when your files match. Choose Restart to update or quit normally after the download finishes. Both the patch and the app-only update reuse your existing model.</p>
+          <p>In Settings → Updates, choose <strong>Beta</strong> for early builds or <strong>Stable</strong> to wait for a newer final version. Switching channels keeps your installed version until a newer one is available.</p>
+          {stable ? <>
+            <a className="quiet-link" href={stable.downloadUrl}>Download stable v{stable.version} · {stable.sizeLabel} <ArrowDownToLine size={16}/></a>
+            <details><summary>Stable installer SHA-256</summary><Checksum value={stable.sha256} kind="installer"/></details>
+          </> : <p>No verified stable Windows download is available here yet.</p>}
+          <p>Before a repair, choose <strong>Back up</strong> in Workspace and keep the file private. <a href={REPO + "/blob/main/docs/beta28.md"}>Read the backup and recovery guide</a>.</p>
           <p>On Beta 3, close X1 Chat and run this one-time upgrade. It keeps your local model and chats. If the model is missing, use the full installer above.</p>
         </div>
         <div>
@@ -71,7 +75,7 @@ export default async function DownloadPage() {
           <ol>
             <li>Allow 3 GB of free disk space for setup.</li>
             <li>Verify the file and open the .exe. Stay online for the first launch. X1 verifies the starter files and resumes unfinished downloads when you reopen it.</li>
-            <li>X1 Chat opens automatically. Pick a model in the message box or keep 0.8B for text and pictures. Larger models download only when selected. Select Talk to Yuri or press Ctrl+Shift+Y to open the voice panel.</li>
+            <li>X1 Chat opens automatically. Pick a model in the message box or keep 0.8B for text and pictures. Larger models download only when selected. Select Talk to Yuri to start listening. Press Ctrl+Alt+Y to stop a session.</li>
             <li>To run a web task, install Firefox, Brave or Chrome. Choose Workflows → Browser · Multi-step task and review the plan. Offline chat works without a browser.</li>
           </ol>
           <p>This beta uses Qwen3.5 0.8B Heretic Uncensored. It can generate inaccurate or explicit replies.</p>

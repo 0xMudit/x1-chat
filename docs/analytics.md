@@ -27,3 +27,18 @@ Use the migrations in `supabase/migrations` on the X1 project. After the first m
 Run `node --test website/tests/*.cjs` and `npm test` before deployment. Verify guest denial, code replay denial and idempotent reporting in an isolated project. Android source lives in the separate local mobile workspace. Keep its copy of the reporting client aligned with `desktop/analytics.cjs`.
 
 Provision one lowercase owner email in the private x1_metrics.owner table. Keep public API roles revoked. Allow the exact production /admin/confirm URL in Supabase Auth. Set the email link lifetime to 600 seconds. X1 binds the link to a browser using PKCE. It does not save the Supabase access or refresh token. Keep the server's session secret stable because it also protects the dashboard password verifier.
+
+## Owner recovery
+
+To revoke all browser sessions and outstanding email challenges, set the server-only production variable `X1_OWNER_COOKIE_GENERATION` to a fresh random UUID in Vercel and redeploy. Verify the old browser returns to the sign-in screen. Never remove or reuse an earlier generation. Restrict access to superseded deployments. Keep the session secret unchanged for ordinary sign-outs.
+
+For a forgotten dashboard password, first secure the owner mailbox and revoke browser sessions as above. The database administrator can clear enrollment in the Supabase SQL editor using the statement below. Confirm the owner address independently first. This operation keeps the existing email address, requires a fresh email verification, and does not change the Supabase account password.
+
+```sql
+update x1_metrics.owner
+set password_hash = null, salt = gen_random_uuid(), pending_hash = null,
+    challenge = null, expires = null, guesses = 0, attempts = 0, sent_at = null
+where singleton;
+```
+
+Open the production dashboard, choose a new unique password and complete the email challenge in that browser. Never include passwords, sign-in links or production environment values in issue reports.

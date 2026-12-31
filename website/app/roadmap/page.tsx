@@ -71,14 +71,14 @@ export default function Roadmap() {
         <div className="kicker">Released</div>
         <h2>Available today.</h2>
         <div className="release-grid">
-          <a href={REPO + "/releases/tag/v2.0.2-beta.27"}>
+          <a href={REPO + "/releases/tag/v2.0.2-beta.28"}>
             <span>
               <CheckCircle2 size={18} />
-              Windows · Beta 27
+              Windows · Beta 28
             </span>
-            <h3>Optional usage statistics</h3>
+            <h3>Recovery and updates</h3>
             <p>
-              Choose whether to share daily usage and reliability statistics. Sharing is off by default. Change your choice in Settings → Privacy.
+              Restore branched chats, retry interrupted downloads and choose your update channel. Stop Yuri to cancel pending requests.
             </p>
             <strong>Release notes ↗</strong>
           </a>
