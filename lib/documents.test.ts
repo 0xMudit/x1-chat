@@ -105,3 +105,25 @@ it('reports an earlier malformed physical line before enforcing the 10,000-recor
     expect(message).not.toMatch(/10,000 records|SyntaxError|Unexpected|position/i)
   }
 })
+
+it('preserves multi-page ranking order and budget caps in evidence without quadratic scans', () => {
+  const repeatedPage = 'alpha beta ' + 'x'.repeat(850) + 'alpha beta tail'
+  const multi = { name: 'notes.txt', pages: [repeatedPage, 'alpha second', 'gamma third'] }
+  const fullLines = evidence(multi, 'alpha beta', 4800).split('\n')
+  expect(fullLines.map((line) => line.slice(0, 6))).toEqual(['[p. 1]', '[p. 2]', '[p. 1]', '[p. 3]'])
+
+  const tight = evidence(multi, 'alpha beta', 1700)
+  expect(tight.length).toBeLessThanOrEqual(1700)
+  expect(tight.split('\n').map((line) => line.slice(0, 6))).toEqual(['[p. 1]', '[p. 2]'])
+
+  const pages = Array.from({ length: 10000 }, (_, i) => `{"id":${i + 1},"tag":"alpha"}`)
+  pages[4999] = '{"id":5000,"tag":"alpha beta"}'
+  pages[9998] = '{"id":9999,"tag":"alpha beta gamma"}'
+  const top = evidence({ name: 'many.jsonl', pages }, 'alpha beta gamma', 2500)
+  expect(top.length).toBeLessThanOrEqual(2500)
+  expect(top.split('\n')).toEqual([
+    '[p. 9999] {"id":9999,"tag":"alpha beta gamma"}',
+    '[p. 5000] {"id":5000,"tag":"alpha beta"}',
+    '[p. 1] {"id":1,"tag":"alpha"}',
+  ])
+})

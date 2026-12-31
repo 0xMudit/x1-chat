@@ -42,21 +42,29 @@ export async function extract(file:File):Promise<SourceFile>{
 }
 export function evidence(source:SourceFile,question:string,budget=4800){
  const terms=Array.from(new Set(question.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)||[]))
+ const ref=/\bpage\s+(\d+)/i.exec(question)?.[1]
  const snippets:{page:number;text:string;score:number}[]=[]
  source.pages.forEach((text,index)=>{
    for(let i=0;i<text.length;i+=850){
     const part=text.slice(i,i+920),lower=part.toLowerCase()
-    const score=terms.reduce((n,w)=>n+Number(lower.includes(w)),0)+(/\bpage\s+(\d+)/i.exec(question)?.[1]===String(index+1)?50:0)
+    const score=terms.reduce((n,w)=>n+Number(lower.includes(w)),0)+(ref===String(index+1)?50:0)
     if(part.trim())snippets.push({page:index+1,text:part,score})
    }
  })
  const ranked=snippets.sort((a,b)=>b.score-a.score)
+ const limit=Math.max(0,Math.ceil(budget/900))
  const seen=new Set<number>()
- const first=ranked.filter(row=>{
-   if(seen.has(row.page))return false
-   seen.add(row.page);return true
- })
+ const first=new Set<(typeof ranked)[number]>()
+ const chosen:typeof ranked=[]
  // Prefer multiple matching pages before repeating one overlapping passage.
- const chosen=[...first.filter(row=>row.score>0),...ranked.filter(row=>row.score===0||!first.includes(row))].slice(0,Math.ceil(budget/900))
+ for(const row of ranked){
+   if(row.score<=0||chosen.length>=limit)break
+   if(seen.has(row.page))continue
+   seen.add(row.page);first.add(row);chosen.push(row)
+ }
+ for(const row of ranked){
+   if(chosen.length>=limit)break
+   if(!first.has(row))chosen.push(row)
+ }
  return chosen.map(v=>'[p. '+v.page+'] '+v.text).join('\n').slice(0,budget)
 }
