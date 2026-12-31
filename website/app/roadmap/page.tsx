@@ -71,26 +71,26 @@ export default function Roadmap() {
         <div className="kicker">Released</div>
         <h2>Available today.</h2>
         <div className="release-grid">
-          <a href={REPO + "/releases/tag/v2.0.2-beta.26"}>
+          <a href={REPO + "/releases/tag/v2.0.2-beta.28"}>
             <span>
               <CheckCircle2 size={18} />
-              Windows · Beta 26
+              Windows · Beta 28
             </span>
-            <h3>Write while X1 opens</h3>
+            <h3>Recovery and updates</h3>
             <p>
-              Start a draft in the launch window, jump through long chats and use an API in a second conversation while a local reply runs. Yuri can prepare for the next English voice command.
+              Restore branched chats, retry interrupted downloads and choose your update channel. Stop Yuri to cancel pending requests.
             </p>
             <strong>Release notes ↗</strong>
           </a>
           <a href="/download#android">
             <span>
               <CheckCircle2 size={18} />
-              Android · Public beta
+              Android · Beta 2
             </span>
             <h3>Chat on your phone</h3>
             <p>
-              Install the Android APK and choose an on-device model. Your model
-              and chats stay on the phone during in-place updates.
+              Install Beta 2 over Beta 1 once to keep local models and chats. Future
+              app updates can download on unmetered networks. Usage sharing is optional.
             </p>
             <strong>Installation guide ↗</strong>
           </a>

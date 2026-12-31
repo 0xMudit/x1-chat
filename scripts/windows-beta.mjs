@@ -3,7 +3,9 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { resolve, join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 const { version, build } = JSON.parse(readFileSync('package.json'))
-if (!/^\d+\.\d+\.\d+-beta\.\d+$/.test(version)) throw Error('Expected a beta version')
+if (!/^\d+\.\d+\.\d+(?:-beta\.\d+)?$/.test(version)) throw Error('Invalid Windows release version')
+if (!version.includes('-beta.') && !(process.env.WIN_CSC_LINK && process.env.WIN_CSC_KEY_PASSWORD))
+  throw Error('Stable builds require the Windows publisher certificate')
 const mode = process.argv[2]
 if (!['update', 'setup'].includes(mode)) throw Error('Specify update or setup')
 if (!existsSync('desktop-server/app/server.js') || JSON.parse(readFileSync('desktop-server/app/package.json')).version !== version)

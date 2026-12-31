@@ -109,13 +109,21 @@ function UpdateReady({version, install, later}:{version:string; install:()=>void
 
 export function UpdateBanner() {
   const {state, generating, ready, action} = useUpdater()
+  const [modelMessage,notice]=useState('')
+  useEffect(()=>window.x1Updater?.engineStatus?.(notice),[])
+  useEffect(()=>{
+    if(!modelMessage)return
+    const timer=setTimeout(()=>notice(''),8000)
+    return ()=>clearTimeout(timer)
+  },[modelMessage])
   const speed=state.bytesPerSecond || 0
   const seconds=speed>0 ? Math.ceil(((state.total||0)-(state.received||0))/speed) : 0
   const [hidden, setHidden] = useState('')
   const { status, version, progress, total } = state
   const id = version + '/' + status
   useEffect(() => { if (status === 'checking') setHidden('') }, [status])
-  if (status === 'idle' || status === 'checking' || status === 'current' || hidden === id) return null
+  if (status === 'idle' || status === 'checking' || status === 'current' || hidden === id) return modelMessage ?
+    <aside role="status" className="fixed top-16 right-4 z-40 max-w-xs rounded-xl border bg-card px-4 py-3 text-sm shadow-lg">{modelMessage}</aside>:null
   if (ready) return !version || generating ? null : <UpdateReady key={version} version={version} install={action} later={()=>setHidden(id)}/>
   const Icon = status === 'downloading' ? ArrowDownToLine : RefreshCw
   return (

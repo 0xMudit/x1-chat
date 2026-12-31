@@ -4,13 +4,13 @@ import { isUuid, isValidImageList, isValidPerf, MAX_CONTENT_LEN } from '@/lib/va
 
 export async function GET(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    if (!isUuid(params.id)) {
+    if (!isUuid((await params).id)) {
       return NextResponse.json({ error: 'Invalid chat id' }, { status: 400 })
     }
-    const messages = await listMessages(params.id)
+    const messages = await listMessages((await params).id)
     return NextResponse.json(messages)
   } catch (error) {
     console.error('Error fetching messages:', error)
@@ -23,10 +23,10 @@ export async function GET(
 
 export async function POST(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    if (!isUuid(params.id)) {
+    if (!isUuid((await params).id)) {
       return NextResponse.json({ error: 'Invalid chat id' }, { status: 400 })
     }
 
@@ -62,7 +62,7 @@ export async function POST(
     }
 
     const message = await addMessage({
-      chatId: params.id,
+      chatId: (await params).id,
       role: role as 'user' | 'assistant' | 'system',
       content,
       images: images as string[] | undefined,
@@ -85,10 +85,10 @@ export async function POST(
 
 export async function PUT(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    if (!isUuid(params.id)) {
+    if (!isUuid((await params).id)) {
       return NextResponse.json({ error: 'Invalid chat id' }, { status: 400 })
     }
 
@@ -132,7 +132,7 @@ export async function PUT(
       return NextResponse.json({ error: 'Nothing to update' }, { status: 400 })
     }
 
-    const updated = await updateMessage(messageId, patch, params.id)
+    const updated = await updateMessage(messageId, patch, (await params).id)
     if (!updated) {
       return NextResponse.json({ error: 'Message not found' }, { status: 404 })
     }

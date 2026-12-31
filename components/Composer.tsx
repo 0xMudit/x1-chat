@@ -130,17 +130,6 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
     window.addEventListener('x1-compose',apply)
     return ()=>window.removeEventListener('x1-compose',apply)
   },[generating])
-  useEffect(() => {
-    const insert = (event: Event) => {
-      const ta = textareaRef.current
-      if (!ta || key !== 'new') return
-      ta.value = (event as CustomEvent<string>).detail
-      ta.dispatchEvent(new Event('input', {bubbles:true}))
-      ta.focus()
-    }
-    window.addEventListener('x1-startup-draft',insert)
-    return () => window.removeEventListener('x1-startup-draft',insert)
-  }, [key])
   const initial=useDesk(d=>d.drafts[key])
   useEffect(()=>{
     const ta=textareaRef.current

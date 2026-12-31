@@ -95,12 +95,18 @@ function intact(file, asset) {
   } finally { fs.closeSync(fd) }
 }
 
-function initUpdater(win) {
+function initUpdater(win,metrics) {
   let state = { status: 'idle' }, busy = false, pending, restart = false
   const enabled = process.platform === 'win32' && app.isPackaged && !process.env.X1_DESKTOP_SMOKE
   const transfer={paused:false,controller:null}
   const root = path.dirname(process.execPath)
   const cache = path.join(app.getPath('userData'), 'updates')
+  const preference=path.join(app.getPath('userData'),'release-channel.txt')
+  let track=app.getVersion().includes('-beta.')?'beta':'stable'
+  try{
+    const saved=fs.readFileSync(preference,'utf8').trim()
+    if(['beta','stable'].includes(saved))track=saved
+  }catch{}
   function show(next) {
     state = next
     if (!win.isDestroyed()) win.webContents.send('updater:status', state)
@@ -113,6 +119,9 @@ function initUpdater(win) {
       if (manual) show({status:'error',error:'Updates require the installed Windows app.'})
       return
     }
+    const hold=path.join(cache,'restore-pause.txt')
+    if(manual){try{fs.unlinkSync(hold)}catch{}}
+    else try{if(fs.readFileSync(hold,'utf8')===app.getVersion())return}catch{}
     if (manual) requested = true
     if (busy) return
     busy = true
@@ -121,7 +130,7 @@ function initUpdater(win) {
     try {
       const list = await json(api, 8 * 1024 * 1024)
       if (!Array.isArray(list)) throw Error('Invalid release feed')
-      version = latest(list, app.getVersion())
+      version = latest(list, app.getVersion(),track)
       if (!version) {
         show(requested ? {status:'current',currentVersion:app.getVersion()} : {status:'idle'})
         return
@@ -132,6 +141,7 @@ function initUpdater(win) {
       const file = path.join(cache, release.update.name)
       // Remove only files created by this updater, after a successful upgrade.
       for (const name of await fs.promises.readdir(cache)) {
+        if (name==='X1-Chat-Update-'+app.getVersion()+'.exe')continue
         if (/^X1-Chat-Update-[\d.]+(?:-beta\.\d+)?\.exe(?:\.part|\.patch)?$/.test(name) && ![release.update.name,release.update.name+'.patch',release.update.name+'.fallback'].includes(name))
           await fs.promises.unlink(path.join(cache,name)).catch(() => {})
       }
@@ -169,12 +179,15 @@ function initUpdater(win) {
         }
         await fs.promises.rename(temp, file)
       }
+      // Retain just the previous installed update for a user-approved recovery.
+      await fs.promises.writeFile(path.join(cache,'previous-version.txt'),app.getVersion())
       pending = { file, asset: release.update }
       show({status:'downloaded', version})
     } catch (err) {
       console.warn('[x1] Update check:', err.message)
       if(transfer.paused){show({...state,status:'paused'});return}
       if (version || requested) {
+        if(version)metrics?.update('failed')
         show({status:'error',version,error:!version
           ? 'Could not check GitHub. Check your connection and try again.'
           : err.message.startsWith('Free 3 GB') ? err.message
@@ -188,6 +201,43 @@ function initUpdater(win) {
   }
   ipcMain.handle('updater:get-state', () => state)
   const trusted = event => event.sender === win.webContents && event.senderFrame === win.webContents.mainFrame
+  ipcMain.handle('updater:channel',(event,value)=>{
+    if(!trusted(event))return
+    if(value===undefined)return track
+    if(!win.isFocused()||busy||pending||restart||!['beta','stable'].includes(value))return track
+    fs.writeFileSync(preference+'.tmp',value,{mode:0o600})
+    fs.renameSync(preference+'.tmp',preference)
+    track=value
+    transfer.paused=false
+    show({status:'idle'})
+    void check(true)
+    return track
+  })
+  ipcMain.handle('updater:rollback',async event=>{
+    if(!trusted(event)||!enabled||!win.isFocused()||busy||pending||restart)return 'Finish the current update first.'
+    busy=true
+    try{
+      const previous=(await fs.promises.readFile(path.join(cache,'previous-version.txt'),'utf8')).trim()
+      if(!/^\d+\.\d+\.\d+(?:-beta\.\d+)?$/.test(previous)||
+        !require('./updater-core.cjs').isNewer(app.getVersion(),previous))return 'No previous version available.'
+      const signed=authenticate(await json(rootURL(previous)+manifestName,1024*1024),previous,key)
+      const file=path.join(cache,signed.update.name)
+      if(!await validFile(file,signed.update))return 'The previous installer is missing or no longer matches.'
+      if(!win.isFocused())return 'Return to Settings to retry.'
+      const answer=await require('./popup.cjs').showMessageBox(win,{type:'warning',
+        message:'Return to X1 Chat '+previous+'?',title:'Restore previous version',
+        detail:'This restarts X1 Chat. Older versions may lack fixes. Back up your chats first. Automatic updates will pause until you check manually in a compatible build.',
+        buttons:['Cancel','Restart and restore'],cancelId:0,defaultId:0})
+      if(answer.response!==1 || win.isDestroyed())return 'Cancelled.'
+      await fs.promises.writeFile(path.join(cache,'restore-pause.txt'),previous)
+      pending={file,asset:signed.update}
+      restart=true
+      show({status:'installing',version:previous})
+      setTimeout(()=>app.quit(),250)
+      return 'Restarting…'
+    }catch{return 'No verified previous installer available. Check your connection and try again.'}
+    finally{busy=false}
+  })
   // Keep discovery separate from restart so a check can never quit a running app.
   ipcMain.handle('updater:pause',event=>{
     if(trusted(event)&&state.status==='downloading'&&transfer.controller&&state.progress<100){
@@ -218,9 +268,9 @@ function initUpdater(win) {
       const child = spawn(pending.file, restart ? ['/S','--force-run'] : ['/S'], {
         detached:true, stdio:'ignore', windowsHide:true, cwd: cache
       })
-      child.on('error', err => console.warn('[x1] Installer launch:', err.message))
+      child.on('error', err => {metrics?.update('failed');console.warn('[x1] Installer launch:', err.message)})
       child.unref()
-    } catch (err) { console.warn('[x1] Update skipped:', err.message) }
+    } catch (err) { metrics?.update('failed');console.warn('[x1] Update skipped:', err.message) }
   })
 }
 

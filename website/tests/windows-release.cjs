@@ -28,3 +28,22 @@ test("preview examples match built-in desktop skills", () => {
   assert.equal(names.length, 9);
   for (const name of names) assert.ok(catalog.has(name), name);
 });
+
+test("stable downloads require a final release with a verified manifest", async () => {
+  const ts = require("typescript");
+  const js = ts.transpileModule(read("lib/release.ts"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true }
+  }).outputText;
+  const api = {};
+  const entry = (tag_name, options={}) => ({tag_name, prerelease:false, draft:false,
+    assets:[{name:"x1-win-x64-v1.json",state:"uploaded"}], ...options});
+  const feed = [entry("v3.0.0", {draft:true}), entry("v2.2.0", {prerelease:true}),
+    entry("v3.1.0-beta.1"),entry("v2.1.0", {assets:[]}),entry("v2.0.10"),entry("v2.0.9")];
+  const mock = async url => Response.json(url.includes("api.github.com") ? feed :
+    {release:{version:"2.0.10"}, signature:"invalid"});
+  new Function("exports","require","fetch",js)(api, id => id==="node:crypto" ? require(id) : beta,mock);
+  assert.equal(api.candidate(feed,true).tag_name,"v2.0.10");
+  assert.equal(api.candidate(feed,false).tag_name,"v3.1.0-beta.1");
+  assert.equal(await api.getLatestStable(),null);
+  assert.equal((await api.getLatestRelease()).version,beta.version);
+});

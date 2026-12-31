@@ -11,11 +11,11 @@ const manifestName = channel + '.json'
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const rootURL = version => 'https://github.com/' + repo + '/releases/download/v' + version + '/'
 
-function latest(releases, current) {
+function latest(releases, current, track=current.includes('-beta.')?'beta':'stable') {
   if (!Array.isArray(releases)) return
   return releases.filter(r => r && !r.draft && typeof r.tag_name === 'string' &&
     r.tag_name.startsWith('v') && versionPattern.test(r.tag_name.slice(1)) &&
-    (current.includes('-beta.') || (!r.prerelease && !r.tag_name.includes('-'))) &&
+    (track==='beta' || (!r.prerelease && !r.tag_name.includes('-'))) &&
     isNewer(r.tag_name, current) && r.assets?.some(a => a.name === manifestName && a.state === 'uploaded'))
     .map(r => r.tag_name.slice(1)).sort((a,b) => isNewer(a,b) ? -1 : isNewer(b,a) ? 1 : 0)[0]
 }

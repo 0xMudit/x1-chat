@@ -15,7 +15,6 @@ declare global {
       onApiDelta?(fn:(event:{request:string;delta:string})=>void):()=>void
       apiChat(arg:{id:string;request:string;messages:{role:string;content:string}[]}):Promise<{text?:string;error?:string}>
       apiCancel(request:string):Promise<void>
-      startupDraft?():Promise<string>
       draftStarted?():Promise<void>
       engineIdle?():Promise<number>
       engineReady?():Promise<boolean>

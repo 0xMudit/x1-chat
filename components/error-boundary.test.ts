@@ -9,7 +9,7 @@ import { useStore } from '@/store'
 let root: Root
 let host: HTMLDivElement
 const originalStore = useStore.getState()
-const failure = new Error('Synthetic screen failure')
+let failure: Error
 
 function makeStorage(initial: Record<string, string> = {}) {
   const data = new Map<string, string>(Object.entries(initial))
@@ -21,6 +21,8 @@ function makeStorage(initial: Record<string, string> = {}) {
 }
 
 beforeEach(() => {
+  // React attaches a component stack to the original error. Keep each test independent.
+  failure = new Error('Synthetic screen failure')
   vi.stubGlobal('React', React)
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('localStorage', makeStorage())

@@ -19,7 +19,7 @@ use windows_sys::{
 const ART: &[u8] = include_bytes!("../valley.bgrx");
 const LOGO: &[u8] = include_bytes!("../logo.bgrx");
 const W: i32 = 498;
-const H: i32 = 350;
+const H: i32 = 318;
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(Some(0)).collect()
 }
@@ -77,7 +77,7 @@ impl View {
             height,
             dc: buffer,
             bitmap,
-            head: font(30, 650),
+            head: font(31, 650),
             body: font(14, 400),
             stage: "Starting X1 Chat…".into(),
             percent: None,
@@ -124,7 +124,7 @@ impl View {
         );
     }
     unsafe fn background(&self) {
-        let dark = rgb(23, 22, 26);
+        let dark = rgb(18, 18, 24);
         self.rectangle(0, 0, self.width, self.height, dark);
         let mut info: BITMAPINFO = std::mem::zeroed();
         let h = &mut info.bmiHeader;
@@ -140,7 +140,7 @@ impl View {
             0,
             0,
             self.width,
-            self.s(166),
+            self.s(180),
             0,
             0,
             1086,
@@ -154,8 +154,8 @@ impl View {
         let pixel = CreateCompatibleBitmap(self.dc, 1, 1);
         let old = SelectObject(shade, pixel);
         SetPixel(shade, 0, 0, dark);
-        for y in self.s(78)..self.s(166) {
-            let t = (y - self.s(78)) as f32 / (self.s(164) - self.s(78)) as f32;
+        for y in self.s(94)..self.s(180) {
+            let t = (y - self.s(94)) as f32 / (self.s(179) - self.s(94)) as f32;
             let a = (255. * t * t * (3. - 2. * t)).round() as u8;
             GdiAlphaBlend(
                 self.dc,
@@ -184,10 +184,10 @@ impl View {
         info.bmiHeader.biHeight = -144;
         StretchDIBits(
             self.dc,
-            self.s(168),
-            self.s(167),
-            self.s(48),
-            self.s(48),
+            self.s(161),
+            self.s(161),
+            self.s(54),
+            self.s(54),
             0,
             0,
             144,
@@ -197,9 +197,12 @@ impl View {
             DIB_RGB_COLORS,
             SRCCOPY,
         );
-        let version = std::env::args().nth(1).unwrap_or_default();
-        self.label(self.head, "X1 Chat", 230, 159, 38, rgb(255, 245, 233));
-        self.label(self.body, &version, 231, 195, 21, rgb(255, 161, 120));
+        let version = std::env::args()
+            .nth(1)
+            .unwrap_or_default()
+            .replace("-beta.", "  ·  Beta ");
+        self.label(self.head, "X1 Chat", 229, 153, 42, rgb(255, 245, 233));
+        self.label(self.body, &version, 231, 193, 22, rgb(255, 161, 120));
         let x = self.width - self.s(22);
         let y = self.s(22);
         let r = self.s(12);
@@ -219,15 +222,19 @@ impl View {
         self.status();
     }
     unsafe fn status(&self) {
-        self.rectangle(0, self.s(220), self.width, self.s(251), rgb(23, 22, 26));
-        self.label(self.body, &self.stage, 0, 224, 24, rgb(207, 196, 194));
+        self.rectangle(0, self.s(226), self.width, self.s(264), rgb(18, 18, 24));
+        self.label(self.body, &self.stage, 0, 233, 24, rgb(202, 198, 209));
     }
     unsafe fn frame(&self) {
-        let y = self.s(259);
-        let x = self.s(149);
-        let n = self.s(200);
+        let y = self.s(274);
+        let x = self.s(118);
+        let n = self.s(262);
         let phase = (self.start.elapsed().as_secs_f64() / 1.65).fract();
-        let center = if self.motion { phase * 1.6 - 0.3 } else { 0.5 };
+        let center = if self.motion {
+            0.5 - 0.45 * (phase * std::f64::consts::TAU).cos()
+        } else {
+            0.5
+        };
         for i in 0..n {
             let pos = i as f64 / n as f64;
             let strength = if let Some(p) = self.percent {
@@ -240,9 +247,9 @@ impl View {
                 (1. - (pos - center).abs() / 0.32).max(0.).powi(2)
             };
             let c = rgb(
-                60 + (195. * strength) as u32,
-                52 + (120. * strength) as u32,
-                54 + (68. * strength) as u32,
+                53 + (202. * strength) as u32,
+                47 + ((65. + pos * 94.) * strength) as u32,
+                56 + ((28. + pos * 48.) * strength) as u32,
             );
             self.rectangle(x + i, y, x + i + 1, y + self.s(3), c)
         }
@@ -261,14 +268,6 @@ impl Drop for View {
 unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     match msg {
         WM_ERASEBKGND => return 1,
-        WM_CTLCOLOREDIT => {
-            let dc = wp as HDC;
-            let panel = rgb(44, 41, 46);
-            SetTextColor(dc, rgb(255, 245, 235));
-            SetBkColor(dc, panel);
-            SetDCBrushColor(dc, panel);
-            return GetStockObject(DC_BRUSH) as LRESULT;
-        }
         WM_NCHITTEST => {
             let mut pt = POINT {
                 x: lp as i16 as i32,
@@ -353,51 +352,13 @@ unsafe fn run() {
     if hwnd.is_null() {
         return;
     }
-    let radius = scale(32);
+    let radius = scale(40);
     SetWindowRgn(
         hwnd,
         CreateRoundRectRgn(0, 0, w + 1, h + 1, radius, radius),
         0,
     );
     VIEW.with(|v| *v.borrow_mut() = Some(View::new(hwnd, start, w, h)));
-    // This is a plain draft. Never submit a command or write the text to a file.
-    let edit = CreateWindowExW(
-        0,
-        w!("EDIT"),
-        null(),
-        WS_CHILD | WS_VISIBLE | WS_TABSTOP | ES_AUTOHSCROLL as u32,
-        scale(32),
-        scale(298),
-        scale(434),
-        scale(27),
-        hwnd,
-        null_mut(),
-        module,
-        null(),
-    );
-    if !edit.is_null() {
-        VIEW.with(|v| {
-            if let Some(ui) = v.borrow().as_ref() {
-                ui.label(
-                    ui.body,
-                    "Start a draft while X1 opens",
-                    32,
-                    270,
-                    23,
-                    rgb(255, 167, 128),
-                );
-                SendMessageW(edit, WM_SETFONT, ui.body as WPARAM, 0);
-            }
-        });
-        use windows_sys::Win32::UI::Controls::{EM_SETLIMITTEXT, EM_SETMARGINS};
-        SendMessageW(edit, EM_SETLIMITTEXT, 4096, 0);
-        SendMessageW(
-            edit,
-            EM_SETMARGINS,
-            EC_LEFTMARGIN as WPARAM,
-            scale(8) as LPARAM,
-        );
-    }
     ShowWindow(hwnd, SW_SHOW);
     // STARTUPINFO may override the first ShowWindow in a packaged launch.
     if IsWindowVisible(hwnd) == 0 {
@@ -405,9 +366,6 @@ unsafe fn run() {
     }
     if IsWindowVisible(hwnd) == 0 {
         return;
-    }
-    if !edit.is_null() {
-        windows_sys::Win32::UI::Input::KeyboardAndMouse::SetFocus(edit);
     }
     UpdateWindow(hwnd);
     println!("visible");
@@ -453,17 +411,6 @@ unsafe fn run() {
                 }
                 Err(mpsc::TryRecvError::Empty) => break,
                 Err(mpsc::TryRecvError::Disconnected) => {
-                    if !edit.is_null() {
-                        let mut text = [0u16; 4097];
-                        let len = GetWindowTextW(edit, text.as_mut_ptr(), text.len() as i32);
-                        if len > 0 {
-                            println!(
-                                "draft:{}",
-                                String::from_utf16_lossy(&text[..len as usize])
-                                    .replace(['\r', '\n'], " ")
-                            );
-                        }
-                    }
                     DestroyWindow(hwnd);
                     return;
                 }
@@ -475,10 +422,10 @@ unsafe fn run() {
                     InvalidateRect(
                         hwnd,
                         &RECT {
-                            left: ui.s(149),
-                            right: ui.s(349),
-                            top: ui.s(259),
-                            bottom: ui.s(262),
+                            left: ui.s(118),
+                            right: ui.s(380),
+                            top: ui.s(274),
+                            bottom: ui.s(277),
                         },
                         0,
                     );

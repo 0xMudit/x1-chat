@@ -106,6 +106,7 @@ export function useGenerate() {
         store.updateLastAssistant(chatId,{content})
         const current=useStore.getState().chats.find(c=>c.id===chatId)
         if(current)markPair(api,current.messages)
+        if(!chatId.startsWith('temp-')) window.x1Metrics?.model('API')
         return
         }catch(error){
           ctrl.signal.throwIfAborted()
@@ -189,6 +190,7 @@ export function useGenerate() {
       }
 
       if (!done) throw new Error('The local model stopped before completing its reply. Try again.')
+      if(!chatId.startsWith('temp-')) window.x1Metrics?.model(selectedModel)
     } catch (e) {
       const err = e as Error
       const st = useStore.getState()

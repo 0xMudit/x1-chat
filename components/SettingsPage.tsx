@@ -2,7 +2,7 @@
 import { confirmAction, confirmClearMemory } from '@/lib/dialogs'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowLeft, AudioLines, Check, Cpu, MessageSquare, Monitor, Moon, RefreshCw, Sun } from 'lucide-react'
+import { ShieldCheck, ArrowLeft, AudioLines, Check, Cpu, MessageSquare, Monitor, Moon, RefreshCw, Sun } from 'lucide-react'
 import { DEFAULTS, useStore } from '@/store'
 import { saveDesk, useDesk } from '@/lib/workspace'
 import type { Settings } from '@/types'
@@ -29,6 +29,7 @@ const pages = [
   { title: 'Updates', icon: RefreshCw, detail: 'Manage updates for the Windows beta.' },
   { title:'Skills', icon:Sparkles, detail:'Use a slash command in chat to apply instructions to one message. Type /cmd for local folder commands.' },
   { title:'API models', icon:Cloud, detail:'Use an API key or keep chatting locally.' },
+  { title:'Privacy', icon:ShieldCheck, detail:'Choose what you share with X1 Chat.' },
 ] as const
 
 function Row({ title, hint, children, wide }: { title: string; hint: string; children: ReactNode; wide?: boolean }) {
@@ -333,9 +334,60 @@ function YuriSettings() {
   </>
 }
 
-function Updates() {
+function Privacy() {
+  const [enabled,set]=useState<boolean>()
+  const [busy,wait]=useState(false)
+  const [error,fail]=useState(false)
+  useEffect(()=>{window.x1Metrics?.consent().then(set).catch(()=>fail(true))},[])
+  async function change(value:boolean){
+    wait(true)
+    try {
+      const saved=await window.x1Metrics?.consent(value)
+      set(saved)
+      fail(saved!==value)
+    } catch { fail(true) } finally {wait(false)}
+  }
   return <>
-    <h3>Windows beta</h3>
+    <h3>Optional analytics</h3>
+    <Row title="Share usage statistics" hint="Off by default. Helps the developer count active installations, measure reliability and improve Yuri.">
+      <Switch aria-label="Share usage statistics" checked={!!enabled} disabled={busy||enabled===undefined} onCheckedChange={change}/>
+    </Row>
+    {error && <p role="alert">Could not save or read this choice. Check storage and try again.</p>}
+    <p className="pref-help">When enabled, X1 sends a random installation ID, platform, version, startup time and daily activity to X1 Chat and Supabase. Reports include which built-in models you used, API or other model usage, Yuri use, crashes and update results.</p>
+    <p className="pref-help">No chat content, files, API keys, recordings or hardware identifiers. A daily network hash limits abuse. Daily summaries expire after 90 days and inactive IDs after 365 days. Turning this off stops reporting and removes the local ID.</p>
+  </>
+}
+
+function Updates() {
+  const generating=useStore(s=>s.generating)
+  const [track,change]=useState<'beta'|'stable'>()
+  const [feedback,inform]=useState('')
+  const [busy,wait]=useState(false)
+  useEffect(()=>{void window.x1Updater?.channel?.().then(change).catch(()=>inform('Channel settings unavailable.'))},[])
+  async function select(next:'stable'|'beta'){
+    wait(true)
+    try{
+      const saved=await window.x1Updater?.channel?.(next)
+      change(saved)
+      inform(saved===next?'Preference saved. Checking for updates…':'Finish the current update before switching channels.')
+    }catch{inform('Could not save your preference. Please try again.')}
+    finally{wait(false)}
+  }
+  return <>
+    <h3>Windows updates</h3>
+    {track&&<Row title="Release channel" hint={track==='stable'?'Wait for the next stable release. Your current version stays installed.':'Early access to beta releases and stable updates.'}>
+      <select aria-label="Release channel" className="rounded-lg border bg-background px-3 py-2 text-sm" value={track} disabled={busy}
+        onChange={e=>void select(e.target.value==='stable'?'stable':'beta')}>
+        <option value="stable">Stable</option><option value="beta">Beta</option>
+      </select>
+    </Row>}
+    {track&&<Row title="Previous version" hint="Requires a cached, verified installer from the last update. Back up chats first. Builds before Beta 28 may update again automatically." wide>
+      <Button variant="outline" disabled={busy||generating} onClick={async()=>{
+        wait(true)
+        try{inform(await window.x1Updater?.rollback?.()||'Unavailable.')}catch{inform('Restore failed.')}finally{wait(false)}
+      }}>Check for recovery</Button>
+    </Row>}
+    {feedback&&<p role="status" className="pref-help">{feedback}</p>}
     <Row title="X1 Chat" hint={'Version ' + metadata.version} wide><UpdateButton standalone /></Row>
     <Row title="What’s new" hint="Read the changes in recent versions." wide>
       <Button variant="outline" onClick={() => window.dispatchEvent(new Event('x1-changelog'))}>View changelog</Button>
@@ -375,6 +427,7 @@ export function SettingsPage({ onBack, start='Appearance' }: { onBack: () => voi
         {index === 5 && <Updates />}
         {index === 6 && <Skills/>}
         {index === 7 && <ApiModels/>}
+        {index === 8 && <Privacy/>}
       </div>
     </main>
   </div>

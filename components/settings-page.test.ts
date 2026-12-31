@@ -40,7 +40,7 @@ afterEach(() => {
 
 it('navigates through dedicated settings sections without a modal', () => {
   expect(host.querySelector('[role="dialog"]')).toBeNull()
-  for (const section of ['Chat', 'Local model', 'Yuri', 'Updates', 'Skills', 'API models', 'Appearance']) {
+  for (const section of ['Chat', 'Local model', 'Yuri', 'Updates', 'Skills', 'API models', 'Privacy', 'Appearance']) {
     click(section)
     expect(host.querySelector('main h2')?.textContent).toBe(section)
     expect(host.querySelector('nav [aria-current="page"]')?.textContent).toBe(section)

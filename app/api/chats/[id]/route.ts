@@ -4,13 +4,13 @@ import { isUuid, MAX_TITLE_LEN } from '@/lib/validate'
 
 export async function GET(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    if (!isUuid(params.id)) {
+    if (!isUuid((await params).id)) {
       return NextResponse.json({ error: 'Invalid chat id' }, { status: 400 })
     }
-    const chat = await getChat(params.id)
+    const chat = await getChat((await params).id)
     if (!chat) {
       return NextResponse.json(
         { error: 'Chat not found' },
@@ -29,10 +29,10 @@ export async function GET(
 
 export async function PUT(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    if (!isUuid(params.id)) {
+    if (!isUuid((await params).id)) {
       return NextResponse.json({ error: 'Invalid chat id' }, { status: 400 })
     }
 
@@ -54,7 +54,7 @@ export async function PUT(
       return NextResponse.json({ error: 'pinned must be a boolean' }, { status: 400 })
     }
 
-    const chat = await updateChat(params.id, {
+    const chat = await updateChat((await params).id, {
       title: title as string | undefined,
       pinned: pinned as boolean | undefined,
     })
@@ -73,13 +73,13 @@ export async function PUT(
 
 export async function DELETE(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    if (!isUuid(params.id)) {
+    if (!isUuid((await params).id)) {
       return NextResponse.json({ error: 'Invalid chat id' }, { status: 400 })
     }
-    await deleteChat(params.id)
+    await deleteChat((await params).id)
     return NextResponse.json({ deleted: true })
   } catch (error) {
     console.error('Error deleting chat:', error)
