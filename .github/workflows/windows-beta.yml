@@ -12,7 +12,7 @@ jobs:
   inspect:
     permissions:
       contents: write
-    if: github.ref_type == 'tag'
+    if: github.repository == '0xMudit/x1-chat' && (github.ref_type == 'tag' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     outputs:
       build: ${{ steps.check.outputs.build }}
@@ -21,6 +21,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if [[ "$GITHUB_REF_TYPE" == branch ]]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]] || exit 1
           # Never overwrite a published version or a manually staged draft.
           if gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
@@ -32,25 +36,44 @@ jobs:
     needs: inspect
     if: needs.inspect.outputs.build == 'true'
     runs-on: windows-latest
-    environment: x1-windows-beta
-    timeout-minutes: 55
+    environment: ${{ github.ref_type == 'tag' && 'x1-windows-beta' || 'x1-windows-rehearsal' }}
+    timeout-minutes: 150
     permissions:
+      actions: read
       contents: write
     env:
       NEXT_TELEMETRY_DISABLED: '1'
       ONNXRUNTIME_NODE_INSTALL: 'skip'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
           cache: npm
+      - name: Require approved SignPath configuration for beta tags
+        if: github.ref_type == 'tag' && contains(github.ref_name, '-beta.')
+        env:
+          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+          SIGNPATH_ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          SIGNPATH_PROJECT_SLUG: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          SIGNPATH_POLICY_SLUG: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          SIGNPATH_APP_CONFIG: ${{ vars.SIGNPATH_APP_CONFIG }}
+          SIGNPATH_INSTALLERS_CONFIG: ${{ vars.SIGNPATH_INSTALLERS_CONFIG }}
+        run: ./scripts/signpath.ps1 -Mode preflight
       - name: Validate tag and test sources
+        id: source
         shell: pwsh
         run: |
-          if ("v$((Get-Content package.json -Raw | ConvertFrom-Json).version)" -ne $env:GITHUB_REF_NAME) { throw 'Version mismatch' }
+          $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            if ("v$v" -cne $env:GITHUB_REF_NAME) { throw 'Version mismatch' }
+            git merge-base --is-ancestor HEAD origin/main
+            if ($LASTEXITCODE) { throw 'Only reviewed commits on main may be released' }
+          } elseif ($v -notmatch '-beta\.') { throw 'Rehearsals require a beta' }
+          "version=$v" >> $env:GITHUB_OUTPUT
           npm ci
           if ($LASTEXITCODE) { throw 'npm ci failed' }
           npm run typecheck
@@ -63,7 +86,8 @@ jobs:
           npm run build
           if ($LASTEXITCODE) { throw 'Build failed' }
           node scripts/prepare-server.mjs
-      - name: Package Windows executables
+      - name: Package stable Windows executables
+        if: github.ref_type == 'tag' && !contains(github.ref_name, '-beta.')
         env:
           WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
           WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
@@ -83,10 +107,82 @@ jobs:
               if ($sig.Status -ne 'Valid') { throw "Stable publisher signature missing or invalid for $path" }
             }
           }
+      - name: Prepare unsigned Windows application
+        if: contains(steps.source.outputs.version, '-beta.')
+        run: |
+          node scripts/windows-beta.mjs update unpacked
+          if ($LASTEXITCODE) { throw 'Unpacked build failed' }
+          node scripts/windows-metadata.cjs
+          if ($LASTEXITCODE) { throw 'Metadata failed' }
+          ./scripts/signpath.ps1 -Mode stage -Group app
+      - name: Upload unsigned app for SignPath
+        id: artifact-app
+        if: github.ref_type == 'tag' && contains(github.ref_name, '-beta.')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signpath-app-${{ github.run_attempt }}
+          path: signpath-input/app/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - name: Request manual SignPath approval for app
+        if: github.ref_type == 'tag' && contains(github.ref_name, '-beta.')
+        uses: SignPath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_APP_CONFIG }}
+          github-artifact-id: ${{ steps.artifact-app.outputs.artifact-id }}
+          parameters: |
+            version: ${{ toJSON(steps.source.outputs.version) }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3000
+          output-artifact-directory: signpath-output/app
+      - name: Verify and accept signed app
+        if: github.ref_type == 'tag' && contains(github.ref_name, '-beta.')
+        run: ./scripts/signpath.ps1 -Mode accept -Group app
+      - name: Package both installers from the same Windows application
+        if: contains(steps.source.outputs.version, '-beta.')
+        run: |
+          node scripts/windows-beta.mjs update repack
+          if ($LASTEXITCODE) { throw 'Update packaging failed' }
+          node scripts/windows-beta.mjs setup repack
+          if ($LASTEXITCODE) { throw 'Setup packaging failed' }
+          ./scripts/signpath.ps1 -Mode stage -Group installers
+      - name: Upload unsigned installers for SignPath
+        id: artifact-installers
+        if: github.ref_type == 'tag' && contains(github.ref_name, '-beta.')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signpath-installers-${{ github.run_attempt }}
+          path: signpath-input/installers/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - name: Request manual SignPath approval for installers
+        if: github.ref_type == 'tag' && contains(github.ref_name, '-beta.')
+        uses: SignPath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_INSTALLERS_CONFIG }}
+          github-artifact-id: ${{ steps.artifact-installers.outputs.artifact-id }}
+          parameters: |
+            version: ${{ toJSON(steps.source.outputs.version) }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3000
+          output-artifact-directory: signpath-output/installers
+      - name: Verify and accept signed installers
+        if: github.ref_type == 'tag' && contains(github.ref_name, '-beta.')
+        run: ./scripts/signpath.ps1 -Mode accept -Group installers
       - name: Install, reconstruct patch, upgrade and verify model preservation
         shell: pwsh
         run: |
-          $v = $env:GITHUB_REF_NAME.Substring(1)
+          $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
           $dir = "dist-electron/$v"
           $p = Start-Process "$dir/setup/X1-Chat-Setup-$v.exe" -ArgumentList '/S' -WindowStyle Hidden -Wait -PassThru
           if ($p.ExitCode) { throw 'Setup failed' }
@@ -108,21 +204,28 @@ jobs:
           $p = Start-Process "$dir/update/X1-Chat-Update-$v.exe" -ArgumentList '/S' -WindowStyle Hidden -Wait -PassThru
           if ($p.ExitCode) { throw 'Upgrade failed' }
           node scripts/verify-installed.mjs
+          if ($LASTEXITCODE) { throw 'Upgrade verification failed' }
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $v -match '-beta\.') {
+            ./scripts/signpath.ps1 -Mode installed -InstalledRoot "$env:LOCALAPPDATA/Programs/x1-chat"
+          }
       - name: Check the installed browser driver with disposable pages
         shell: pwsh
         run: |
           $env:X1_TEST_RESOURCES = Join-Path $env:LOCALAPPDATA 'Programs/x1-chat/resources'
           node scripts/test-browser-workflows.cjs
       - name: Sign verified artifacts
+        if: github.ref_type == 'tag'
         env:
           X1_BETA_SIGNING_KEY: ${{ secrets.X1_BETA_SIGNING_KEY }}
         run: node scripts/sign-beta.mjs
       - name: Check the signed update before publishing
+        if: github.ref_type == 'tag'
         shell: pwsh
         run: |
           node scripts/check-beta-updater.cjs "$env:LOCALAPPDATA/Programs/x1-chat"
           if ($LASTEXITCODE) { throw 'Signed patch failed verification' }
       - name: Publish the verified Windows release
+        if: github.ref_type == 'tag'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -135,16 +238,12 @@ jobs:
           if ($v -match '-beta\.') {
             $flags = @('--prerelease','--latest=false')
             $notes = @'
-          ## Beta 32 · Ask /napolean
+          ## Windows publisher verification
 
-          - Type **/** to browse skills, plugins and commands at the start of a message. Select **Napolean** with Tab, Enter or a click, even when no plugins are connected.
-          - Try **/napolean Find PDFs over 10 MB in Documents** or **/napolean Get Notepad and Calculator ready**.
-          - For less familiar requests, the local model can suggest a plan. Review the steps before they run. Sign-in and purchases stay with you.
-          - Beta 31 checks for updates automatically on the beta channel. Quit normally after the download or choose Restart to update. X1 reuses intact local model files.
+          For a new installation, download **X1-Chat-Setup** and verify the published SHA-256. The app can update from an earlier beta and reuse intact model files.
 
-          See the [Beta 32 guide](https://github.com/0xMudit/x1-chat/blob/v2.0.2-beta.32/docs/beta32.md).
-
-          For a new Windows x64 installation use **X1-Chat-Setup**. Verify the checksum. Windows may show an unknown publisher warning.
+          Free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+          [Code signing policy](https://github.com/0xMudit/x1-chat/blob/main/docs/code-signing.md) · [Privacy policy](https://github.com/0xMudit/x1-chat/blob/main/docs/privacy.md)
           '@
           } else {
             $notes = Get-Content "docs/releases/$v.md" -Raw -ErrorAction Stop

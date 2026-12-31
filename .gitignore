@@ -22,3 +22,5 @@ native/startup/logo.bgrx
 public/offline/
 
 /desktop/popup.bundle.*
+/signpath-input/
+/signpath-output/
