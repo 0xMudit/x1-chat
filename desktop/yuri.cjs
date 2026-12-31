@@ -174,7 +174,8 @@ function attachYuri(win, url, engine, metrics) {
   win.once('closed',stop)
   app.once('before-quit',stop)
   let searching=false,searchId=0,cancelTool
-  const stopAll=()=>{searchId++;cancelTool?.();stop()}
+  let stopDictation
+  const stopAll=()=>{stopDictation?.();searchId++;cancelTool?.();stop()}
   const session=require('./yuri-session.cjs').connect(win,register,stopAll,{
     engine,speech:req=>speech({...req,device}),launch:async name=>{
       if(!['Calculator','Notepad'].includes(name))throw Error('Choose a supported app.')
@@ -185,10 +186,14 @@ function attachYuri(win, url, engine, metrics) {
     engine,active:()=>engine.id,switchTo:(model,dir)=>engine.switchTo(model,dir)})
   followUp=followUpSpeech(()=>session.live())
   const capture=require('./multilingual.cjs').attach({app,win,register,speech:followUp.capture})
+  stopDictation=require('./dictation.cjs').attach({win,register,
+    available:()=>!running&&!watching&&!session.live()&&!session.background()&&!session.handsFree(),
+    capture:ready=>capture({mode:'listen',device,dictate:true,commands:[]},ready)})
   cancelTool=require('./connections.cjs').attach({win,register,session,app,dialog,safeStorage:require('electron').safeStorage})
   register('stop',()=>session.stop(false,true))
   require('./web-ipc.cjs').attachWeb({win,register,session,engine,app,dialog})
   async function voice(request) {
+    stopDictation()
     stopActive()
     const task = capture({...request,device:request.mode==='speak'?'':device},()=>{
       if (running === task && !win.isDestroyed()) win.webContents.send('yuri:ready')
@@ -202,7 +207,10 @@ function attachYuri(win, url, engine, metrics) {
   }
   register('devices',async()=>speech({mode:'devices'}).done)
   register('device',name=>{if(typeof name==='string'&&name.length<120)device=name})
-  register('meter',async()=>{if(!win.isFocused()||session.live())throw Error('Pause voice first');return voice({mode:'test'})})
+  register('meter',async()=>{
+    if(!win.isFocused()||session.live()||running)throw Error('Pause voice first')
+    return voice({mode:'test'})
+  })
   register('release',()=>running?.release())
   register('hold',async()=>{
     if(!win.isFocused()||session.live())return {error:'Pause voice first.'}

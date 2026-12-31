@@ -49,6 +49,8 @@ declare global {
       wake(phrase?:string):Promise<{awake?:boolean;command?:string;stop?:boolean;error?:string}>
       desktop(value?:{change?:{index:number;keys:string};startup?:boolean;tray?:boolean}):Promise<DesktopPrefs>
       onActivate(fn:(mode:'prompt'|'voice')=>void):()=>void
+      onSearchProgress(callback:(r:{done:number;total:number})=>void):()=>void
+      globalDictation(enabled?:boolean):Promise<{enabled:boolean;error?:string}>
       dictate():Promise<{error?:string;text?:string}>
       listen(): Promise<{ text?: string; error?: string; review?: boolean; silence?: boolean }>
       run(text: string): Promise<{ reply?: string; question?: boolean; screen?:boolean; theme?: 'light' | 'dark' }>

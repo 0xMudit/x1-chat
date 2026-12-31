@@ -199,7 +199,54 @@ static class YuriWindow {
             return ((TextPattern)pattern).DocumentRange.GetText(502).TrimEnd('\r','\n');
         throw new Exception("This app cannot expose the field text.");
     }
+    static object Dictation(Request q) {
+        if(q.op=="dictationInsert"){
+            for(int i=0;i<30 && new[]{16,17,18,91,92}.Any(k=>(GetAsyncKeyState(k)&0x8000)!=0);i++) Thread.Sleep(20);
+        }
+        var window=GetForegroundWindow();
+        int owner;
+        if(!Allowed(window,out owner)) throw new Exception("Choose a supported text field.");
+        var field=AutomationElement.FocusedElement;
+        if(field==null) throw new Exception("Focus a text field first.");
+        var info=field.Current;
+        if(info.ProcessId!=owner || info.IsPassword || info.IsOffscreen || !info.IsEnabled ||
+           !info.HasKeyboardFocus || Sensitive(info.Name??"") || Sensitive(info.AutomationId??"") ||
+           (info.ControlType!=ControlType.Edit && info.ControlType!=ControlType.Document))
+            throw new Exception("This field is protected or unavailable.");
+        object value,pattern;
+        bool editable=false,caret=false;
+        if(field.TryGetCurrentPattern(ValuePattern.Pattern,out value)){
+            if(((ValuePattern)value).Current.IsReadOnly) throw new Exception("This field is read only.");
+            editable=true;
+        }
+        if(field.TryGetCurrentPattern(TextPattern.Pattern,out pattern)){
+            var ranges=((TextPattern)pattern).GetSelection();
+            if(ranges.Length!=1 || ranges[0].GetText(1).Length>0) throw new Exception("Place the cursor without selecting text.");
+            caret=true;
+            if(!editable) editable=Object.Equals(ranges[0].GetAttributeValue(TextPattern.IsReadOnlyAttribute),false);
+        }
+        if(!editable || (!caret && !String.IsNullOrEmpty(((ValuePattern)value).Current.Value)))
+            throw new Exception("Choose an editable field with a visible insertion point.");
+        string key=String.Join(".",field.GetRuntimeId())+"|"+info.AutomationId+"|"+info.Name;
+        if(GetForegroundWindow()!=window || !field.Current.HasKeyboardFocus)throw new Exception("Focus changed.");
+        if(q.op=="dictationTarget")return new {pid=owner,handle=window.ToInt64(),title=Title(window),key=key};
+        if(q.handle!=window.ToInt64()||key!=q.key||q.pid!=owner||String.IsNullOrWhiteSpace(q.text)||q.text.Length>240||
+          q.text.Any(Char.IsControl)||Regex.IsMatch(q.text,@"[\u2028-\u202e\u2066-\u2069]"))
+            throw new Exception("Dictation target or text changed.");
+        var inputs=new List<Input>();
+        foreach(char c in q.text){
+            inputs.Add(new Input{type=1,scan=c,flags=4});
+            inputs.Add(new Input{type=1,scan=c,flags=6});
+        }
+        Guard(window,q);
+        if(new[]{16,17,18,91,92}.Any(k=>(GetAsyncKeyState(k)&0x8000)!=0)||!field.Current.HasKeyboardFocus||
+           !Automation.Compare(AutomationElement.FocusedElement,field)||field.Current.IsPassword)
+            throw new Exception("The field changed or a key is held.");
+        Inject(inputs.ToArray());
+        return new {ok=true};
+    }
     static object Run(Request q) {
+        if(q.op=="dictationTarget"||q.op=="dictationInsert")return Dictation(q);
         if(q.op=="selection"){
             var window=GetForegroundWindow();int owner;
             if(!Allowed(window,out owner))throw new Exception("Choose a supported window.");

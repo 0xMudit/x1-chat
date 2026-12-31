@@ -43,7 +43,7 @@ function wave(pcm){
   h.write('data',36);h.writeUInt32LE(pcm.length,40)
   return Buffer.concat([h,pcm])
 }
-function transcribe(runtime,file,lang,audio,signal){
+function transcribe(runtime,file,lang,audio,signal,dictate=false){
   return new Promise((resolve,reject)=>{
     const cwd=path.join(runtime,'speech')
     const child=spawn(path.join(cwd,'whisper-cli.exe'),['-m',file,'-f','-','-otxt','-of','-','-l',lang==='hi'?'hi':'auto','-nt','-np','-ng','-t','3'],
@@ -56,7 +56,7 @@ function transcribe(runtime,file,lang,audio,signal){
     child.on('close',code=>{
       if(code!==0)return reject(Error('Voice pack unavailable'))
       const words=text.trim().replace(/\s+/g,' ')
-      resolve(!words||/^\[.*\]$/.test(words)?{silence:true}:{text:normalize(words),review:true})
+      resolve(!words||/^\[.*\]$/.test(words)?{silence:true}:{text:dictate?words:normalize(words),review:true})
     })
     child.stdin.end(audio)
   })
@@ -91,7 +91,7 @@ function attach({app,win,register,speech}){
     return {release:task.release,cancel(){controller.abort();task.cancel()},done:task.done.then(async r=>{
       if(!r.pcm)return r
       if(!await validFile(file,pack.files[0]))return {error:'Reinstall the language pack in Settings.'}
-      return transcribe(runtime,file,mode,wave(Buffer.from(r.pcm,'base64')),controller.signal)
+      return transcribe(runtime,file,mode,wave(Buffer.from(r.pcm,'base64')),controller.signal,request.dictate===true)
     })}
   }
 }

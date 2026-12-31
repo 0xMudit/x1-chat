@@ -97,7 +97,7 @@ function intact(file, asset) {
 
 function initUpdater(win,metrics) {
   let state = { status: 'idle' }, busy = false, pending, restart = false
-  const enabled = process.platform === 'win32' && app.isPackaged && !process.env.X1_DESKTOP_SMOKE
+  const enabled = process.platform === 'win32' && app.isPackaged && !process.env.X1_DESKTOP_SMOKE && !app.getVersion().includes('-preview.')
   const transfer={paused:false,controller:null}
   const root = path.dirname(process.execPath)
   const cache = path.join(app.getPath('userData'), 'updates')

@@ -1,0 +1,7 @@
+Optional local search encoder
+all-MiniLM-L6-v2 Q8_0 by Second State
+https://huggingface.co/second-state/All-MiniLM-L6-v2-Embedding-GGUF/tree/544f204f2eaa2d71361ffc74d6df7170285b286a
+Based on sentence-transformers/all-MiniLM-L6-v2
+https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2
+Apache License 2.0 (see Apache-2.0.txt).
+The client downloads this optional quantized model without modification.

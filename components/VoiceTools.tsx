@@ -2,6 +2,31 @@ import {useEffect,useState,useRef} from 'react'
 import {useDesk} from '@/lib/workspace'
 import {say,quiet} from '@/lib/voice'
 import {Button} from './ui/button'
+export function MicTest({disabled=false}:{disabled?:boolean}){
+ const [testing,setTesting]=useState(false)
+ const [message,status]=useState('')
+ const active=useRef(0)
+ useEffect(()=>()=>{active.current++},[])
+ async function check(){
+   const api=window.yuri
+   if(testing||!api)return
+   const id=++active.current
+   setTesting(true);status('Preparing microphone…')
+   const off=api.onReady(()=>{if(id===active.current)status('Listening · speak now for two seconds.')})
+   try{
+     const {peak}=await api.meter()
+     if(id!==active.current)return
+     if(!Number.isFinite(peak))status('Microphone check stopped.')
+     else if(peak<=300)status('Very low input. Check mute, Windows input volume and the selected microphone.')
+     else status('Sound detected · peak '+Math.max(1,Math.round(peak*100/32768))+'%')
+   }catch{if(id===active.current)status('Pause voice and check microphone access in Windows privacy settings.')}
+   finally{off();if(id===active.current)setTesting(false)}
+ }
+ return <div className="flex flex-wrap items-center gap-2 text-xs">
+   <Button type="button" variant="outline" size="sm" disabled={disabled||testing} onClick={()=>void check()}>{testing?'Testing…':'Test mic'}</Button>
+   <span role="status">{message}</span>
+ </div>
+}
 export function VoiceTools({busy,live,review}:{busy:boolean;live:boolean;review:(s:string)=>void}){
  const d=useDesk()
  const [data,set]=useState<{devices:string[];voices:string[];languages:string[]}>({devices:[],voices:[],languages:[]})
@@ -24,10 +49,7 @@ export function VoiceTools({busy,live,review}:{busy:boolean;live:boolean;review:
  <div className="flex items-center gap-2">
  <Button variant="outline" size="sm" disabled={busy||held} onClick={async()=>{if(playing){quiet();play(false);return}play(true);try{await say('Hi! I’m Yuri. What are we working on today?')}finally{play(false)}}}>{playing?'Stop preview':'Preview'}</Button></div>
 
- <div className="flex gap-2"><Button variant="outline" size="sm" disabled={busy||live||held||playing} onClick={async()=>{
- info('Speak for two seconds…')
- try{const {peak}=await window.yuri!.meter();info(peak>300?'Sound detected · peak '+Math.round(peak*100/32768)+'%':'No clear signal. Check the input and permissions.')}catch{info('Microphone unavailable. Try a different input.')}
- }}>Test mic</Button>
+ <div className="flex gap-2"><MicTest disabled={busy||live||held||playing}/>
  <Button size="sm" disabled={busy||live||playing} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);void start()}} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end} onKeyDown={e=>{if(e.key===' '&&!e.repeat)void start()}} onKeyUp={e=>{if(e.key===' ')end()}} onBlur={end}>{held?'Release to review':'Hold to talk'}</Button></div>
  <span role="status">{status||'Windows recognition · '+(data.languages.join(', ')||'checking…')}</span>
 
