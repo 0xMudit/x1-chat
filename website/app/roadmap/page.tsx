@@ -71,14 +71,14 @@ export default function Roadmap() {
         <div className="kicker">Released</div>
         <h2>Available today.</h2>
         <div className="release-grid">
-          <a href={REPO + "/releases/tag/v2.0.2-beta.29"}>
+          <a href={REPO + "/releases/tag/v2.0.2-beta.30"}>
             <span>
               <CheckCircle2 size={18} />
-              Windows · Beta 29
+              Windows · Beta 30
             </span>
-            <h3>Side drafts and Yuri research</h3>
+            <h3>Project search and dictation</h3>
             <p>
-              Edit copies of replies, export Excel tables and separate memories by project. Ask Yuri to compare the prices visible in task tabs.
+              Search by meaning, check code fixes against an example and dictate into supported Windows text fields with Yuri.
             </p>
             <strong>Release notes ↗</strong>
           </a>

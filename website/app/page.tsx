@@ -43,11 +43,13 @@ function Sunrise() {
 
 const features = [
   { icon: WifiOff, title: "Works without Wi-Fi", text: "Download the starter once. Write on the train or study on a flight, even without a signal." },
-  { icon: Images, title: "Ask about a file", text: "Ask about a photo or compare excerpts from up to eight documents. Open a project folder to review code and approve changes one file at a time." },
+  { icon: Images, title: "Ask about a file", text: "Ask about a photo or compare excerpts from up to eight documents. Search project files by meaning, test a JavaScript fix locally and review the diff before saving." },
   { icon: LockKeyhole, title: "Keep your own history", text: "Search drafts and conversations, archive old chats and restore them from the sidebar. Save a favorite prompt or export a chat as text, HTML, Markdown or JSON." },
 ];
 const questions = [
-  ["What’s new in Windows Beta 29?", "Arrange replies in a side draft, recover a chat from Trash and export a table to Excel. In Code, ask about a folder and review changes file by file. Yuri can compare prices in separate task tabs and prepare an editable dictation draft."],
+  ["What’s new in Windows Beta 30?", "Find related passages in a project with optional local semantic search. In Code, check JavaScript or JSON syntax and test a JavaScript fix against an example. In Settings → Yuri, enable Ctrl+Alt+D to dictate into a supported Windows text field."],
+  ["Does project search upload my files?", "Project files stay on your PC. Enabling search by meaning downloads a separate 24 MiB MiniLM model from Hugging Face. Keyword search works without that download. The optional search model is separate from the chat model."],
+  ["How do I dictate outside X1?", "Turn on system-wide dictation in Settings → Yuri. Put the cursor in an editable Windows field, press Ctrl+Alt+D and wait for Listening. Speak a short phrase. Press Ctrl+Alt+D again to insert it or Ctrl+Alt+Y to cancel. The preview expires after 15 seconds. Password fields, terminals and some apps are excluded."],
   ["Can I use a different AI provider?", "Local Qwen is the default. Paste your key in Settings → API models. Check the provider, then choose Find models or enter a model ID. Pick from nine providers or use a custom HTTPS endpoint supporting Chat Completions, Messages or Responses. Your provider receives the current text, selected skill and up to five recent exchanges with that API model. Provider charges may apply. Replies can stream as they arrive. Commands includes local usage estimates and a monthly request limit. Estimates can differ from provider bills. Keys stay in memory by default. You can choose to save a connection with Windows encryption and remove it in Settings."],
   ["What can /cmd do?", "Type /cmd open to choose a Windows folder. Try /cmd dir to list files or /cmd type notes.txt to read a text file. X1 asks before creating a file or folder. Saved chats keep command output."],
   ["How do I control memory?", "On Windows, select Memory on the home screen or open Settings → Chat. Saved chats can remember preferences and up to eight recent questions. Turn on Separate project memories to keep preferences and suggestions within their category. You can review, edit or forget memories at any time. Anyone using the same Windows profile can see these details. Temporary chats skip memory."],
@@ -73,7 +75,7 @@ export default async function Home() {
   return (
     <main id="main-content" tabIndex={-1} className="launch">
       <section className="intro">
-        <a className="release-note" href="#windows"><i />Windows Beta 29 is here<ArrowUpRight size={14} /></a>
+        <a className="release-note" href="#windows"><i />Windows Beta 30 is here<ArrowUpRight size={14} /></a>
         <h1>Your AI. <em>On device.</em></h1>
         <p>Chat offline on your PC or Android phone after one model download. On Windows, talk to Yuri, try 100 skills or bring your own API key and choose a model.</p>
         <PlatformHint/>
@@ -87,9 +89,9 @@ export default async function Home() {
       <section className="voice-tour" id="windows" aria-labelledby="windows-title">
         <div>
           <Sunrise />
-          <div className="kicker">Windows · Beta 29</div>
-          <h2 id="windows-title">From replies to a <em>first draft.</em></h2>
-          <p>Pick the replies you want to keep. Arrange them beside your chat, edit the wording and export a Word document or a slide deck. Your original conversation stays intact.</p>
+          <div className="kicker">Windows · Beta 30</div>
+          <h2 id="windows-title">Say it. <em>See it typed.</em></h2>
+          <p>Enable dictation in Settings → Yuri. Press <strong>Ctrl+Alt+D</strong> in a supported Windows text field, then speak. Check the words and press the shortcut again to insert them. Press Ctrl+Alt+Y to discard.</p>
           <a className="quiet-link" href={release.downloadUrl}><ArrowDownToLine size={17}/> Download for Windows · {release.sizeLabel}</a>
           <a className="quiet-link" href={"/changelog#v"+release.version}>Read the release notes <ArrowUpRight size={15}/></a>
         </div>

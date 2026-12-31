@@ -206,3 +206,14 @@ body{background:radial-gradient(ellipse 52vw 460px at 50% 0,#35232a7d,transparen
 .sample-option svg:last-child {margin-left:auto}
 .sample-option strong {color:var(--ember);font-weight:550}
 .prompt-preview button:hover {background:#ffffff0c}
+
+.feature-sample {min-height:145px;overflow-wrap:anywhere}
+.feature-sample b {display:flex;gap:8px;align-items:center}
+.feature-sample b svg {flex-shrink:0}
+.feature-sample .sample-answer {font-size:1.06rem;line-height:1.5}
+.feature-sample .code-sample {font: .94rem/1.6 ui-monospace,monospace;white-space:pre-wrap}
+.prompt-preview .sample-option {overflow-wrap:anywhere}
+@media(max-width:430px) {
+  .prompt-preview > .starter-switch:first-of-type {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .voice-tour em {white-space:normal}
+}
