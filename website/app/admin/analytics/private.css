@@ -42,3 +42,10 @@
 .private-login p[role]{color:#ffac96;margin-bottom:12px}
 @media(max-width:840px){.private-kpis,.private-grid{grid-template-columns:repeat(2,1fr)}.private-x1 section{padding:16px}.private-x1 .private-head{gap:20px}}
 @media(max-width:560px){.private-grid{grid-template-columns:1fr}.private-kpis{gap:8px}.private-x1{margin-top:1.5rem}.private-chart .private-plot{gap:2px}.private-kpis span{font-size:.75rem}}
+
+.login-steps{display:flex;gap:8px;margin:0 0 22px}
+.login-steps span{flex:1;padding-bottom:9px;border-bottom:2px solid var(--edge);font-size:.8rem}
+.login-steps .is-current{color:var(--ember);border-color:var(--ember)}
+.private-login input:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
+.private-login #code{font-size:1.45rem;letter-spacing:.32em;text-align:center}
+.private-login button.restart-login{background:none;color:var(--text);border:1px solid var(--edge)}

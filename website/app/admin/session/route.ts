@@ -1,17 +1,29 @@
 import { NextResponse } from "next/server"
-import { cookieName, lifetime, unlock } from "@/lib/metrics.mjs"
+import { begin, cookieName, lifetime, pendingName } from "@/lib/metrics.mjs"
+import { cookies } from "next/headers"
 
 export async function POST(req:Request) {
   const url=new URL(req.url)
   if (req.headers.get("origin")!==url.origin ||
       req.headers.get("content-type")?.split(";")[0]!=="application/x-www-form-urlencoded" ||
-      Number(req.headers.get("content-length") || Infinity)>512) return new Response(null,{status:403})
+      Number(req.headers.get("content-length") || Infinity)>4096) return new Response(null,{status:403})
   const form=new URLSearchParams(await req.text())
-  const logout=form.get("action")==="out"
-  let token=null
-  try { if (!logout) token=await unlock(form.get("password")) } catch { return new Response("Owner access unavailable",{status:503}) }
-  const reply=NextResponse.redirect(new URL("/admin/analytics"+(!token&&!logout?"?denied=1":""),url),303)
-  reply.headers.set("Cache-Control","private, no-store")
-  reply.cookies.set(cookieName,token||"",{httpOnly:true,secure:true,path:"/",sameSite:"strict",maxAge:token?lifetime:0})
-  return reply
+  const action=form.get("action")
+  const pending=cookies().get(pendingName)?.value
+  function redirect(error="",challenge="",session=""){
+    const reply=NextResponse.redirect(new URL("/admin/analytics"+(error?"?error="+error:""),url),303)
+    reply.headers.set("Cache-Control","private, no-store")
+    const opts={httpOnly:true,secure:true,path:"/",sameSite:"lax" as const}
+    reply.cookies.set(cookieName,session,{...opts,maxAge:session?lifetime:0})
+    if(challenge!==pending || !challenge)reply.cookies.set(pendingName,challenge,{...opts,maxAge:challenge?600:0})
+    return reply
+  }
+  try {
+    if(action==="out")return redirect()
+    if(action==="start"){
+      const result=await begin(form.get("email"),form.get("password"))
+      return /^[a-f0-9]{64}$/.test(result)?redirect("",result):redirect(result)
+    }
+    return redirect("invalid")
+  } catch {return redirect("unavailable",pending)}
 }

@@ -71,14 +71,14 @@ export default function Roadmap() {
         <div className="kicker">Released</div>
         <h2>Available today.</h2>
         <div className="release-grid">
-          <a href={REPO + "/releases/tag/v2.0.2-beta.26"}>
+          <a href={REPO + "/releases/tag/v2.0.2-beta.27"}>
             <span>
               <CheckCircle2 size={18} />
-              Windows · Beta 26
+              Windows · Beta 27
             </span>
-            <h3>Write while X1 opens</h3>
+            <h3>Optional usage statistics</h3>
             <p>
-              Start a draft in the launch window, jump through long chats and use an API in a second conversation while a local reply runs. Yuri can prepare for the next English voice command.
+              Choose whether to share daily usage and reliability statistics. Sharing is off by default. Change your choice in Settings → Privacy.
             </p>
             <strong>Release notes ↗</strong>
           </a>
