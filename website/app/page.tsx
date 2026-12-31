@@ -44,13 +44,13 @@ function Sunrise() {
 const features = [
   { icon: WifiOff, title: "Works without Wi-Fi", text: "Download the starter once. Write on the train or study on a flight, even without a signal." },
   { icon: Images, title: "Ask about a file", text: "Ask about a photo or compare excerpts from up to eight documents. Open a project folder to review code and approve changes one file at a time." },
-  { icon: LockKeyhole, title: "Keep your own history", text: "Search and pin conversations on your computer. Save a favorite prompt or export a chat as text, HTML, Markdown or JSON." },
+  { icon: LockKeyhole, title: "Keep your own history", text: "Search drafts and conversations, archive old chats and restore them from the sidebar. Save a favorite prompt or export a chat as text, HTML, Markdown or JSON." },
 ];
 const questions = [
-  ["What’s new in Windows Beta 28?", "A sunrise shows the version and progress as X1 opens. Model downloads can resume after interruptions. Backups keep chat branches and can include category instructions. Stopping Yuri cancels pending requests without undoing actions already completed."],
+  ["What’s new in Windows Beta 29?", "Arrange replies in a side draft, recover a chat from Trash and export a table to Excel. In Code, ask about a folder and review changes file by file. Yuri can compare prices in separate task tabs and prepare an editable dictation draft."],
   ["Can I use a different AI provider?", "Local Qwen is the default. Paste your key in Settings → API models. Check the provider, then choose Find models or enter a model ID. Pick from nine providers or use a custom HTTPS endpoint supporting Chat Completions, Messages or Responses. Your provider receives the current text, selected skill and up to five recent exchanges with that API model. Provider charges may apply. Replies can stream as they arrive. Commands includes local usage estimates and a monthly request limit. Estimates can differ from provider bills. Keys stay in memory by default. You can choose to save a connection with Windows encryption and remove it in Settings."],
   ["What can /cmd do?", "Type /cmd open to choose a Windows folder. Try /cmd dir to list files or /cmd type notes.txt to read a text file. X1 asks before creating a file or folder. Saved chats keep command output."],
-  ["How do I control memory?", "On Windows, select Memory on the home screen or open Settings → Chat. Saved chats can remember preferences and up to eight recent questions. Review, correct, pause or clear them at any time. Anyone using the same Windows profile can see these details. Temporary chats skip memory."],
+  ["How do I control memory?", "On Windows, select Memory on the home screen or open Settings → Chat. Saved chats can remember preferences and up to eight recent questions. Turn on Separate project memories to keep preferences and suggestions within their category. You can review, edit or forget memories at any time. Anyone using the same Windows profile can see these details. Temporary chats skip memory."],
   ["What goes online when I search?", "You can review the provider and query before sending. Wikipedia receives topics and Google News receives news queries. For a research brief, type /research followed by a topic. The approved topic goes to Wikipedia, Crossref and Google News. For personal, non-commercial weather lookups, Open-Meteo receives the city and its coordinates. Automatic weather is optional. These searches do not send your full chat or local memory."],
   ["Can I switch chats during a reply?", "Yes. A reply keeps running when you switch chats. Other local replies wait their turn. Drag chats into categories and give each category its own instructions."],
   ["How do I try a plugin?", "Open Plugins, enable Microsoft Learn and type @Learn What is DNS? in chat. You can remember approval for supported lookups in saved chats. To reset it, choose Ask every time in Settings → Connections. Microsoft Learn, Cloudflare Docs and DeepWiki work without an API key. Other services may require an access token. Plugins use the internet."],
@@ -73,7 +73,7 @@ export default async function Home() {
   return (
     <main id="main-content" tabIndex={-1} className="launch">
       <section className="intro">
-        <a className="release-note" href="#windows"><i />Windows Beta 28 is here<ArrowUpRight size={14} /></a>
+        <a className="release-note" href="#windows"><i />Windows Beta 29 is here<ArrowUpRight size={14} /></a>
         <h1>Your AI. <em>On device.</em></h1>
         <p>Chat offline on your PC or Android phone after one model download. On Windows, talk to Yuri, try 100 skills or bring your own API key and choose a model.</p>
         <PlatformHint/>
@@ -87,9 +87,9 @@ export default async function Home() {
       <section className="voice-tour" id="windows" aria-labelledby="windows-title">
         <div>
           <Sunrise />
-          <div className="kicker">Windows · Beta 28</div>
-          <h2 id="windows-title">Keep your <em>place.</em></h2>
-          <p>If the local model stops, X1 keeps your workspace open while it tries to reconnect. You decide whether to retry your message. Back up your chats with their branches, bookmarks and images.</p>
+          <div className="kicker">Windows · Beta 29</div>
+          <h2 id="windows-title">From replies to a <em>first draft.</em></h2>
+          <p>Pick the replies you want to keep. Arrange them beside your chat, edit the wording and export a Word document or a slide deck. Your original conversation stays intact.</p>
           <a className="quiet-link" href={release.downloadUrl}><ArrowDownToLine size={17}/> Download for Windows · {release.sizeLabel}</a>
           <a className="quiet-link" href={"/changelog#v"+release.version}>Read the release notes <ArrowUpRight size={15}/></a>
         </div>
