@@ -7,7 +7,8 @@ type Plugin = {service:string;host:string;tool?:string;enabled?:boolean}
 
 const napolean:Plugin={service:'Napolean',host:'Local PC tasks · Apps, files and web'}
 export function suggestions(plugins:Plugin[],filter:string,offerPC:boolean){
-  const choices=offerPC?[napolean,...plugins.filter(p=>!/^napole[ao]n$/i.test(p.service))]:plugins
+  const external=plugins.filter(p=>p.enabled!==false&&!/^napole[ao]n$/i.test(p.service))
+  const choices=offerPC?[napolean,...external]:external
   return choices.filter(p=>p.service.toLowerCase().includes(filter)||(p===napolean&&'napoleon'.startsWith(filter)))
 }
 
@@ -83,13 +84,17 @@ export function usePlugins(ref:RefObject<HTMLTextAreaElement|null>){
     if(!token||e.nativeEvent.isComposing)return false
     if(e.key==='Escape')close()
     else if(e.key==='ArrowDown'||e.key==='ArrowUp')select((index+(e.key==='ArrowDown'?1:-1)+matches.length+1)%(matches.length+1))
-    else if((e.key==='Enter'&&!e.shiftKey)||e.key==='Tab')choose(matches[index])
+    else if((e.key==='Enter'&&!e.shiftKey)||e.key==='Tab'){
+      // A mistyped mention must not open Settings when the user tries to send.
+      if(!matches.length && token.filter){close();return false}
+      choose(matches[index])
+    }
     else return false
     e.preventDefault()
     return true
   }
   const panel=token&&createPortal(
-    <div ref={menu} className="plugin-popup" style={style} role="listbox" id="plugin-options" aria-label="Plugins"
+    <div ref={menu} className="plugin-popup" style={style} role="listbox" id="plugin-options" aria-label={offerPC?"Assistant and plugins":"Plugins"}
       onMouseDown={e=>e.preventDefault()}>
       <div className="px-3 py-1.5 text-xs text-muted-foreground">{matches.length?(offerPC?'Assistant & plugins':'Enabled plugins'):plugins.length?'No matching plugins':'No enabled plugins'}</div>
       {matches.map((item,i)=><button key={item.service} type="button" tabIndex={-1} role="option" id={'plugin-'+i}

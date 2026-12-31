@@ -2,7 +2,7 @@
 
 **Chat with a local model. Ask Yuri to help across Windows apps.** Draft a reply, ask about an image or move text between two windows you approve. Local chat works without an account, API key or Ollama.
 
-[Windows Beta 31](https://x1-chat-0x-mudit.vercel.app/download) · [Android Beta 2](https://x1-chat-0x-mudit.vercel.app/download#android) · [Build from source](#build-from-source-on-windows-x64) · [Roadmap](https://x1-chat-0x-mudit.vercel.app/roadmap) · [Discussions](https://github.com/0xMudit/x1-chat/discussions)
+[Windows Beta 32](https://x1-chat-0x-mudit.vercel.app/download) · [Android Beta 2](https://x1-chat-0x-mudit.vercel.app/download#android) · [Build from source](#build-from-source-on-windows-x64) · [Roadmap](https://x1-chat-0x-mudit.vercel.app/roadmap) · [Discussions](https://github.com/0xMudit/x1-chat/discussions)
 
 [![Watch Hey Yuri, a 30-second Windows demo](website/public/yuri-poster.jpg)](https://x1-chat-0x-mudit.vercel.app/#watch-yuri)
 
@@ -19,6 +19,12 @@ Start with [a screen reader label for Yuri](https://github.com/0xMudit/x1-chat/i
 ## Android Beta 2 · In-place updates
 
 [Download Android 0.5.2](https://x1-chat-0x-mudit.vercel.app/download/android). Install it over public Beta 1 without uninstalling. Future updates can download on unmetered networks. Android may ask you to confirm installation. Open Settings to manage downloads, installation and optional usage statistics.
+
+## Beta 32 · Ask @Napolean
+
+Type **@** at the start of a chat, choose **Napolean** and describe the task. Try **@Napolean Find PDFs over 10 MB in Documents**. You can also ask for several apps at once. Plans generated from unfamiliar wording use the local model and require review. No plugin account is needed.
+
+[Beta 32 examples and limits](docs/beta32.md)
 
 ## Beta 31 · Napolean for Windows
 

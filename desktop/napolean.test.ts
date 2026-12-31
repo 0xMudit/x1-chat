@@ -143,7 +143,7 @@ it('routes leading mentions before plugin matching',async()=>{
   expect(plan('@Napolean @Notion read my data')).toMatchObject({error:expect.any(String)})
   expect(plan('@Napolean')).toMatchObject({error:expect.any(String)})
   expect(plan('Email me@Napolean.com')).toBeUndefined()
-  expect(plan('@Other ask @Napolean about this')).toBeUndefined()
+  expect(plan('@Other ask @Napolean about this')).toMatchObject({error:expect.any(String)})
   expect(plan('@NapoleanHelper open Calculator')).toBeUndefined()
 })
 it('validates generated actions, limits web disclosure and aborts planning',async()=>{
@@ -156,4 +156,14 @@ it('validates generated actions, limits web disclosure and aborts planning',asyn
   expect(()=>validate('Google cats','["search the web for dogs"]')).toThrow()
   expect(()=>validate('Find PDFs over 12 MB in Documents','["find PDFs over 1 MB in Documents"]')).toThrow()
   await expect(propose(goal,{},AbortSignal.abort())).rejects.toThrow()
+})
+
+it('rejects scope changes, swapped size units and reversed filters in generated plans',()=>{
+  const task='I need PDFs over 10 MB in Downloads'
+  expect(validate(task,'["find PDFs over 10 MB in Downloads"]').steps).toHaveLength(1)
+  for(const query of ['find PDFs under 10 MB in Downloads','find PDFs over 10 GB in Downloads','find files over 10 MB in Downloads','find PDFs over 10 MB in Documents']){
+    expect(()=>validate(task,JSON.stringify([query]))).toThrow()
+  }
+  expect(()=>validate('a painting','["open Paint"]')).toThrow()
+  expect(plan('@Notion ask @Napolean open Paint')).toMatchObject({error:expect.any(String)})
 })

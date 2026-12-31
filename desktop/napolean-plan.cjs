@@ -19,7 +19,7 @@ function files(s) {
   const bytes=n?Number(n)*(/ib$/i.test(unit)?1024:1000)**factor:0
   if(!Number.isFinite(bytes)||bytes>Number.MAX_SAFE_INTEGER)return {error:'Use a smaller size filter.'}
   const compare=/at least/i.test(op)?'ge':/at most/i.test(op)?'le':/below|less|smaller|under/i.test(op)?'lt':op?'gt':'ge'
-  return {scope:'files',folder,extensions:fileTypes[type[1].toLowerCase()],compare,bytes,filter:filters[0]?.[0]||''}
+  return {scope:'files',folder,fileType:type[1].toLowerCase(),extensions:fileTypes[type[1].toLowerCase()],compare,bytes,filter:filters[0]?.[0]||''}
 }
 function single(s){
   const lower=s.toLowerCase()
@@ -45,7 +45,11 @@ function plan(text){
   if(typeof text!=='string')return
   const input=text.trim()
   const match=mention.exec(input)
-  if(!match)return direct(text)
+  if(!match){
+    if(/(?:^|\s)@napole[ao]n(?=$|[\s,:])/i.test(input) && /(?:^|\s)@[\w-]+/.test(input.replace(/@napole[ao]n(?=$|[\s,:])/i,'')))
+      return {error:'Send Napolean and other plugin requests in separate messages.'}
+    return direct(text)
+  }
   const goal=input.slice(match[0].length).trim()
   if(!goal)return {error:'Describe a task after @Napolean. '+help}
   if(goal.length>480||/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(goal))return {error:'Use one line with up to 480 characters for a Napolean task.'}

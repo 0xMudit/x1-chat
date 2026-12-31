@@ -17,13 +17,14 @@ function validate(goal,raw){
   const commands=JSON.parse(raw.trim().replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/gi,''))
   if(!Array.isArray(commands)||!commands.length||commands.length>4)throw Error('Invalid plan')
   const steps=[],lines=[]
+  const named=value=>input.split(/[^a-z0-9]+/).includes(value) || (value==='file explorer'&&/\bfile explorer\b/.test(input))
   for(const cmd of commands){
     if(typeof cmd!=='string'||cmd.length>220||/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(cmd))throw Error('Invalid command')
     const result=plan('/napolean '+cmd)
     const step=result?.steps?.[0]
     if(result?.steps?.length!==1||!step||step.delegate||step.report)throw Error('Unsupported command')
     if(step.scope==='apps'){
-      if(!input.includes(step.target)||steps.some(s=>s.target===step.target))throw Error('Unexpected app')
+      if(!named(step.target)||steps.some(s=>s.target===step.target))throw Error('Unexpected app')
       lines.push('Open '+step.target)
     }else if(step.scope==='web'){
       const query=new URL(step.url).searchParams.get('q')
@@ -31,9 +32,14 @@ function validate(goal,raw){
         !/\b(?:online|web|internet|google)\b/i.test(goal))throw Error('Unexpected web request')
       lines.push('Search Google in your default browser for “'+query+'”')
     }else if(step.scope==='files'){
-      if(!input.includes(step.folder)||!/\b(files?|pdfs?|images?|photos?|videos?|zips?|documents?)\b/i.test(input))throw Error('Unexpected search')
-      const numbers=s=>s.match(/\d+(?:\.\d+)?/g)?.join(',')||''
-      if(numbers(input)!==numbers(step.filter))throw Error('Check size')
+      const kind=/\b(pdf|image|photo|video|zip|document|file)s?\b/i.exec(input.replace(step.folder,''))
+      if(!named(step.folder)||kind?.[1]!==step.fileType)throw Error('Unexpected search')
+      const size=s=>(s.match(/\d+(?:\.\d+)?\s*(?:bytes?|[kmg]i?b|kilobytes?|megabytes?|gigabytes?)\b/gi)||[]).join(',').toLowerCase().replace(/\s/g,'')
+      if(size(input)!==size(step.filter)||(!step.filter&&/\d/.test(input)))throw Error('Check size')
+      if(step.filter){
+        const lower=/\b(?:under|below|less than|smaller than|at most)\b/.test(input)
+        if(lower!==(step.compare==='lt'||step.compare==='le'))throw Error('Check comparison')
+      }
       lines.push('Search '+step.folder+' for '+(step.extensions.join(', ')||'all files')+' '+step.filter)
     }else throw Error('Unknown action')
     steps.push(step)

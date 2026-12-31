@@ -16,3 +16,13 @@ it('suggests Napolean ahead of enabled plugins without a network connection',()=
   expect(suggestions([notion],'no',true)).toEqual([notion])
   expect(suggestions([notion],'',false)).toEqual([notion])
 })
+
+it('keeps the complete built-in mention available with no connections and no duplicate names',()=>{
+  for(const text of ['@Napolean','@NAPOLEAN','  @napolean','@Napoleon']){
+    const token=mentionAt(text,text.length)!
+    expect(suggestions([],token.filter,true).map(p=>p.service)).toEqual(['Napolean'])
+    expect(suggestions([{service:'Napolean',host:'example.org'}],token.filter,true)).toHaveLength(1)
+  }
+  expect(suggestions([{service:'Napoleon',host:'example.org'}],'nap',false)).toEqual([])
+  expect(suggestions([{service:'Test',host:'example.org',enabled:false}],'',true)).toHaveLength(1)
+})

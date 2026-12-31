@@ -48,7 +48,7 @@ export function NapoleanAccess({initial,close}:{initial?:boolean;close:()=>void}
           <input type="checkbox" className="mt-1 size-4 accent-primary" disabled={!ready||busy} checked={values[key]} onChange={e=>change({...values,[key]:e.target.checked})}/>
         </label>)}
       </div>
-      <p className="text-xs leading-5 text-muted-foreground">Try “Find PDFs over 10 MB in Documents”. Results stay in the chat. Use Temporary chat for private searches. Microphone and screen sharing stay separate.</p>
+      <p className="text-xs leading-5 text-muted-foreground">Try “@Napolean Find PDFs over 10 MB in Documents”. Results stay in the chat. Use Temporary chat for private searches. Microphone and screen sharing stay separate.</p>
       {error&&<p role="alert">{error}</p>}
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="ghost" disabled={busy} onClick={dismiss}>{initial?'Skip':'Cancel'}</Button>
