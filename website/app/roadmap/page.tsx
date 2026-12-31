@@ -71,14 +71,14 @@ export default function Roadmap() {
         <div className="kicker">Released</div>
         <h2>Available today.</h2>
         <div className="release-grid">
-          <a href={REPO + "/releases/tag/v2.0.2-beta.31"}>
+          <a href={REPO + "/releases/tag/v2.0.2-beta.32"}>
             <span>
               <CheckCircle2 size={18} />
-              Windows · Beta 31
+              Windows · Beta 32
             </span>
-            <h3>Napolean and API switching</h3>
+            <h3>One slash menu</h3>
             <p>
-              Find files, run a task across named Windows apps and switch between local and API models from the prompt.
+              Start a message with / to choose Napolean, a plugin, a skill or a chat command. Review locally suggested steps before running them.
             </p>
             <strong>Release notes ↗</strong>
           </a>

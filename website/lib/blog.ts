@@ -258,10 +258,10 @@ const posts: Post[] = [
         type: "p",
         text: "Plugins let X1 Chat ask a service a question using its own tools. The design goal is boring on purpose: one tool per plugin, text in, text out, and a review step before anything is sent.",
       },
-      { type: "h2", text: "How the @ sign works" },
+      { type: "h2", text: "Choose a plugin with /" },
       {
         type: "p",
-        text: "Open Plugins in the sidebar and enable a service. In chat, type @ and choose the destination. Write the request, check the destination and the text, then approve it. The reply comes back into the conversation like any other message.",
+        text: "Open Plugins in the sidebar and enable a service. In Windows Beta 32, start a message with / and choose a plugin. Try /learn What is DNS? after enabling Microsoft Learn. Write the request, check the destination and the text, then approve it. The reply comes back into the conversation like any other message.",
       },
       { type: "h2", text: "The three that need no key" },
       {

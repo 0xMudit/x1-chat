@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowUpLeft, Sparkles, RotateCcw, AudioLines, FileSearch, CodeXml, Check } from "lucide-react";
+import { ArrowUpLeft, Sparkles, RotateCcw, AudioLines, FileSearch, Puzzle, CodeXml, Check } from "lucide-react";
 
 const examples = {
   Write: [
@@ -21,11 +21,17 @@ const examples = {
   ],
 };
 const demos = {
+  Plugins: {
+    icon: Puzzle, title: "Ask Microsoft Learn", input: "/learn What is DNS?",
+    action: "Show sample answer", result: "Microsoft Learn · Example",
+    output: "DNS translates domain names into IP addresses so your browser can find a website.",
+    hint: "In X1, enable Microsoft Learn in Plugins. Only the text after the command goes to the service.",
+  },
   Napolean: {
-    icon: FileSearch, title: "Try a file search", input: "Find PDFs over 10 MB in Documents, then save the report to Downloads.",
+    icon: FileSearch, title: "Try a slash command", input: "/napolean Find PDFs over 10 MB in Documents",
     action: "Show sample results", result: "Found 2 matching files",
     output: "24.8 MB    Portfolio.pdf\n12.3 MB    Design brief.pdf",
-    hint: "Example only. In X1, review the list and approve saving a new report in Downloads.",
+    hint: "Sample files only. In X1, type / and choose Napolean to search your own PC.",
   },
   Dictate: {
     icon: AudioLines, title: "Yuri heard", input: "Move the design review to Friday at three.",
@@ -58,7 +64,7 @@ export default function PromptPreview() {
     <div className="windows-examples prompt-preview">
       <h3>Try a sample</h3>
       <div className="starter-switch" role="group" aria-label="Preview a feature">
-        {(["Napolean", "Dictate", "Search", "Debug", "Skills"] as const).map(name =>
+        {(["Napolean", "Plugins", "Skills", "Dictate", "Search", "Debug"] as const).map(name =>
           <button key={name} aria-pressed={mode === name} onClick={()=>{pick(name); finish(false); select(null)}}>{name}</button>
         )}
       </div>
