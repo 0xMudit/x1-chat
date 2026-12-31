@@ -195,7 +195,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
     let count = sources.length
     try {
       for (const f of Array.from(files)) {
-        if (/\.(txt|md|csv|pdf|log)$/i.test(f.name)) {
+        if (/\.(txt|md|csv|pdf|log|jsonl|ndjson)$/i.test(f.name)) {
           if (count >= 8) {
             errors.push(`${f.name}: attach up to eight documents.`)
             continue
@@ -210,7 +210,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
           continue
         }
         if (!ALLOWED_IMAGE_TYPES.includes(f.type)) {
-          errors.push(`${f.name}: choose PDF, TXT, Markdown, CSV or an image.`)
+          errors.push(`${f.name}: choose PDF, TXT, Markdown, CSV, JSONL or an image.`)
           continue
         }
         if (f.size > MAX_IMAGE_BYTES) {
@@ -427,7 +427,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
             id="image-upload"
             ref={fileInputRef}
             type="file"
-            accept="image/*,.txt,.pdf,.md,.log,.csv"
+            accept="image/*,.txt,.pdf,.md,.log,.csv,.jsonl,.ndjson"
             multiple
             className="hidden"
             onChange={e => { if (e.target.files) void addImages(Array.from(e.target.files)); e.target.value='' }}

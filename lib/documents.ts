@@ -1,3 +1,18 @@
+function parseJsonLines(text:string):string[]{
+ const pages:string[]=[]
+ const lines=text.split(/\r?\n/)
+ for(let i=0;i<lines.length;i++){
+   const raw=lines[i]
+   if(/^[ \t\r]*$/.test(raw))continue
+   try{
+     JSON.parse(raw)
+   }catch{
+     throw Error(`Invalid JSON Lines record on line ${i+1}.`)
+   }
+   pages.push(raw.trim())
+ }
+ return pages
+}
 export type SourceFile={name:string;pages:string[]}
 export async function extract(file:File):Promise<SourceFile>{
  if(file.size>12*1024*1024)throw Error('Choose a document smaller than 12 MB.')
@@ -18,7 +33,7 @@ export async function extract(file:File):Promise<SourceFile>{
      : bytes[0]===0xfe && bytes[1]===0xff ? 'utf-16be' : 'utf-8'
    const text=new TextDecoder(encoding).decode(bytes)
    if(text.length>800000||text.includes('\0'))throw Error('Use a UTF-8 or BOM-marked UTF-16 text document with at most 800,000 characters.')
-   pages=[text]
+   pages=/\.(jsonl|ndjson)$/i.test(file.name) ? parseJsonLines(text) : [text]
  }
  if(!pages.some(p=>p.trim()))throw Error('No readable text. Scanned PDFs need OCR first.')
  return {name:file.name,pages}
