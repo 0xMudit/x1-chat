@@ -218,7 +218,7 @@ export function useGenerate() {
   async function send(text: string, images: string[], localOnly = false) {
     const store = useStore.getState()
     const api=activeApi(store.activeId)
-    if ((!store.online && !api && !napoleanPlan(text) && !/^\/cmd(?:\s|$)/i.test(text)) || store.changingModel || store.replies[store.activeId||'']) return
+    if ((!store.online && !api && !pluginRequest(text) && !napoleanPlan(text) && !/^\/cmd(?:\s|$)/i.test(text)) || store.changingModel || store.replies[store.activeId||'']) return
     const { chats, activeId, settings } = store
 
     if(activeId && store.failedChats.includes(activeId))return
@@ -453,7 +453,7 @@ export function useGenerate() {
     const chat = store.chats.find(c => c.id === store.activeId)
     const api=activeApi(store.activeId)
     if (!chat || store.replies[chat.id] || store.changingModel || (!api && !store.online)) return
-    if(napoleanPlan(chat.messages.at(-2)?.content||'') || /^\/cmd(?:\s|$)/i.test(chat.messages.at(-2)?.content||''))return
+    if(pluginRequest(chat.messages.at(-2)?.content||'') || napoleanPlan(chat.messages.at(-2)?.content||'') || /^\/cmd(?:\s|$)/i.test(chat.messages.at(-2)?.content||''))return
     if(api && !canRetryApi(api,chat.messages)){
       await notify('This reply was made elsewhere','Send a new message to use this API model. Your earlier conversation stays private.')
       return

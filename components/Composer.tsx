@@ -98,7 +98,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
   useEffect(()=>{isDesktop(!!window.yuri?.apiModels)},[])
   const temporary=!!activeId?.startsWith('temp-')
   const task=napoleanPlan(searchText)
-  const online=localReady||!!api||!!task||/^\/(?:local|api)$/i.test(searchText)||/^\/cmd(?:\s|$)/i.test(searchText)
+  const online=localReady||!!api||!!task||!!pluginRequest(searchText)||/^\/(?:local|api)$/i.test(searchText)||/^\/cmd(?:\s|$)/i.test(searchText)
   const lookup = lookupRequest(searchText)
   const autoWeather = useDesk(d=>d.autoWeather)
   const [hasText, setHasText] = useState(false)
