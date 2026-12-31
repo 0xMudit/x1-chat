@@ -125,12 +125,13 @@ async function createWindow(url) {
   // Keep the restore size, but start maximized on the first visible launch.
   // Maximizing a hidden window can show it, so defer that step for --tray.
   if (trayLaunch) mainWindow.once('show', () => mainWindow?.maximize())
-  require('./updater.cjs').initUpdater(mainWindow)
+  const metrics = !smoke ? require('./analytics-ipc.cjs').attach(mainWindow,url) : null
+  require('./updater.cjs').initUpdater(mainWindow,metrics)
   if(!smoke)void engine.initialized.then(ready=>{
     if(ready && !quitting && mainWindow)require('./quick.cjs').attach(mainWindow,url)
   })
   mainWindow.setMaxListeners(32)
-  const yuri = require('./yuri.cjs').attachYuri(mainWindow, url, engine)
+  const yuri = require('./yuri.cjs').attachYuri(mainWindow, url, engine, metrics)
   if(yuri) {
     require('./resident.cjs').resident(mainWindow,url,yuri,path.join(projectRoot,'public/icons/icon-192.png'))
   }

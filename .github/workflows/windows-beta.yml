@@ -124,14 +124,13 @@ jobs:
           if ($files.Count -ne 5) { throw 'Missing release assets' }
           $assets = @($files.FullName)
           $notes = @'
-          ## Beta 26 · Start writing sooner
+          ## Beta 27 · Optional usage statistics
 
-          - Start a draft in the Windows startup window. Your text carries into the new chat for review. Nothing is sent automatically.
-          - On repeat launches, read conversations while the local model starts. Scroll through earlier messages in smaller groups and jump back to the latest reply.
-          - Use an API model in another chat while a local reply is running. Each request keeps its own destination. Temporary chats stay local.
-          - PCs with up to 8 GiB of RAM default to automatic idle release unless you saved a preference. Typing a local prompt can wake the model early without forwarding your text.
-          - Yuri can prepare the next English voice turn during a live session. Preparation does not open the microphone.
-          - Beta 25 installations can receive a small patch when the installed files match. Quit normally after staging or choose Restart to update. The updater reuses both local model files.
+          - Usage sharing is off by default. Choose Settings → Privacy to opt in or turn it off at any time. No account is required.
+          - A random installation ID helps count active installations. Daily summaries cover app version, platform, startup time, model categories, Yuri use, update outcomes and crash indicators. Analytics exclude prompts, replies, files, recordings and API keys.
+          - Reports go to X1 Chat and Supabase. Daily summaries expire after 90 days and inactive installation IDs after 365 days. Turning sharing off removes the local ID.
+          - Includes improvements to streaming replies, image-only questions and recovery when chat history fails to render.
+          - Beta 26 installations can apply a smaller patch when installed files match. Quit normally after staging or choose Restart to update. Both local model files are reused.
 
           For a new Windows x64 installation, download the **X1-Chat-Setup** executable and check SHA256SUMS.txt. Windows may show an unknown publisher warning.
           '@

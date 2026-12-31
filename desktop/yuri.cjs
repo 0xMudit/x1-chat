@@ -140,7 +140,7 @@ function wakeResult(result, prefix='hey yuri') {
   return {awake:phrase===prefix,stop:phrase==='stop listening'||phrase==='stop yuri'}
 }
 
-function attachYuri(win, url, engine) {
+function attachYuri(win, url, engine, metrics) {
   if (process.platform !== 'win32') return
   const { app, shell, ipcMain } = require('electron')
   const dialog = require('./popup.cjs')
@@ -154,6 +154,7 @@ function attachYuri(win, url, engine) {
     ipcMain.handle(channel,async (event,arg)=>{
       if (event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame ||
           new URL(event.senderFrame.url).origin !== url) throw Error('Invalid window')
+      if(['run','task','execute'].includes(operation))metrics?.update('yuri')
       return fn(arg)
     })
     channels.push(channel)
@@ -247,7 +248,8 @@ function attachYuri(win, url, engine) {
   register('listen',async ()=>{
     if (!win.isFocused() && !session.live()) return {error:'Focus X1 Chat to listen.'}
     try {
-      const result=await voice({mode:'listen',commands:commands.concat(session.labels())})
+      metrics?.update('yuri')
+        const result=await voice({mode:'listen',commands:commands.concat(session.labels())})
       if (result.error || result.silence) return result
       const confidence=Number(result.confidence)
       return {text:result.text, review:!Number.isFinite(confidence) || confidence < (result.grammar === 'commands' ? 0.55 : 0.78) ||

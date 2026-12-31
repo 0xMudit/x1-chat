@@ -24,6 +24,7 @@ export interface X1UpdaterApi {
 
 declare global {
   interface Window {
+    x1Metrics?: { consent(on?:boolean):Promise<boolean>; model(id:string):void }
     x1Updater?: X1UpdaterApi
   }
 }

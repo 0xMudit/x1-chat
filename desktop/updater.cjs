@@ -95,7 +95,7 @@ function intact(file, asset) {
   } finally { fs.closeSync(fd) }
 }
 
-function initUpdater(win) {
+function initUpdater(win,metrics) {
   let state = { status: 'idle' }, busy = false, pending, restart = false
   const enabled = process.platform === 'win32' && app.isPackaged && !process.env.X1_DESKTOP_SMOKE
   const transfer={paused:false,controller:null}
@@ -175,6 +175,7 @@ function initUpdater(win) {
       console.warn('[x1] Update check:', err.message)
       if(transfer.paused){show({...state,status:'paused'});return}
       if (version || requested) {
+        if(version)metrics?.update('failed')
         show({status:'error',version,error:!version
           ? 'Could not check GitHub. Check your connection and try again.'
           : err.message.startsWith('Free 3 GB') ? err.message
@@ -218,9 +219,9 @@ function initUpdater(win) {
       const child = spawn(pending.file, restart ? ['/S','--force-run'] : ['/S'], {
         detached:true, stdio:'ignore', windowsHide:true, cwd: cache
       })
-      child.on('error', err => console.warn('[x1] Installer launch:', err.message))
+      child.on('error', err => {metrics?.update('failed');console.warn('[x1] Installer launch:', err.message)})
       child.unref()
-    } catch (err) { console.warn('[x1] Update skipped:', err.message) }
+    } catch (err) { metrics?.update('failed');console.warn('[x1] Update skipped:', err.message) }
   })
 }
 
