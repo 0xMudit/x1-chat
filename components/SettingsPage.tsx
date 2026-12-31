@@ -87,7 +87,7 @@ function updateChat(change: Partial<Settings>) {
 }
 
 function Personalization() {
-  const { suggestions, memoryOn, memories, autoWeather, learnSuggestions, promptHistory, reviewMemory } = useDesk()
+  const { projectMemory,recallPrompts,compressHistory,folders,suggestions, memoryOn, memories, autoWeather, learnSuggestions, promptHistory, reviewMemory } = useDesk()
   const without=(text:string)=>promptHistory.filter(p=>p.text.toLowerCase()!==text.toLowerCase())
   return <>
     <h3>Personalization</h3>
@@ -96,11 +96,17 @@ function Personalization() {
       hint="Press Tab to complete a draft or Esc to dismiss suggestions."/>
     <Toggle title="Local memory" value={memoryOn} change={memoryOn=>saveDesk({memoryOn})}
       hint="Use preferences and up to eight recent questions in saved chats. Temporary chats always skip memory."/>
-    <Toggle title="Review new memories" hint="Ask before remembering preferences. Skip automatic question memories. Prompt suggestions have separate controls." value={reviewMemory} change={reviewMemory=>saveDesk({reviewMemory})}/>
+    <Toggle title="Separate project memories" value={projectMemory} change={projectMemory=>saveDesk({projectMemory})}
+      hint="Use memories and suggestions only from chats in this category. Moving a chat moves its memories. Uncategorized chats share a space."/>
+    <Toggle title="Related prompts" value={recallPrompts} change={recallPrompts=>saveDesk({recallPrompts})}
+      hint="Also use related questions from learned suggestions in local answers when memory and learning are on. No temporary chats."/>
+    <Toggle title="Long chat recap" value={compressHistory} change={compressHistory=>saveDesk({compressHistory})}
+      hint="Keep short highlights of older turns that no longer fit the local model. Your original messages stay intact."/>
+    <Toggle title="Review new memories"  hint="Ask before remembering preferences. Skip automatic question memories. Prompt suggestions have separate controls." value={reviewMemory} change={reviewMemory=>saveDesk({reviewMemory})}/>
     <p className="pref-help">{memoryOn ? 'Try “I prefer short answers”. Avoid saving sensitive details.' : 'Memory is paused. Saved items are kept until you remove them.'}</p>
     {!!memories.length && <details><summary>Review memory <span>{memories.length} of 24</span></summary>
       {memories.map((item,i)=><div key={i} className="memory-item">
-        <span className="w-20 text-xs text-muted-foreground">{item.key}</span>
+        <span className="w-20 text-xs text-muted-foreground">{item.key}{projectMemory&&<small className="block truncate" title={folders[item.chat]}>{folders[item.chat]||'General'}</small>}</span>
         <Input aria-label={'Edit memory '+(i+1)} maxLength={240} value={item.text} onChange={e=>saveDesk({
           promptHistory:without(item.text),memories:memories.map((m,n)=>n===i?{...m,text:e.target.value}:m)
         },150)}/>

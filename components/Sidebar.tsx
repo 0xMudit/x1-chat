@@ -4,11 +4,11 @@ import metadata from '../package.json'
 import { X1Mark } from './X1Mark'
 import { useRef, useState } from 'react'
 import {
-  History, MessageSquare, FolderInput, FolderPlus, Moon, MoreHorizontal, Pencil, Pin, PinOff, Plus, Search,
+  Archive, History, MessageSquare, FolderInput, FolderPlus, Moon, MoreHorizontal, Pencil, Pin, PinOff, Plus, Search,
   PanelLeftClose, Puzzle, Settings, Sun, Trash2, Upload, X,
 } from 'lucide-react'
 import { UpdateButton } from '@/components/UpdateBanner'
-import { categoryNames, toggleGroup, useDesk } from '@/lib/workspace'
+import { categoryNames, toggleGroup, useDesk, saveDesk } from '@/lib/workspace'
 import { Category, CategoryDialog, ChatDestination, chatDrag, GroupHeading, type CategoryAction } from './Categories'
 import { Projects } from '@/components/Projects'
 import { useStore } from '@/store'
@@ -49,8 +49,19 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
   const [deleteTarget, setDeleteTarget] = useState<Chat | null>(null)
   const renameInputRef = useRef<HTMLInputElement>(null)
 
-  const savedChats = chats.filter(c => !c.id.startsWith('temp-'))
   const desk = useDesk()
+  const savedChats = chats.filter(c => !c.id.startsWith('temp-') && !desk.shelves[c.id])
+  function moveChat(id:string,target?:'archive'|'bin'){
+    const current=useDesk.getState()
+    const shelves={...current.shelves}
+    if(target)shelves[id]=target
+    else delete shelves[id]
+    saveDesk({shelves,tabs:current.tabs.filter(t=>t!==id)})
+    if(target && activeId===id)setActiveId(null)
+    if(!target)openRestored(id)
+  }
+  function openRestored(id:string){setSearch('');setActiveId(id);onClose()}
+
   const names = categoryNames(desk)
   const [action, editCategory] = useState<CategoryAction | null>(null)
   const expanded = (key: string) => !desk.collapsedGroups.includes(key)
@@ -70,6 +81,8 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
     if (!q) return list
     if (quotedPhrase) return list.filter(c => (c.title || '').toLowerCase().includes(quotedPhrase))
     return list.filter(c =>
+      desk.sideDrafts[c.id]?.some(text=>text.toLowerCase().includes(q)) ||
+      (desk.drafts[c.id]||'').toLowerCase().includes(q) ||
       (desk.folders[c.id] || '').toLowerCase().includes(q) ||
       (c.title || '').toLowerCase().includes(q) ||
       c.messages.some(m => (m.content || '').toLowerCase().includes(q))
@@ -193,11 +206,12 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
-              disabled={!!replies[c.id]} onSelect={() => setDeleteTarget(c)}
+              disabled={!!replies[c.id]} onSelect={() => moveChat(c.id,'archive')}><Archive/>Archive</DropdownMenuItem>
+            <DropdownMenuItem disabled={!!replies[c.id]} onSelect={() => moveChat(c.id,'bin')}
               className="text-destructive focus:bg-destructive/10 focus:text-destructive"
             >
               <Trash2 />
-              Delete
+              Move to trash
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -315,6 +329,18 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
                 {expanded('recent') && renderChatList(recent)}
               </>}
               </ChatDestination>
+              {(['archive','bin'] as const).map(place=>{
+                const rows=chats.filter(c=>desk.shelves[c.id]===place)
+                return rows.length>0&&<details key={place} className="my-2 rounded-xl border p-2 text-sm">
+                  <summary className="cursor-pointer py-1 text-muted-foreground">{place==='archive'?'Archive':'Trash'} · {rows.length}</summary>
+                  {place==='bin'&&<p className="my-2 text-xs text-muted-foreground">Kept on this device until permanently deleted. Excluded from new backups.</p>}
+                  {rows.map(c=><div key={c.id} className="flex items-center gap-2 py-2">
+                    <span className="min-w-0 flex-1 truncate" title={c.title}>{c.title||'New chat'}</span>
+                    <button className="text-xs text-primary" onClick={()=>moveChat(c.id)}>Restore</button>
+                    <button disabled={!!replies[c.id]} aria-label={(place==='bin'?'Permanently delete ':'Move to trash ')+c.title} className="p-1 hover:text-destructive" onClick={()=>place==='bin'?setDeleteTarget(c):moveChat(c.id,'bin')}><Trash2 size={14}/></button>
+                  </div>)}
+                </details>
+              })}
             </>}
           </nav>
         </div>
@@ -354,7 +380,7 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
       <AlertDialog open={!!deleteTarget} onOpenChange={o => { if (!o) setDeleteTarget(null) }}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete chat?</AlertDialogTitle>
+            <AlertDialogTitle>Permanently delete chat?</AlertDialogTitle>
             <AlertDialogDescription>
               “{deleteTarget?.title || 'New chat'}” and its messages will be permanently removed from this device.
             </AlertDialogDescription>

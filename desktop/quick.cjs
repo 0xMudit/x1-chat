@@ -28,5 +28,10 @@ function attach(win,origin){
    powerMonitor.removeListener('lock-screen',lock)
    powerMonitor.removeListener('unlock-screen',unlock)
  })
+ return ()=>{
+   if(locked||win.isDestroyed())return
+   if(panel&&!panel.isDestroyed()){panel.show();panel.focus();return}
+   toggle()
+ }
 }
 module.exports={attach}

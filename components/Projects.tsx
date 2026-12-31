@@ -85,7 +85,7 @@ export function Projects({onNavigate}:{onNavigate:()=>void}){
   useStore.setState(s=>({chats:[...saved,...s.chats],activeId:saved[0].id}))
   setOpen(false)
  }
- const saved=chats.filter(c=>!c.id.startsWith('temp-'))
+ const saved=chats.filter(c=>!c.id.startsWith('temp-')&&d.shelves[c.id]!=='bin')
  return <>
  <div className="project-nav print:hidden">
   <button onClick={()=>{setFolder(project);setOpen(true);setNotice('')}} className="inline-flex items-center gap-2 rounded-full border px-3 py-1.5 hover:bg-accent"><Folder size={14}/>Workspace</button>

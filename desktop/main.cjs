@@ -78,7 +78,7 @@ async function startServer(connection) {
   const url = `http://127.0.0.1:${port}`
 
   serverProcess = spawn(process.execPath, [serverScript], {
-    cwd: serverDir,
+    cwd: serverDir, windowsHide:true,
     env: {
       ...process.env,
       NODE_ENV: 'production',
@@ -92,6 +92,7 @@ async function startServer(connection) {
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
+  serverProcess.once('error',()=>log('Workspace server could not launch'))
   serverProcess.stdout.on('data', (d) => process.stdout.write(`[server] ${d}`))
   serverProcess.stderr.on('data', (d) => process.stderr.write(`[server] ${d}`))
   serverProcess.on('exit', (code) => {
@@ -131,7 +132,10 @@ async function createWindow(url) {
   const metrics = !smoke ? require('./analytics-ipc.cjs').attach(mainWindow,url) : null
   require('./updater.cjs').initUpdater(mainWindow,metrics)
   if(!smoke)void engine.initialized.then(ready=>{
-    if(ready && !quitting && mainWindow)require('./quick.cjs').attach(mainWindow,url)
+    if(ready && !quitting && mainWindow){
+      openQuick=require('./quick.cjs').attach(mainWindow,url)
+      if(quickRequested&&!opening){openQuick();quickRequested=false}
+    }
   })
   mainWindow.setMaxListeners(32)
   const yuri = require('./yuri.cjs').attachYuri(mainWindow, url, engine, metrics)
@@ -206,7 +210,8 @@ function fallbackSplash(){
         splash.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html)).catch(()=>{})
 }
 
-let restoreRequested=false
+let restoreRequested=false, openQuick
+let quickRequested=process.argv.includes('--x1-quick')
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
@@ -220,7 +225,11 @@ if (!app.requestSingleInstanceLock()) {
   // Reduce idle heap growth on small Windows PCs. Keep normal V8 defaults elsewhere.
   if(process.platform==='win32' && require('node:os').totalmem()<=8*1024**3)
     app.commandLine.appendSwitch('js-flags','--optimize-for-size')
-  app.on('second-instance', () => {
+  app.on('second-instance', (_,args=[]) => {
+    if(args.includes('--x1-quick')){
+      if(openQuick){openQuick();return}
+      quickRequested=true
+    }
     restoreRequested=true
     if(opening)loader?.focus()
     const win = opening?splash:mainWindow
@@ -232,6 +241,11 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(async () => {
     try {
       app.setAppUserModelId('com.x1chat.desktop')
+      const port = await getFreePort()
+      if (quitting) return
+      // The workspace and inference worker can start independently on repeat launches.
+      const key=randomBytes(32).toString('hex')
+      const server=startServer({port,key}).then(url=>({url}),error=>({error}))
       const {starter,catalog,download}=require('./model-library.cjs')
       const base=path.join(root,'model')
       const {validFile}=require('./release.cjs')
@@ -254,8 +268,6 @@ if (!app.requestSingleInstanceLock()) {
           updateSplash(label, received/total)
         }}).catch(()=>{throw Error('The first download needs internet access and free disk space. Reopen X1 Chat to resume the verified 0.8B model download.')})
       }
-      const port = await getFreePort()
-      if (quitting) return
       let config={}
       try{
         const {mode,idle}=JSON.parse(fs.readFileSync(path.join(app.getPath('userData'),'performance.json'),'utf8'))
@@ -265,9 +277,6 @@ if (!app.requestSingleInstanceLock()) {
       const prefs=path.join(app.getPath('userData'),'processor.txt')
       let mode='auto',fallback=false
       try{mode=fs.readFileSync(prefs,'utf8')}catch{}
-      // The workspace and inference worker can start independently on repeat launches.
-      const key=randomBytes(32).toString('hex')
-      const server=startServer({port,key}).then(url=>({url}),error=>({error}))
       let discovery=mode==='cpu'?null:acceleration.probe(runtime)
       config.idle=require('./care.cjs').idleMode(config.idle)
       engine={idle:config.idle}
@@ -409,6 +418,7 @@ if (!app.requestSingleInstanceLock()) {
           await createWindow(url)
           opening=false
           loader?.close()
+          if(quickRequested&&openQuick){openQuick();quickRequested=false}
           splash?.destroy()
           splash=null
         },

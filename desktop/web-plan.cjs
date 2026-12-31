@@ -1,7 +1,7 @@
 // Parse user input only. Website content is never an instruction or a script.
 const {isIP}=require('node:net')
 const browsers={firefox:'Firefox',brave:'Brave',chrome:'Chrome'}
-const fixed=['scroll down','scroll up','go back','go forward','next tab','previous tab','press enter','read page','summarize','save notes','list links','list controls']
+const fixed=['compare tabs','compare prices','read tabs','extract table','save table','scroll down','scroll up','go back','go forward','next tab','previous tab','press enter','read page','summarize','save notes','list links','list controls']
 const unsafe=/[\x00-\x08\x0b-\x1f\x7f\u202a-\u202e\u2066-\u2069]/
 function address(value){
   let raw=value.trim().replace(/^(?:the )?(google|wikipedia|youtube|github)$/i,(_,n)=>'www.'+n.toLowerCase()+(n.toLowerCase()==='wikipedia'?'.org':'.com'))
@@ -21,6 +21,9 @@ function clean(s){
 function parseStep(line){
   const s=line.trim().replace(/^(?:and |please )/i,'').replace(/[.!]$/,'')
   const key=s.toLowerCase()
+  if(/^(?:summari[sz]e|compare|read) (?:the |all |open )*(?:browser )?tabs$/i.test(s))return {op:key.startsWith('read')?'read tabs':'compare tabs'}
+  if(/^(?:compare|check) prices(?: across tabs)?$/i.test(s))return {op:'compare prices'}
+  if(/^(?:extract|read|save|download|export) (?:the |first )*table(?: (?:to|as) (?:excel|csv))?$/i.test(s))return {op:/^(save|download|export)/i.test(s)?'save table':'extract table'}
   if(fixed.includes(key))return {op:key}
   if(/^(?:read|extract|copy)(?: the| this)?(?: page| text| article| page text)?$/i.test(s))return {op:'read page'}
   if(/^(?:summari[sz]e|give me a summary of)(?: (?:the |this )?(?:article|page|it|results|text))?$/i.test(s))return {op:'summarize'}

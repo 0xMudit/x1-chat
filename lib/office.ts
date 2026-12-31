@@ -56,12 +56,14 @@ export function columnStats(rows:string[][],index:number){
  const total=values.reduce((a,b)=>a+b,0)
  return {count:values.length,skipped:rows.length-1-values.length,total,mean:values.length?total/values.length:null,values}
 }
-// Only plain values in sheet1. Skip macros, formulas, external links and embedded objects.
-export function xlsx(data:Uint8Array){
+// Only plain values in numbered worksheets. Skip macros, formulas, external links and embedded objects.
+export function xlsx(data:Uint8Array,sheet=1,available?:number[]){
  const parts:Record<string,string>={}
  let bytes=0
  const unzip=new Unzip(file=>{
-   if(!/^xl\/(sharedStrings|worksheets\/sheet1)\.xml$/.test(file.name))return
+   const id=/^xl\/worksheets\/sheet([1-9]\d{0,3})\.xml$/.exec(file.name)
+   if(id&&available&&!available.includes(+id[1])&&available.length<100)available.push(+id[1])
+   if(file.name!=='xl/sharedStrings.xml'&&file.name!=='xl/worksheets/sheet'+sheet+'.xml')return
    const decoder=new TextDecoder()
    file.ondata=(err,chunk,final)=>{
      if(err)throw err
@@ -81,7 +83,7 @@ export function xlsx(data:Uint8Array){
    return result
  }
  const strings=Array.from(parse('xl/sharedStrings.xml').getElementsByTagNameNS('*','si'),e=>e.textContent||'')
- const rows=parse('xl/worksheets/sheet1.xml').getElementsByTagNameNS('*','row')
+ const rows=parse('xl/worksheets/sheet'+sheet+'.xml').getElementsByTagNameNS('*','row')
  if(rows.length>10000)throw Error('Use up to 10,000 rows.')
  return Array.from(rows,row=>{
    const result:string[]=[]
@@ -96,10 +98,41 @@ export function xlsx(data:Uint8Array){
    return result
  })
 }
-export async function readSheet(file:File){
+export async function readSheet(file:File,sheet=1,available?:number[]){
  if(file.size>4000000)throw Error('Choose a spreadsheet under 4 MB.')
  const data=new Uint8Array(await file.arrayBuffer())
- const rows=/\.xlsx$/i.test(file.name)?xlsx(data):csv(strFromU8(data).replace(/^\uFEFF/,''))
- if(rows.length<2||!rows[0].length)throw Error('Include headers and at least one row of data in sheet1 or CSV.')
+ const rows=/\.xlsx$/i.test(file.name)?xlsx(data,sheet,available):csv(strFromU8(data).replace(/^\uFEFF/,''))
+ if(rows.length<2||!rows[0].length)throw Error('Include headers and at least one row of data in this worksheet or CSV.')
  return rows
+}
+
+export function tableRows(text:string){
+ const lines=text.split(/\r?\n/).slice(0,2000)
+ const i=lines.findIndex((l,n)=>n>0&&l.includes('|')&&/^[:|\s-]+$/.test(l)&&l.includes('--'))
+ if(i<1)return []
+ const cells=(v:string)=>v.trim().replace(/^\||\|$/g,'').split('|').slice(0,100).map(v=>v.trim())
+ const rows=[cells(lines[i-1])]
+ for(let j=i+1;j<lines.length&&lines[j].includes('|');j++)rows.push(cells(lines[j]))
+ return rows.length>1?rows:[]
+}
+
+// Literal inline text prevents user supplied values from becoming spreadsheet formulas.
+export function workbook(rows:string[][]){
+ const rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+ const base='http://schemas.openxmlformats.org/spreadsheetml/2006/main'
+ const types='application/vnd.openxmlformats-officedocument.spreadsheetml'
+ const link=(name:string,dest:string)=>strToU8('<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="'+rel+'/'+name+'" Target="'+dest+'"/></Relationships>')
+ const content=rows.map((row,i)=>'<row r="'+(i+1)+'">'+row.map((value,j)=>{
+   const col=(j>=26?String.fromCharCode(64+Math.floor(j/26)):'')+String.fromCharCode(65+j%26)
+   const at='<c r="'+col+(i+1)+'"'
+   return /^-?(0|[1-9]\d*)(\.\d+)?$/.test(value)&&value.length<16?at+'><v>'+value+'</v></c>':
+      at+' t="inlineStr"><is><t xml:space="preserve">'+xml(value)+'</t></is></c>'
+ }).join('')+'</row>').join('')
+ return zipSync({
+   '[Content_Types].xml':strToU8('<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/xl/workbook.xml" ContentType="'+types+'.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="'+types+'.worksheet+xml"/></Types>'),
+   '_rels/.rels':link('officeDocument','xl/workbook.xml'),
+   'xl/workbook.xml':strToU8('<workbook xmlns="'+base+'" xmlns:r="'+rel+'"><sheets><sheet name="X1 Chat" sheetId="1" r:id="rId1"/></sheets></workbook>'),
+   'xl/_rels/workbook.xml.rels':link('worksheet','worksheets/sheet1.xml'),
+   'xl/worksheets/sheet1.xml':strToU8('<worksheet xmlns="'+base+'"><sheetData>'+content+'</sheetData></worksheet>')
+ })
 }

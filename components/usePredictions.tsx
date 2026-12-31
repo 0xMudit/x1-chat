@@ -4,10 +4,12 @@ import {createPortal} from 'react-dom'
 import {ArrowUpLeft,History,Search,Sparkles} from 'lucide-react'
 import {useStore} from '@/store'
 import {useDesk} from '@/lib/workspace'
+import {sameScope} from '@/lib/memory'
 import {predict} from '@/lib/predictions'
 
 export function usePredictions(ref:RefObject<HTMLTextAreaElement|null>, online:boolean, temporary:boolean, blocked:boolean){
-  const {suggestions,memoryOn,learnSuggestions,promptHistory,folders}=useDesk()
+  const desk=useDesk()
+  const {suggestions,memoryOn,learnSuggestions,promptHistory,folders}=desk
   const chat=useStore(s=>s.activeId)
   const pending=useStore(s=>s.pendingCategory)
   const category=chat?folders[chat]:pending
@@ -17,8 +19,8 @@ export function usePredictions(ref:RefObject<HTMLTextAreaElement|null>, online:b
   const list=useRef<HTMLDivElement>(null)
   const personalized=memoryOn && learnSuggestions && !temporary
   const items=useMemo(()=>suggestions && !blocked && query
-    ? predict(query,online,personalized?promptHistory:[],{chat:chat||undefined,category,folders}) : [],
-    [suggestions,blocked,query,online,personalized,promptHistory,chat,category,folders])
+    ? predict(query,online,personalized?promptHistory.filter(p=>sameScope(desk,p.chat,category)):[],{chat:chat||undefined,category,folders}) : [],
+    [suggestions,blocked,query,online,personalized,promptHistory,chat,category,folders,desk])
   const visible=!!items.length
   const active=selected<items.length ? selected : -1
   function close(){setQuery('');select(-1)}

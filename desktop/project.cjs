@@ -2,7 +2,7 @@ const path=require('node:path')
 const fs=require('node:fs/promises')
 const crypto=require('node:crypto')
 const blocked=/^(?:\.|node_modules$|dist(?:-electron)?$|build$|target$|vendor$|coverage$|runtime$|desktop-server$|secrets?$|credentials?$|__pycache__$|venv$)/i
-const allowed=/\.(?:[cm]?[jt]sx?|py|rb|rs|c|cpp|cc|h|hpp|cs|go|swift|kt|java|html?|css|scss|less|vue|svelte|mdx?|txt|sql|xml|yaml|yml|json|toml|php|dart|lua|r|scala|sh|ps1)$/i
+const allowed=/\.(?:[cm]?[jt]sx?|py|rb|rs|c|cpp|cc|h|hpp|cs|go|swift|kt|java|html?|css|scss|less|vue|svelte|mdx?|txt|csv|jsonl|ndjson|sql|xml|yaml|yml|json|toml|php|dart|lua|r|scala|sh|ps1)$/i
 const sensitive=/(?:^|[-_.])(?:id_rsa|secrets?|credentials?|passwords?|keys?|tokens?|private|service[-_]?account|auth|env)(?:$|[-_.])/i
 const digest=bytes=>crypto.createHash('sha256').update(bytes).digest('hex')
 async function project(root,storage,vault){
@@ -94,6 +94,26 @@ async function project(root,storage,vault){
   index=rows
   return saved?{count:rows.length,saved}:{count:rows.length}
  }
+ async function refresh(){
+  const epoch=generation
+  if((await fs.realpath(root))!==root||(await fs.lstat(root)).isSymbolicLink())throw Error('Folder changed. Reopen the folder.')
+  const known=new Map(index.map(row=>[row.file,{hash:row.hash,file:row.file,words:[...row.words]}]))
+  count=0;files.clear()
+  await visit(root,0)
+  if(epoch!==generation)throw Error('Indexing cancelled.')
+  return {...await build(known),files:[...files].sort()}
+ }
+ async function status(){
+  // Read only. Disable git's configurable external hooks, optional locks and file system monitors.
+  if(!(await fs.lstat(path.join(root,'.git')).catch(()=>null))?.isDirectory())throw Error('Open the root of a Git repository.')
+  const exec=require('node:util').promisify(require('node:child_process').execFile)
+  const git=process.platform==='win32'?path.join(process.env.ProgramFiles,'Git','cmd','git.exe'):'/usr/bin/git'
+  const args=['--no-pager','--no-optional-locks','-c','core.hooksPath=NUL','-c','core.fsmonitor=false','diff','--cached','--name-status','--no-ext-diff','--no-textconv','--no-renames','--ignore-submodules=all']
+  try{
+    const {stdout}=await exec(git,args,{cwd:root,windowsHide:true,timeout:6000,maxBuffer:65536,env:{...process.env,GIT_TERMINAL_PROMPT:'0',GIT_ALLOW_PROTOCOL:''}})
+    return stdout.trimEnd()||'No staged changes.'
+  }catch{throw Error('Cannot read repository status. Check your Git installation.')}
+ }
  async function query(question){
   const epoch=generation
   const terms=[...new Set(String(question).toLowerCase().match(/[\p{L}\p{N}_]{3,50}/gu)||[])].filter(w=>!['what','show','which','the','does','how','where','why','from','for','are','can','this'].includes(w)).slice(0,25)
@@ -137,7 +157,15 @@ async function project(root,storage,vault){
    return backup
   }finally{await fs.unlink(tmp).catch(()=>{})}
  }
- return {name:path.basename(root),files:[...files].sort(),read,save,build,clear,query,restore,forget,count:()=>index.length}
+ return {name:path.basename(root),files:[...files].sort(),read,save,build,refresh,status,clear,query,restore,forget,count:()=>index.length}
+}
+function checkSyntax(name,text){
+ if(typeof text!=='string'||text.length>262144||!/\.(?:c?js|json)$/i.test(name))throw Error('Choose a JavaScript or JSON file.')
+ try{
+   if(/\.json$/i.test(name))JSON.parse(text)
+   else new (require('node:vm').Script)(text,{filename:'proposal.js',displayErrors:false})
+   return 'Syntax check passed.'
+ }catch(e){return 'Syntax check failed. '+String(e.message).slice(0,160)}
 }
 function attach(register,win){
  const {dialog,app}=require('electron')
@@ -154,7 +182,9 @@ function attach(register,win){
     return {name:current.name,files:current.files,indexed:restored?current.count():undefined}
   }
   if(!current)throw Error('Open a project first.')
-  if(arg.op==='index')return current.build()
+  if(arg.op==='check')return checkSyntax(arg.key,arg.text)
+  if(arg.op==='index')return current.refresh()
+  if(arg.op==='status')return current.status()
   if(arg.op==='query')return current.query(arg.text)
   if(arg.op==='clear')return current.forget()
   if(arg.op==='read')return current.read(arg.key)
@@ -167,4 +197,4 @@ function attach(register,win){
   }
  })
 }
-module.exports={project,attach}
+module.exports={project,attach,checkSyntax}

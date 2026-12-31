@@ -3,6 +3,7 @@ import { HISTORY_LIMIT, learnPrompt, validExample, type PromptExample } from './
 import type { Memory } from './memory'
 import {create} from 'zustand'
 export const defaults={
+ sideDrafts:{} as Record<string,string[]>, projectMemory:false, recallPrompts:false, compressHistory:true, shelves:{} as Record<string,'archive'|'bin'>,
  reviewMemory:false, autoLocal:false, tabs:[] as string[],
  reminders:[] as {id:string;at:number;title:string;shown:boolean;task?:string}[],
  meter:undefined as import('./usage').Meter|undefined,
@@ -33,6 +34,9 @@ async function loadDesk(){
    if(typeof idle==='number' && [0,1,5,15,30].includes(idle))init.idle=idle
  }
  if(v.meter && typeof v.meter==='object')init.meter=v.meter
+ init.sideDrafts=Object.fromEntries(Object.entries(init.sideDrafts).filter(([id,items])=>
+   !id.startsWith('temp-')&&Array.isArray(items)&&items.length<=20&&items.every(v=>typeof v==='string')&&items.join('').length<=80000))
+ init.shelves=Object.fromEntries(Object.entries(init.shelves).filter(([id,s])=>!id.startsWith('temp-')&&(s==='archive'||s==='bin')))
  init.templates=init.templates.filter(s=>typeof s==='string'&&s.trim()&&s.length<=500).slice(-20)
  init.reminders=init.reminders.filter(r=>r&&typeof r.id==='string'&&/^[a-f0-9-]{36}$/.test(r.id)&&typeof r.title==='string'&&r.title.length<=160&&Number.isFinite(r.at)&&r.at>0&&r.at<8640000000000000).slice(0,50)
  init.tabs=Array.from(new Set(init.tabs.filter(id=>typeof id==='string' && id.length<=100 && !id.startsWith('temp-')))).slice(-8)
@@ -79,9 +83,11 @@ export function draft(id:string,text:string){
 }
 export function forget(id:string){
  const d=useDesk.getState(),folders={...d.folders},pins={...d.pins},drafts={...d.drafts}
+ const sideDrafts={...d.sideDrafts};delete sideDrafts[id]
+ const shelves={...d.shelves};delete shelves[id]
  delete folders[id];delete drafts[id]
  for(const k in pins)if(k.startsWith(id+'/'))delete pins[k]
- saveDesk({tabs:d.tabs.filter(t=>t!==id),folders,pins,drafts,promptHistory:d.promptHistory.filter(p=>p.chat!==id),memories:d.memories.filter(m=>m.chat!==id)})
+ saveDesk({shelves,sideDrafts,tabs:d.tabs.filter(t=>t!==id),folders,pins,drafts,promptHistory:d.promptHistory.filter(p=>p.chat!==id),memories:d.memories.filter(m=>m.chat!==id)})
 }
 
 // Existing Workspace labels and new empty categories share one name list.

@@ -2,7 +2,7 @@ import type { Chat } from '@/types'
 import type { Desk } from './workspace'
 
 export function archive(chats: Chat[], desk: Desk, includeNotes: boolean) {
-  const saved=chats.filter(c=>!c.id.startsWith('temp-'))
+  const saved=chats.filter(c=>!c.id.startsWith('temp-')&&desk.shelves?.[c.id]!=='bin')
   const indexes=new Map(saved.map((c,i)=>[c.id,i]))
   const projects=saved.map(c=>desk.folders[c.id]||'')
   const instructions=includeNotes ? [...new Set(projects)].filter(Boolean)
