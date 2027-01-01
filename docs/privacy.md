@@ -2,6 +2,12 @@
 
 This policy covers the public Windows desktop build maintained by [0xMudit](https://github.com/0xMudit). Local chat requires no account. The desktop app stores chats, settings, skills and any enabled memory on your PC. Use the app’s chat and privacy controls to remove saved content. Uninstalling can leave profile files and exported reports on disk.
 
+## Studio and X1 Quick
+
+Studio saves extracted document text on your PC until you clear the index. Scheduled prompts and their latest results are saved with your workspace. Remove them under Schedule. The selection shortcut reads selected text via Windows accessibility for local review without changing the clipboard.
+
+Sync exports a password-encrypted copy of a selected text conversation. You can include memory notes and display preferences. Keep the passphrase separate from the file. The Android browser companion processes content on your device. The website host receives normal page requests. The companion does not upload your file or passphrase. Imported conversations and preferences are saved locally. Exported files remain until you remove them.
+
 ## Installation and updates
 
 X1 checks [GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) for releases and downloads updates. The first run downloads the starter model from [Hugging Face](https://huggingface.co/privacy) if it is missing. Additional catalog downloads follow your selections. These connections expose network details such as your IP address and the requested release or model to the host. They do not include your chat history. Local inference can run offline after setup.

@@ -282,7 +282,7 @@ function YuriSettings() {
     void window.yuri.language().then(r=>setLanguage(r.language)).catch(()=>{})
     return window.yuri.onVoiceDownload(setProgress)
   },[])
-  const { voice, speed, chime, barge, device, followWake } = useDesk()
+  const { voice, speed, chime, barge, device, followWake, followSeconds } = useDesk()
   const [devices, setDevices] = useState<string[]>([])
   const [dictation,setDictation]=useState(false)
   const [voices, setVoices] = useState<string[]>([])
@@ -352,7 +352,13 @@ function YuriSettings() {
     <Row title="Input level" hint="Wait for Listening before speaking. Only the peak level is measured." wide>
       <MicTest key={device}/>
     </Row>
-    <Toggle title="Wake sound" hint="Play a chime after “Hey Yuri”." value={chime} change={chime => saveDesk({ chime })} />
+    <Row title="Yuri Live" hint="Use your wake phrase, say Wait to interrupt a reply, then follow up locally. Use headphones to reduce echo." wide>
+      <Button size="sm" variant="outline" onClick={()=>saveDesk({barge:true,followWake:true})}>Enable interruptions and follow-ups</Button>
+      {followWake && <select className="rounded-md border bg-background p-2" aria-label="Follow-up window" value={followSeconds} onChange={e=>saveDesk({followSeconds:Number(e.target.value)})}>
+        {[5,9,20,45].map(n=><option key={n} value={n}>{n} seconds</option>)}
+      </select>}
+    </Row>
+    <Toggle title="Wake sound" hint="Play a chime after the wake phrase." value={chime} change={chime => saveDesk({ chime })} />
     <Toggle title="Listen for a follow-up" hint="After a wake-mode question, listen for follow-ups without repeating the wake phrase. Follow-ups only go to local chat." value={followWake} change={followWake=>saveDesk({followWake})} />
     <Toggle title="Interrupt with “Wait”" hint="Listen for “Wait” during live replies. Use headphones to avoid feedback." value={barge} change={barge => saveDesk({ barge })} />
     <p className="pref-help" role="status">{notice}</p>

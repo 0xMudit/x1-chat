@@ -22,7 +22,7 @@ import { useStore } from '@/store'
 import { ask, readPlan, type Step, type Target, type DesktopPrefs, type SharedApp, type Turn, type View } from './yuri-model'
 
 const phases = {
-  waiting:'Say “Hey Yuri”', waking:'Starting wake listener…', idle:'Tap to talk', starting:'Getting the microphone ready…', listening:'Listening…',
+  waiting:'Waiting for your wake phrase', waking:'Starting wake listener…', idle:'Tap to talk', starting:'Getting the microphone ready…', listening:'Listening…',
   working:'Working…', answering:'Thinking…', talking:'Speaking…', reading:'Reading window…',
   planning:'Preparing steps…', approval:'Waiting for approval…', running:'Running step',
 }
@@ -293,7 +293,7 @@ export function Yuri({home=false}:{home?:boolean}) {
         if(!current())return
         history.current=[...history.current.slice(-8),{role:'user',content:text},{role:'assistant',content:answer}]
         await respond(answer)
-        if(current()&&live&&desk.followWake){followUntil.current=Date.now()+9000;setHint('Listening for a local follow-up…')}
+        if(current()&&live&&desk.followWake){followUntil.current=Date.now()+1000*([5,9,20,45].includes(desk.followSeconds)?desk.followSeconds:9);setHint('Listening for a local follow-up…')}
         return
       }
       if(uncertain) {
@@ -410,7 +410,7 @@ export function Yuri({home=false}:{home?:boolean}) {
       }
       await respond(result)
       if(current()&&live&&wakeMode&&desk.followWake&&action.question&&!view&&!apps.length){
-        followUntil.current=Date.now()+9000
+        followUntil.current=Date.now()+1000*([5,9,20,45].includes(desk.followSeconds)?desk.followSeconds:9)
         setHint('Listening for a local follow-up…')
       }
     } catch(e) {
@@ -471,9 +471,9 @@ export function Yuri({home=false}:{home?:boolean}) {
     if(!open && !panel && !live)return
     const message=webStatus||taskStatus||hint||((interactive||phase==='talking') && reply)
       ||(phase==='idle'&&!live?'Type a request or start voice.':phases[phase])
-    const voice=drafting?'Paused':waiting?'Hey Yuri':phase==='listening'?'Listening':phase==='starting'?'Warming up':''
+    const voice=drafting?'Paused':waiting?desk.wakePhrase:phase==='listening'?'Listening':phase==='starting'?'Warming up':''
     void window.yuri?.dockStatus({voice,message,locked:!interactive||!!steps||!!windows||review,review:review||!!steps})
-  },[open,panel,phase,reply,hint,steps,windows,review,interactive,taskStatus,webStatus,live,drafting,waiting])
+  },[open,panel,phase,reply,hint,steps,windows,review,interactive,taskStatus,webStatus,live,drafting,waiting,desk.wakePhrase])
   const listen=useRef(()=>{})
   useEffect(()=>{listen.current=()=>void handle()})
   useEffect(()=>{

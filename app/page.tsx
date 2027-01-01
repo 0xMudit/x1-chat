@@ -25,6 +25,7 @@ import { UpdateBanner } from '@/components/UpdateBanner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { downloadText, cn } from '@/lib/utils'
 
+const Studio=dynamic(()=>import('@/components/Studio'),{ssr:false})
 const SettingsPage = dynamic(() => import('@/components/SettingsPage').then(m => m.SettingsPage))
 
 function setDesktopCollapsed(collapsed?: boolean) {
@@ -281,6 +282,7 @@ export default function Home() {
             : <Composer key={activeId||"new"} onSubmit={send} onStop={stop}/>}
         </main>
 
+        <Studio/>
         <SideDraft key={activeId||'new'} chat={activeId}/>
         {/* Dialogs */}
         <ModelInfoDialog open={showModelInfo} onClose={() => setShowModelInfo(false)} modelName={selectedModel} />

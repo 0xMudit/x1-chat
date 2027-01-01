@@ -130,6 +130,7 @@ async function createWindow(url) {
   // Maximizing a hidden window can show it, so defer that step for --tray.
   if (trayLaunch) mainWindow.once('show', () => mainWindow?.maximize())
   const metrics = !smoke ? require('./analytics-ipc.cjs').attach(mainWindow,url) : null
+  require('./library-store.cjs').attach(mainWindow,url)
   require('./updater.cjs').initUpdater(mainWindow,metrics)
   if(!smoke)void engine.initialized.then(ready=>{
     if(ready && !quitting && mainWindow){

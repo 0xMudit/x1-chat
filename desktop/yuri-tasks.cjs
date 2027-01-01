@@ -236,6 +236,7 @@ function workspace({apps,invoke=native,launch,confirm,progress,model,guard=undef
         const {windows}=await call({op:'list'})
         if(windows.some(w=>w.inbox===app.inbox))throw Error('Share the already open '+app.inbox+' window instead.')
         check()
+        canResume=false // A window may have opened even if Windows reports a timeout.
         await launch(app.inbox)
         for(let i=0;i<15;i++){
           await wait(450,undefined,{signal})

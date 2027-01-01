@@ -2,7 +2,7 @@
 
 This policy covers the [public Windows desktop app](https://github.com/0xMudit/x1-chat), its installer and its app-only updater. The source is available under the [MIT license](../LICENSE). [Third-party notices](../notices/THIRD-PARTY.txt) apply to dependencies and model downloads.
 
-**Current status.** Windows Betas 32 and 33 use a signed update manifest and have no Windows publisher signature. X1 Chat does not have a SignPath Foundation certificate. Windows may show an unknown publisher warning. The workflow reserves an exception for the exact Beta 33 tag. Future Windows beta tags require publisher signing unless the policy is explicitly changed.
+**Current status.** Windows Betas 32 through 34 use a signed update manifest and have no Windows publisher signature. X1 Chat does not have a SignPath Foundation certificate. Windows may show an unknown publisher warning. The workflow reserves an exception for the exact Beta 34 tag in the current release workflow. Future Windows beta tags require publisher signing unless the policy is explicitly changed.
 
 ## Who can sign
 
