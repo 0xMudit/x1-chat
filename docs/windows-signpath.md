@@ -1,6 +1,6 @@
-# Windows release signing from Beta 33
+# Future Windows release signing
 
-The [code signing policy](code-signing.md) names the maintainer and explains what users can verify. The public Windows Beta 32 release predates publisher signing. This integration does not retroactively sign it. A build without SignPath credentials can run a rehearsal only.
+The [code signing policy](code-signing.md) names the maintainer and explains what users can verify. Beta 32 and Beta 33 have no Windows publisher signature. The exact tag v2.0.2-beta.33 uses the signed manifest alone. Subsequent beta tags require SignPath credentials and both approvals. Missing credentials never trigger an automatic fallback.
 
 ## Set up after Foundation approval
 
@@ -28,4 +28,4 @@ Review the exact commit and confirm all checks. The application version, lockfil
 
 Check the source commit, workflow run and files in SignPath before manually approving each of the two requests. Each has a 50-minute timeout. Before packaging, verify that the signed application name and version agree. The release checks require a valid timestamped Authenticode signature issued to SignPath Foundation on every returned file. A different certificate identity requires investigation. Missing credentials, rejected signatures, unexpected files or a failed reconstruction must stop the release.
 
-Only after publisher signing does the workflow build the update patch, sign the manifest and publish the verified assets. Confirm the GitHub release and repeat the Beta 32 upgrade test on a separate machine. Refresh the website’s signed metadata and replace the pending-status notice after verifying the first signed release.
+Only after publisher signing does the workflow build the update patch, sign the manifest and publish the verified assets. Confirm the GitHub release and repeat the upgrade test from the preceding release on a separate machine. Refresh the website’s signed metadata and replace the pending-status notice after verifying the first signed release.
