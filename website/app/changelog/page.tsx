@@ -95,7 +95,9 @@ export default async function ChangelogPage() {
   const [releases, beta] = await Promise.all([getReleases(), getLatestRelease()]);
   if (!releases.some(item => item.tag_name === "v" + beta.version)) {
     releases.unshift({ tag_name: "v" + beta.version, name: "Windows public beta", published_at: "",
-      body: beta.version === "2.0.2-beta.32"
+      body: beta.version === "2.0.2-beta.33"
+        ? "Windows shows consistent version details for X1 Chat, the launcher and Yuri helpers. Open Beta 32 online to get the verified update and reuse your installed models. Beta 33 has a signed update manifest and no Windows publisher signature."
+        : beta.version === "2.0.2-beta.32"
         ? "Type / to choose Napolean, enabled plugins, skills or chat commands. Try /napolean Find PDFs over 10 MB in Documents. Napolean can propose a local plan for you to review. Beta 31 can reuse its installed models."
         : beta.version === "2.0.2-beta.31"
         ? "Napolean finds large files, exports reports and works across named windows after you approve access. Switch between Local and API above the prompt. Beta 30 can reuse its installed models."

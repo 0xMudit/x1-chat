@@ -2,7 +2,7 @@
 
 **Chat with a local model. Ask Yuri to help across Windows apps.** Draft a reply, ask about an image or move text between two windows you approve. Local chat works without an account, API key or Ollama.
 
-[Windows Beta 32](https://x1-chat-0x-mudit.vercel.app/download) · [Android Beta 2](https://x1-chat-0x-mudit.vercel.app/download#android) · [Build from source](#build-from-source-on-windows-x64) · [Roadmap](https://x1-chat-0x-mudit.vercel.app/roadmap) · [Discussions](https://github.com/0xMudit/x1-chat/discussions)
+[Windows Beta 33](https://x1-chat-0x-mudit.vercel.app/download) · [Android Beta 2](https://x1-chat-0x-mudit.vercel.app/download#android) · [Build from source](#build-from-source-on-windows-x64) · [Roadmap](https://x1-chat-0x-mudit.vercel.app/roadmap) · [Discussions](https://github.com/0xMudit/x1-chat/discussions)
 
 [![Watch Hey Yuri, a 30-second Windows demo](website/public/yuri-poster.jpg)](https://x1-chat-0x-mudit.vercel.app/#watch-yuri)
 
@@ -21,6 +21,10 @@ Start with [a screen reader label for Yuri](https://github.com/0xMudit/x1-chat/i
 ## Android Beta 2 · In-place updates
 
 [Download Android 0.5.2](https://x1-chat-0x-mudit.vercel.app/download/android). Install it over public Beta 1 without uninstalling. Future updates can download on unmetered networks. Android may ask you to confirm installation. Open Settings to manage downloads, installation and optional usage statistics.
+
+## Beta 33 · Windows updates
+
+Already on Beta 32? Open X1 online and restart after the update downloads. X1 verifies the signed manifest and reuses intact model files. Check the product version in **Properties → Details** on the app, launcher and Yuri helpers. [Release notes and installation checks](docs/releases/2.0.2-beta.33.md)
 
 ## Beta 32 · Ask /napolean
 
@@ -277,7 +281,7 @@ Developers can run `node scripts/prepare-yuri.mjs` and then `node scripts/test-y
 
 ## Quick start (desktop)
 
-Download the [Windows x64 beta](https://x1-chat-0x-mudit.vercel.app/download). Compare the SHA-256 hash with the release checksum before running the installer. Beta 32 has no Windows publisher signature. It installs for your Windows account, starts X1 Chat and loads the model automatically. The app checks GitHub for updates, and needs internet for the initial starter download. After that, local chat works offline.
+Download the [Windows x64 beta](https://x1-chat-0x-mudit.vercel.app/download). Compare the SHA-256 hash with the release checksum before running the installer. Beta 33 has no Windows publisher signature. It installs for your Windows account, starts X1 Chat and loads the model automatically. The app checks GitHub for updates, and needs internet for the initial starter download. After that, local chat works offline.
 
 This beta uses Qwen3.5 0.8B Heretic Uncensored. It can generate incorrect or explicit replies. See [model and runtime notices](notices/THIRD-PARTY.txt).
 

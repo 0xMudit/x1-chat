@@ -21,6 +21,15 @@ test("the Windows download fallback and the public pages agree on the beta", () 
   assert.ok(read("app/changelog/page.tsx").includes('beta.version === "' + beta.version + '"'));
 });
 
+test("Beta 33 explains publisher status separately from signed updates", () => {
+  if (beta.version !== "2.0.2-beta.33") return;
+  const page = read("app/download/page.tsx");
+  assert.match(page, /Beta 33 has no Windows publisher signature/);
+  assert.match(page, /signed update manifest/);
+  assert.match(page, /reuse intact models/);
+  assert.doesNotMatch(page, /seeking SignPath|provided by SignPath/);
+});
+
 test("preview examples match built-in desktop skills", () => {
   const catalog = new Set(require("../../lib/skills.json").map(s => s.id));
   const preview = read("components/PromptPreview.tsx");

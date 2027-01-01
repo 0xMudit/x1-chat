@@ -55,13 +55,13 @@ export default async function DownloadPage() {
       <section className="upgrade-beta" aria-labelledby="existing-install">
         <div>
           <h2 id="existing-install">Updating on Windows</h2>
-          <p>Coming from Beta 31? Leave X1 open and online. It checks GitHub and downloads a smaller patch when your files match. Choose Restart to update or quit normally after the download finishes. Both the patch and the app-only update reuse your existing model.</p>
+          <p><strong>Coming from Beta 32?</strong> Open X1 Chat while online. It checks GitHub automatically and downloads a small patch when your files match. If they differ, X1 downloads the app-only update. Both paths reuse intact models. Choose <strong>Restart to update</strong> or quit normally once the download finishes.</p>
           <p>In Settings → Updates, choose <strong>Beta</strong> for early builds or <strong>Stable</strong> to wait for a newer final version. Switching channels keeps your installed version until a newer one is available.</p>
           {stable ? <>
             <a className="quiet-link" href={stable.downloadUrl}>Download stable v{stable.version} · {stable.sizeLabel} <ArrowDownToLine size={16}/></a>
             <details><summary>Stable installer SHA-256</summary><Checksum value={stable.sha256} kind="installer"/></details>
           </> : <p>No verified stable Windows download is available here yet.</p>}
-          <p><a className="quiet-link" href={REPO + "/blob/main/docs/beta32.md"}>Beta 32 guide <ArrowUpRight size={15}/></a> Type / to choose a skill or plugin. Try /napolean to work with files and apps.</p>
+          <p><a className="quiet-link" href={REPO + "/blob/main/docs/beta32.md"}>Slash command guide <ArrowUpRight size={15}/></a> Type / to choose a skill or plugin. Try /napolean to work with files and apps.</p>
           <p>Before a repair, choose <strong>Back up</strong> in Workspace and keep the file private. <a href={REPO + "/blob/main/docs/beta28.md"}>Read the backup and recovery guide</a>.</p>
           <p>On Beta 3, close X1 Chat and run this one-time upgrade. It keeps your local model and chats. If the model is missing, use the full installer above.</p>
         </div>
@@ -85,7 +85,7 @@ export default async function DownloadPage() {
         </div>
         <div className="verify-file">
           <h3>Verify your installer</h3>
-          <p>Windows Betas 32 and 33 have no publisher signature. Windows may show “Unknown publisher”. Verify the installer with this SHA-256 before opening it. X1 checks signed update manifests automatically.</p>
+          <p>Beta 33 has no Windows publisher signature. Windows may show “Unknown publisher”. Check that the SHA-256 below matches your download before opening it. X1 verifies the signed update manifest automatically.</p>
           <Checksum value={release.sha256} kind="installer"/>
           <details><summary>How to check in PowerShell</summary>
             <p>Open PowerShell in the download folder and run</p><code>Get-FileHash .\{release.filename} -Algorithm SHA256</code>
