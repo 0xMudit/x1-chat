@@ -56,7 +56,8 @@ export default async function DownloadPage() {
         <div>
           <h2 id="existing-install">Updating on Windows</h2>
           <p>Find <strong>Studio</strong> in the sidebar under Tools. Choose Sync to transfer one saved conversation to the <a className="quiet-link" href="/sync">Android browser companion</a>. Your APK stays on its own update channel.</p>
-          <p><strong>Coming from Beta 33?</strong> Open X1 Chat while online. It checks GitHub automatically and downloads a small patch when your files match. If they differ, X1 downloads the app-only update. Both paths reuse intact models. Choose <strong>Restart to update</strong> or quit normally once the download finishes.</p>
+          <p><strong>Coming from Beta 34?</strong> Open X1 Chat while online. It checks GitHub automatically and downloads a small patch when your files match. If they differ, X1 downloads the app-only update. Both paths reuse intact models. Choose <strong>Restart to update</strong> or quit normally once the download finishes.</p>
+          <p>Using Radeon Vega 8 with driver 27.20.11044.5003? X1 skips this driver to avoid a startup crash. It can run on CPU and checks again after a driver update and restart.</p>
           <p>In Settings → Updates, choose <strong>Beta</strong> for early builds or <strong>Stable</strong> to wait for a newer final version. Switching channels keeps your installed version until a newer one is available.</p>
           {stable ? <>
             <a className="quiet-link" href={stable.downloadUrl}>Download stable v{stable.version} · {stable.sizeLabel} <ArrowDownToLine size={16}/></a>
@@ -86,7 +87,7 @@ export default async function DownloadPage() {
         </div>
         <div className="verify-file">
           <h3>Verify your installer</h3>
-          <p>Beta 34 has no Windows publisher signature. Windows may show “Unknown publisher”. Check that the SHA-256 below matches your download before opening it. X1 verifies the signed update manifest automatically.</p>
+          <p>Beta 35 has no Windows publisher signature. Windows may show “Unknown publisher”. Check that the SHA-256 below matches your download before opening it. X1 verifies the signed update manifest automatically.</p>
           <Checksum value={release.sha256} kind="installer"/>
           <details><summary>How to check in PowerShell</summary>
             <p>Open PowerShell in the download folder and run</p><code>Get-FileHash .\{release.filename} -Algorithm SHA256</code>
