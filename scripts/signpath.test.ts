@@ -4,6 +4,7 @@ import { expect, it } from 'vitest'
 
 const loadModule = createRequire(import.meta.url)
 const yaml = loadModule('js-yaml')
+const {JSDOM} = loadModule('jsdom')
 const read = (file: string) => readFileSync(file, 'utf8')
 type Step = {name?: string, if?: string, run?: string, uses?: string, with?: Record<string,unknown>}
 const steps: Step[] = yaml.load(read('.github/workflows/windows-beta.yml')).jobs.build.steps
@@ -54,7 +55,6 @@ it('cannot upload signing inputs or publish a branch rehearsal',()=>{
   expect(steps[index('signature gate rejects')].if).toBe("github.ref_type == 'branch'")
 })
 it('restricts each configuration to named first-party files at the requested version',()=>{
-  const {JSDOM}=loadModule('jsdom')
   for(const [group,files] of Object.entries({
     app:['X1 Chat.exe','X1Loader.exe','YuriWindow.exe','YuriPractice.exe'],
     installers:['X1-Chat-Setup-${version}.exe','X1-Chat-Update-${version}.exe']
