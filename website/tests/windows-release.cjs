@@ -21,12 +21,15 @@ test("the Windows download fallback and the public pages agree on the beta", () 
   assert.ok(read("app/changelog/page.tsx").includes('beta.version === "' + beta.version + '"'));
 });
 
-test("Beta 34 explains publisher status separately from signed updates", () => {
-  if (beta.version !== "2.0.2-beta.34") return;
+test("Beta 35 explains publisher status separately from signed updates", () => {
+  if (beta.version !== "2.0.2-beta.35") return;
   const page = read("app/download/page.tsx");
-  assert.match(page, /Beta 34 has no Windows publisher signature/);
+  assert.match(page, /Beta 35 has no Windows publisher signature/);
   assert.match(page, /signed update manifest/);
   assert.match(page, /reuse intact models/);
+  assert.match(page, /Radeon Vega 8 with driver 27\.20\.11044\.5003/);
+  assert.match(read("components/StudioPreview.tsx"), /\[1\] Team notes\.pdf/);
+  assert.match(read("app/page.tsx"), /simple arithmetic locally/);
   assert.doesNotMatch(page, /seeking SignPath|provided by SignPath/);
 });
 

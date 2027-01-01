@@ -95,7 +95,9 @@ export default async function ChangelogPage() {
   const [releases, beta] = await Promise.all([getReleases(), getLatestRelease()]);
   if (!releases.some(item => item.tag_name === "v" + beta.version)) {
     releases.unshift({ tag_name: "v" + beta.version, name: "Windows public beta", published_at: "",
-      body: beta.version === "2.0.2-beta.34"
+      body: beta.version === "2.0.2-beta.35"
+        ? "Knowledge quotes matching source text. Chat and reports calculate simple integer arithmetic directly. X1 skips a Radeon Vega 8 driver that can crash at startup. Updating from Beta 34 reuses existing models."
+        : beta.version === "2.0.2-beta.34"
         ? "X1 Studio for Windows adds artifact previews, private document search, scheduled local reports, research PDFs and encrypted Android browser transfers. Try selected text with Ctrl+Shift+J, review a Napolean checkpoint or customize Yuri Live. Beta 33 can reuse its local models."
         : beta.version === "2.0.2-beta.33"
         ? "Windows shows consistent version details for X1 Chat, the launcher and Yuri helpers. Open Beta 32 online to get the verified update and reuse your installed models. Beta 33 has a signed update manifest and no Windows publisher signature."
