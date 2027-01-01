@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { isValidImageList } from '@/lib/validate'
 import { calculate } from '@/lib/calculation'
 import type { Message } from '@/types'
 import { buildContextWindow, replyReserve } from '@/lib/context'
@@ -91,7 +92,7 @@ export async function POST(req: NextRequest) {
     if (msg.images !== undefined && (!Array.isArray(msg.images) || msg.images.some(i => typeof i !== 'string'))) {
       return NextResponse.json({ error: 'Invalid image list' }, { status: 400 })
     }
-    if (typeof msg.role !== 'string' || typeof msg.content !== 'string') {
+    if (typeof msg.role !== 'string' || !['user','assistant','system'].includes(msg.role) || typeof msg.content !== 'string') {
       return NextResponse.json({ error: 'Invalid message fields' }, { status: 400 })
     }
     if (msg.content.length > 100000) {
@@ -101,11 +102,21 @@ export async function POST(req: NextRequest) {
     if (msg.role === 'user' && !msg.content.trim() && !hasImage) {
       return NextResponse.json({ error: 'Invalid message fields' }, { status: 400 })
     }
+    if (msg.images !== undefined && !isValidImageList(msg.images)) {
+      return NextResponse.json({ error: 'Invalid image list' }, { status: 400 })
+    }
   }
 
   // Keep the system prompt stable/first (prompt cache) and fit history to the
   // context window so the server never sends an oversized prompt upstream.
   const reqOptions = ((payload as Record<string, unknown>).options ?? {}) as Record<string, unknown>
+  const { num_ctx: ctx, num_predict: predict, temperature } = reqOptions
+  if (typeof reqOptions !== 'object' || Array.isArray(reqOptions) ||
+      (ctx !== undefined && (typeof ctx !== 'number' || !Number.isInteger(ctx) || ctx < 1)) ||
+      (predict !== undefined && (typeof predict !== 'number' || !Number.isInteger(predict) || predict < -1)) ||
+      (temperature !== undefined && (typeof temperature !== 'number' || !Number.isFinite(temperature) || temperature < 0 || temperature > 2))) {
+    return NextResponse.json({ error: 'Invalid model options' }, { status: 400 })
+  }
   const numCtx = typeof reqOptions.num_ctx === 'number' && reqOptions.num_ctx > 0 ? Math.min(reqOptions.num_ctx, 8192) : 4096
   const numPredict = typeof reqOptions.num_predict === 'number' ? reqOptions.num_predict : -1
   const reserve = replyReserve(numCtx, numPredict)

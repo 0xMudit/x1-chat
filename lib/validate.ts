@@ -14,12 +14,18 @@ export function isUuid(value: unknown): value is string {
 
 export function isValidImageList(value: unknown): value is string[] {
   if (!Array.isArray(value) || value.length > MAX_IMAGES) return false
-  return value.every(
-    (img) =>
-      typeof img === 'string' &&
-      img.length <= MAX_IMAGE_CHARS &&
-      IMAGE_DATA_URL_RE.test(img)
-  )
+  return value.every(img => {
+    if (typeof img !== 'string' || img.length > MAX_IMAGE_CHARS) return false
+    const prefix = IMAGE_DATA_URL_RE.exec(img)
+    if (!prefix) return false
+    const data = img.slice(prefix[0].length)
+    // Accept both padded and unpadded base64. Check the alphabet separately
+    // to keep validation linear even on a multi-megabyte attachment.
+    const end = data.endsWith('==') ? 2 : data.endsWith('=') ? 1 : 0
+    const size = data.length - end
+    return size >= 2 && size % 4 !== 1 && (!end || data.length % 4 === 0)
+      && !/[^a-zA-Z0-9+/]/.test(data.slice(0, size))
+  })
 }
 
 export interface Perf {
@@ -33,6 +39,6 @@ export function isValidPerf(value: unknown): value is Perf {
   if (typeof value !== 'object' || value === null) return false
   const p = value as Record<string, unknown>
   return ['tps', 'evalCount', 'promptTokens', 'totalMs'].every(
-    (k) => typeof p[k] === 'number' && Number.isFinite(p[k])
+    (k) => typeof p[k] === 'number' && Number.isFinite(p[k]) && p[k] >= 0
   )
 }

@@ -39,6 +39,9 @@ export async function PUT(
     let body: Record<string, unknown>
     try {
       body = await request.json()
+      if (!body || typeof body !== 'object' || Array.isArray(body)) {
+        return NextResponse.json({ error: 'Expected a JSON object' }, { status: 400 })
+      }
     } catch {
       return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
     }
