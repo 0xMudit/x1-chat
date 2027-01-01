@@ -9,7 +9,8 @@ import metadata from '../package.json'
 const {version}=metadata
 
 const releases=[
-  [version,'Open Studio','Find Studio in Tools for research, local documents, scheduled reports, previews and encrypted transfers. Try Ctrl+Shift+Space for X1 Quick. Beta 34 verifies signed updates without a Windows publisher signature.'],
+  [version,'Local answers and startup','Knowledge quotes matching passages. Chat and reports calculate basic arithmetic directly. X1 avoids a startup failure on an affected Radeon Vega 8 driver. Beta 35 has a signed update manifest and no Windows publisher signature.'],
+  ['2.0.2-beta.34','Open Studio','Find Studio in Tools for research, local documents, scheduled reports, previews and encrypted transfers. Try Ctrl+Shift+Space for X1 Quick. Beta 34 verifies signed updates without a Windows publisher signature.'],
   ['2.0.2-beta.33','Windows updates','X1 verifies the signed update manifest and reuses intact model files. Beta 33 has no Windows publisher signature. For a new installation, compare the installer checksum with the one on our download page.'],
   ['2.0.2-beta.32','One menu for slash commands','Type / to browse Napolean, connected plugins, chat commands and skills. Type a PC task or select with Tab, Enter or a click. For unfamiliar requests, review the local model’s plan before any steps run.'],
   ['2.0.2-beta.31','Meet Napolean','Try “Find PDFs over 10 MB in Documents” or “Open Notepad then type Meeting notes”. Review window access before tasks begin. Choose Local or API above your draft. Change access in Settings → Yuri.'],

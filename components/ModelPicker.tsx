@@ -14,7 +14,7 @@ export type Library = {
   recommended: string
   machine: { total: number; free: number; cores: number; disk: number; gpu: string }
   phase?: ModelProgress
-  hardware?: {mode:string;backend:string;fallback:boolean;devices:{id:string;name:string;free:number}[];sample?:{speed:number;ms:number}}
+  hardware?: {mode:string;backend:string;fallback:boolean;devices:{id:string;name:string;free:number;blocked?:string}[];sample?:{speed:number;ms:number}}
 }
 const size = (n: number) => n < 1024 ** 3 ? Math.round(n / 1048576) + ' MiB' : (n / 1024 ** 3).toFixed(1) + ' GiB'
 
@@ -125,13 +125,14 @@ export function ModelPicker() {
             <label className="flex flex-wrap items-center justify-between gap-2">Processor on next launch
               <select className="max-w-full rounded border bg-background p-1" value={hw.mode} onChange={e=>manage('processor',e.target.value)}>
                 <option value="auto">Automatic</option><option value="cpu">CPU</option>
-                {hw.devices.map(d=><option key={d.id} value={d.id}>{d.id} · {d.name}</option>)}
+                {hw.devices.map(d=><option key={d.id} disabled={!!d.blocked} value={d.id}>{d.id} · {d.name}</option>)}
               </select>
             </label>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
               <span>Running on {hw.backend}{hw.sample && ' · '+hw.sample.speed+' tokens/s'}</span>
               <Button size="sm" variant="outline" onClick={()=>manage('benchmark')}>{busy&&!progress?'Working…':'Test speed'}</Button>
             </div>
+            {hw.devices.map(d=>d.blocked&&<p key={d.id}>{d.blocked}</p>)}
             {hw.fallback && <p>GPU processing stopped. X1 switched to CPU. Update your graphics driver before trying again.</p>}
             {!hw.devices.length && <p>No compatible Vulkan GPU detected.</p>}
           </fieldset>}

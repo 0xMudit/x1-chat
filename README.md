@@ -2,7 +2,7 @@
 
 **Chat with a local model. Ask Yuri to help across Windows apps.** Draft a reply, ask about an image or move text between two windows you approve. Local chat works without an account, API key or Ollama.
 
-[Windows Beta 34](https://x1-chat-0x-mudit.vercel.app/download) · [Android Beta 2](https://x1-chat-0x-mudit.vercel.app/download#android) · [Build from source](#build-from-source-on-windows-x64) · [Roadmap](https://x1-chat-0x-mudit.vercel.app/roadmap) · [Discussions](https://github.com/0xMudit/x1-chat/discussions)
+[Windows Beta 35](https://x1-chat-0x-mudit.vercel.app/download) · [Android Beta 2](https://x1-chat-0x-mudit.vercel.app/download#android) · [Build from source](#build-from-source-on-windows-x64) · [Roadmap](https://x1-chat-0x-mudit.vercel.app/roadmap) · [Discussions](https://github.com/0xMudit/x1-chat/discussions)
 
 [![Watch Hey Yuri, a 30-second Windows demo](website/public/yuri-poster.jpg)](https://x1-chat-0x-mudit.vercel.app/#watch-yuri)
 
@@ -22,11 +22,13 @@ Start with [a screen reader label for Yuri](https://github.com/0xMudit/x1-chat/i
 
 [Download Android 0.5.2](https://x1-chat-0x-mudit.vercel.app/download/android). Install it over public Beta 1 without uninstalling. Future updates can download on unmetered networks. Android may ask you to confirm installation. Open Settings to manage downloads, installation and optional usage statistics.
 
-## Beta 34 · X1 Studio
+## Beta 35 · Reliable local answers
+
+Knowledge can now quote matching source text directly. Simple arithmetic runs locally in chat and reports. X1 skips a known incompatible Vega 8 driver before loading the model.
 
 Open **Tools → Studio** for documents, chart previews, research PDFs, local schedules and smart model routing. Press **Ctrl+Shift+J** over selected text for X1 Quick. Configure Yuri Live in Settings and review recoverable Napolean tasks before resuming.
 
-[Beta 34 guide](docs/releases/2.0.2-beta.34.md) · [Encrypted file transfer for Android browsers](https://x1-chat-0x-mudit.vercel.app/sync)
+[Beta 35 guide](docs/releases/2.0.2-beta.35.md) · [Encrypted file transfer for Android browsers](https://x1-chat-0x-mudit.vercel.app/sync)
 
 ## Beta 33 · Windows updates
 
@@ -287,7 +289,7 @@ Developers can run `node scripts/prepare-yuri.mjs` and then `node scripts/test-y
 
 ## Quick start (desktop)
 
-Download the [Windows x64 beta](https://x1-chat-0x-mudit.vercel.app/download). Compare the SHA-256 hash with the release checksum before running the installer. Beta 34 has no Windows publisher signature. It installs for your Windows account, starts X1 Chat and loads the model automatically. The app checks GitHub for updates, and needs internet for the initial starter download. After that, local chat works offline.
+Download the [Windows x64 beta](https://x1-chat-0x-mudit.vercel.app/download). Compare the SHA-256 hash with the release checksum before running the installer. Beta 35 has no Windows publisher signature. It installs for your Windows account, starts X1 Chat and loads the model automatically. The app checks GitHub for updates, and needs internet for the initial starter download. After that, local chat works offline.
 
 This beta uses Qwen3.5 0.8B Heretic Uncensored. It can generate incorrect or explicit replies. See [model and runtime notices](notices/THIRD-PARTY.txt).
 
@@ -319,7 +321,7 @@ Start from a commit containing the Windows beta workflow. Review your changes an
 
 The tag must match the package version. The Windows beta workflow tests the source, builds both packages, installs setup on a Windows runner, exercises the starter download, verifies the patch and model preservation after upgrade, and publishes a prerelease after verifying both publisher signatures and the signed update manifest. Leave the tag free of existing releases and drafts for automatic publishing. Source pushes alone do not trigger publication. A manually published beta needs all five assets produced by the same process. The download site checks signed beta metadata with a five-minute cache.
 
-The x1-windows-beta environment requires X1_BETA_SIGNING_KEY, an Ed25519 PKCS#8 PEM whose public key matches desktop/update-public.pem and the website. Keep the private key outside the repository. Only trusted maintainers should have beta tag creation rights. Changing the public key requires an upgrade signed by the old key first. The manifest authenticates the installer hashes. The exact Windows Beta 34 tag uses the signed manifest without Windows publisher signing. Subsequent beta tags require SignPath publisher signing and manual approval. [Prepare the release environment and run a rehearsal](docs/windows-signpath.md). Stable releases retain their separate certificate checks.
+The x1-windows-beta environment requires X1_BETA_SIGNING_KEY, an Ed25519 PKCS#8 PEM whose public key matches desktop/update-public.pem and the website. Keep the private key outside the repository. Only trusted maintainers should have beta tag creation rights. Changing the public key requires an upgrade signed by the old key first. The manifest authenticates the installer hashes. The exact Windows Beta 35 tag uses the signed manifest without Windows publisher signing. Subsequent beta tags require SignPath publisher signing and manual approval. [Prepare the release environment and run a rehearsal](docs/windows-signpath.md). Stable releases retain their separate certificate checks.
 
 For local packaging after the production build, run scripts/prepare-server.mjs, scripts/windows-beta.mjs update, scripts/windows-beta.mjs setup, scripts/make-patch.mjs and scripts/sign-beta.mjs with Node in that order. Signed assets are under dist-electron/<version>/publish. Run node scripts/check-beta-updater.cjs with a previous installation folder to exercise the update logic. Add --exit to simulate normal exit or --live to verify the public GitHub feed. The harness records the installer command without executing it.
 
