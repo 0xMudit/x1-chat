@@ -1,10 +1,10 @@
 "use client";
 import { useState } from "react";
-import { ChartColumn, BookOpenText, CalendarClock } from "lucide-react";
+import { BarChart3, BookOpenText, CalendarClock } from "lucide-react";
 import s from "./StudioPreview.module.css";
 
 const examples=[
- {name:"Preview",icon:ChartColumn,title:"See the pattern.",body:"Turn a few rows of data into a live chart. In Studio, you can also draft Markdown documents and preview static HTML or React JSX."},
+ {name:"Preview",icon:BarChart3,title:"See the pattern.",body:"Turn a few rows of data into a live chart. In Studio, you can also draft Markdown documents and preview static HTML or React JSX."},
  {name:"Knowledge",icon:BookOpenText,title:"Find the source.",body:"Index selected documents on your PC and trace an answer to the page or paragraph. For web sources, use Research to build a report and print it to PDF."},
  {name:"Schedule",icon:CalendarClock,title:"Plan the next step.",body:"Schedule local reminders, briefings and reports. Keep X1 open to run on time. Missed tasks run once when you return."}
 ];
