@@ -142,7 +142,7 @@ export async function tick(){
   let text=due.text
   if(due.kind!=='reminder'){
    try{
-    const exact=calculate(due.text)
+    const exact=calculate(due.text, true)
     if(exact)text=exact
     else{
      const topic=due.kind==='brief'?'Prepare a briefing and checklist.':'Follow the request below. Write a concise report unless another format is specified.'
