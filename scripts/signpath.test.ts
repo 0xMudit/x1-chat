@@ -4,6 +4,7 @@ import { expect, it } from 'vitest'
 
 const loadModule = createRequire(import.meta.url)
 const yaml = loadModule('js-yaml')
+const {JSDOM} = loadModule('jsdom')
 const read = (file: string) => readFileSync(file, 'utf8')
 type Step = {name?: string, if?: string, run?: string, uses?: string, with?: Record<string,unknown>}
 const steps: Step[] = yaml.load(read('.github/workflows/windows-beta.yml')).jobs.build.steps
@@ -13,9 +14,22 @@ const index = (text:string) => {
   return n
 }
 const tag = "github.ref_type == 'tag'"
-const beta = tag+" && contains(github.ref_name, '-beta.')"
+const beta = tag+" && contains(github.ref_name, '-beta.') && github.ref != 'refs/tags/v2.0.2-beta.33'"
 
-it('requires credentials and two separate manual approvals before building the update patch',()=>{
+it('limits the manifest-only exception to the Beta 33 tag and still verifies its update',()=>{
+  const install=steps[index('Install, reconstruct')]
+  expect(install.if).toBeUndefined()
+  expect(install.run?.match(/-and \$env:GITHUB_REF -cne 'refs\/tags\/v2\.0\.2-beta\.33'/g)).toHaveLength(2)
+  for(const name of ['Sign verified artifacts','Check the signed update','Publish the verified']){
+    expect(steps[index(name)].if).toBe(tag)
+  }
+  const publish=steps[index('Publish the verified')].run
+  expect(publish).toContain("if ($env:GITHUB_REF -ceq 'refs/tags/v2.0.2-beta.33')")
+  expect(publish).toContain('docs/releases/2.0.2-beta.33.md')
+  expect(read('docs/releases/2.0.2-beta.33.md')).toContain('no Windows publisher signature')
+})
+
+it('requires credentials and two separate manual approvals for other beta tags',()=>{
   const order = ['Validate revision','Require approved','Prepare unsigned','approval for app',
     'accept signed app','Package both','approval for installers','accept signed installers',
     'Install, reconstruct','Sign verified artifacts','Check the signed update','Publish the verified']
@@ -41,7 +55,6 @@ it('cannot upload signing inputs or publish a branch rehearsal',()=>{
   expect(steps[index('signature gate rejects')].if).toBe("github.ref_type == 'branch'")
 })
 it('restricts each configuration to named first-party files at the requested version',()=>{
-  const {JSDOM}=loadModule('jsdom')
   for(const [group,files] of Object.entries({
     app:['X1 Chat.exe','X1Loader.exe','YuriWindow.exe','YuriPractice.exe'],
     installers:['X1-Chat-Setup-${version}.exe','X1-Chat-Update-${version}.exe']

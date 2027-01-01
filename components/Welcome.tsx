@@ -9,7 +9,7 @@ import metadata from '../package.json'
 const {version}=metadata
 
 const releases=[
-  [version,'Check the Windows publisher','For the public Beta 33 installer, check Properties → Digital Signatures for SignPath Foundation. X1 also checks a signed update manifest and reuses your existing model files.'],
+  [version,'Windows updates','X1 verifies the signed update manifest and reuses intact model files. Beta 33 has no Windows publisher signature. For a new installation, compare the installer checksum with the one on our download page.'],
   ['2.0.2-beta.32','One menu for slash commands','Type / to browse Napolean, connected plugins, chat commands and skills. Type a PC task or select with Tab, Enter or a click. For unfamiliar requests, review the local model’s plan before any steps run.'],
   ['2.0.2-beta.31','Meet Napolean','Try “Find PDFs over 10 MB in Documents” or “Open Notepad then type Meeting notes”. Review window access before tasks begin. Choose Local or API above your draft. Change access in Settings → Yuri.'],
   ['2.0.2-beta.30','Ask by meaning. Check the fix.','Use Code to search a project by meaning or test a JavaScript fix before saving. Open Settings → Yuri to test your microphone and enable Ctrl+Alt+D for dictation in supported Windows apps.'],

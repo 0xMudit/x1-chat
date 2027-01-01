@@ -85,7 +85,7 @@ export default async function DownloadPage() {
         </div>
         <div className="verify-file">
           <h3>Verify your installer</h3>
-          <p>Beta 32 has no Windows publisher signature. We are seeking SignPath Foundation approval for future Windows builds. Compare the full installer with this SHA-256 before opening it.</p>
+          <p>Windows Betas 32 and 33 have no publisher signature. Windows may show “Unknown publisher”. Verify the installer with this SHA-256 before opening it. X1 checks signed update manifests automatically.</p>
           <Checksum value={release.sha256} kind="installer"/>
           <details><summary>How to check in PowerShell</summary>
             <p>Open PowerShell in the download folder and run</p><code>Get-FileHash .\{release.filename} -Algorithm SHA256</code>
