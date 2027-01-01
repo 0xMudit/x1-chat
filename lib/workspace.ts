@@ -4,7 +4,7 @@ import type { Memory } from './memory'
 import {create} from 'zustand'
 export const defaults={
  sideDrafts:{} as Record<string,string[]>, projectMemory:false, recallPrompts:false, compressHistory:true, shelves:{} as Record<string,'archive'|'bin'>,
- reviewMemory:false, autoLocal:false, tabs:[] as string[],
+ studioJobs:[] as import('./studio').Job[], adaptiveProfile:false, followSeconds:9, reviewMemory:false, autoLocal:false, tabs:[] as string[],
  reminders:[] as {id:string;at:number;title:string;shown:boolean;task?:string}[],
  meter:undefined as import('./usage').Meter|undefined,
  parents:{} as Record<string,string>,

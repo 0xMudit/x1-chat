@@ -6,7 +6,7 @@ import { X1Mark } from './X1Mark'
 import { useRef, useState } from 'react'
 import {
   Archive, History, MessageSquare, FolderInput, FolderPlus, Moon, MoreHorizontal, Pencil, Pin, PinOff, Plus, Search,
-  PanelLeftClose, Puzzle, Settings, Sun, Trash2, Upload, X,
+  Layers3, PanelLeftClose, Puzzle, Settings, Sun, Trash2, Upload, X,
 } from 'lucide-react'
 import { UpdateButton } from '@/components/UpdateBanner'
 import { categoryNames, toggleGroup, useDesk, saveDesk } from '@/lib/workspace'
@@ -294,7 +294,8 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
           <GroupHeading label="Tools" group="tools" />
           <div hidden={!expanded('tools')}>
                       <button type="button" className="plugin-link" onClick={()=>{onClose();window.dispatchEvent(new Event('x1-commands'))}}>Commands <kbd className="ml-auto text-xs opacity-60">Ctrl K</kbd></button>
-<Projects onNavigate={onClose}/>
+<button type="button" className="plugin-link" onClick={()=>{onClose();window.dispatchEvent(new Event('x1-studio'))}}><Layers3 size={17}/>Studio</button>
+          <Projects onNavigate={onClose}/>
           <button type="button" className="plugin-link" onClick={()=>window.dispatchEvent(new Event('x1-plugins'))}><Puzzle size={17}/>Plugins</button>
           </div>
           </div>

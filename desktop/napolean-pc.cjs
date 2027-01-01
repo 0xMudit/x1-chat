@@ -69,7 +69,16 @@ async function runPC(request,{signal,confirm,launch,engine,invoke=native,progres
   const abort=()=>desk.stop()
   signal.addEventListener('abort',abort,{once:true})
   try{
-    const result=await desk.run(task)
+    let result=await desk.run(task)
+    // The task runner saves only safe checkpoints. It revalidates controls and
+    // asks for the remaining steps before resuming in the same shared windows.
+    if(result.resumable && !signal.aborted){
+      const issue=result.error.split(' Fix the window')[0].slice(0,320)
+      if(await confirm(issue+'\n\nCorrect the window, then review the remaining steps? Completed actions will be skipped.',signal)){
+        check()
+        result=await desk.run('resume task')
+      }
+    }
     check()
     const reply=(result.error||result.reply).replace(/ Fix the window, then say .resume task. within fifteen minutes\./,' Check the window before making another request.')
     const report=[reply,...result.log].join('\n').replace(/[\x60~\u202a-\u202e\u2066-\u2069]/g,'_')

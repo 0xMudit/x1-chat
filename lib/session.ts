@@ -3,10 +3,15 @@ import type {Library} from '@/components/ModelPicker'
 
 export function pickLocal(info:Library, prompt:string, image:boolean){
   const installed=info.rows.filter(m=>m.cached&&!m.reason).sort((a,b)=>a.bytes-b.bytes)
-  if(image)return installed.find(m=>m.vision)
+  const freeGPU=info.hardware?.mode==='cpu'?0:Math.max(0,...(info.hardware?.devices||[]).map(g=>g.free))*1048576
+  const freeRAM=info.machine?.free??Number.MAX_SAFE_INTEGER
+  const ready=installed.filter(m=>m.active||m.bytes+768*1048576<=Math.max(freeRAM,freeGPU))
+  const choices=ready.length?ready:installed.slice(0,1)
+  if(image)return choices.find(m=>m.vision)
   const complex=prompt.length>500 || /\b(code|debug|function|reason|compare|analyse|analyze|proof|solve|review|python|javascript|algorithm|architecture|explain|plan|research)\b/i.test(prompt)
-  if(!complex)return installed[0]
-  return installed.find(m=>m.id===info.recommended) || installed.filter(m=>m.ram<=16).at(-1) || installed[0]
+  if(!complex)return choices[0]
+  const accelerated=choices.filter(m=>m.bytes+768*1048576<=freeGPU)
+  return accelerated.at(-1) || choices.find(m=>m.id===info.recommended) || choices.at(-1)
 }
 
 export function addTab(ids:string[],id:string){

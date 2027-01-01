@@ -1,0 +1,27 @@
+.xstudio{width:clamp(370px,34vw,600px);max-width:100vw;flex-shrink:0;display:flex;flex-direction:column;overflow:hidden;background:hsl(var(--background));color:hsl(var(--foreground));border-left:1px solid hsl(var(--border));font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.xstudio>header{display:flex;align-items:center;gap:10px;padding:18px 22px 8px;font-size:20px;letter-spacing:-.5px;font-weight:600}
+.xstudio>header svg:first-child{color:#ed8f65}
+.xstudio>header button{margin-left:auto}
+.xstudio :is(nav,.st-actions,form){display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.xstudio nav{padding:12px 20px 18px;border-bottom:1px solid hsl(var(--border))}
+.xstudio>section{padding:18px 22px 80px;overflow:auto;display:flex;flex-direction:column;gap:14px}
+.xstudio>section>*{flex-shrink:0}
+.xstudio h3{font-size:18px;font-weight:600;letter-spacing:-.35px}
+.xstudio :is(button,select,.st-actions label){background:hsl(var(--muted));border-radius:10px;cursor:pointer;padding:8px 11px;font-size:13px}
+.xstudio button:is([aria-pressed=true],:hover),.xstudio form button{background:#ffab83;color:#221714}
+.xstudio :is(button:disabled,label:has(input:disabled)){opacity:.55;cursor:default}
+.xstudio :is(button,select,label,input,textarea):focus-visible,.xstudio label:focus-within{outline:2px solid #ef986f}
+.xstudio :is(input:not([type=checkbox]):not([type=file]),textarea,article,.st-preview){border-radius:13px;border:1px solid hsl(var(--border));padding:12px;background:hsl(var(--card));min-width:0}
+.xstudio form input{flex:1}
+.xstudio section>p,.xstudio article p{color:hsl(var(--muted-foreground));white-space:pre-wrap}
+.xstudio article p{margin:8px 0}
+.xstudio summary{cursor:pointer;font-weight:500}
+.xstudio .st-preview{contain:paint;overflow:auto;max-height:60vh;white-space:pre-wrap}
+.st-preview h1{font-size:26px}.st-preview h2{font-size:21px}
+.xstudio .st-report{line-height:1.65;overflow-wrap:anywhere}
+@media(max-width:1160px){.xstudio{position:fixed;right:0;top:36px;bottom:0;z-index:45;width:min(460px,100vw);box-shadow:-8px 8px 30px #0002}}
+@media print{body:has(.st-report) *{visibility:hidden}body:has(.st-report) :is(.st-report,.st-report *){visibility:visible;color:black!important;background:white!important}
+ body:has(.st-report) :is(.xstudio,.xstudio>section,div:has(.xstudio),body){display:block!important;position:static!important;height:auto!important;max-height:none!important;overflow:visible!important;width:100%!important}
+ body:has(.st-report) .st-report{position:absolute;top:0;left:0;width:100%}
+ body:has(.st-report) .st-report a::after{content:" (" attr(href) ")";font-size:10px}
+}
