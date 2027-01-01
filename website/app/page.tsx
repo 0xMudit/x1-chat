@@ -1,3 +1,4 @@
+import StudioPreview from "@/components/StudioPreview";
 import PromptPreview from "@/components/PromptPreview";
 import { PlatformHint } from "@/components/DownloadTools";
 import Image from "next/image";
@@ -47,7 +48,9 @@ const features = [
   { icon: LockKeyhole, title: "Keep your own history", text: "Search drafts and conversations, archive old chats and restore them from the sidebar. Save a favorite prompt or export a chat as text, HTML, Markdown or JSON." },
 ];
 const questions = [
-  ["What’s new in Windows Beta 33?", "You can check the product version on the app, launcher and Yuri helpers in Properties → Details. Updating from Beta 32? Open X1 online, let it download the verified update, then restart. Intact models stay on your PC."],
+  ["What’s new in Windows Beta 34?", "Open Tools → Studio for previews, document search, research reports and local schedules. Personal lets you opt into adaptive style and automatic local model selection. Press Ctrl+Shift+J over selected text to review it in X1 Quick."],
+  ["How does Yuri Live work?", "In Settings → Yuri, choose a wake phrase and enable follow-ups and interruptions. Say Wait during a spoken reply. Use headphones to reduce feedback. Follow-ups run locally."],
+  ["Can I take a chat to Android?", "Studio → Sync exports a saved text conversation with optional memory notes and display preferences. Transfer the encrypted file and open it at /sync on Android. Bring an edited copy back to Studio. This is manual file transfer in the browser. Keep your passphrase safe."],
   ["How do I use slash commands?", "Type / at the beginning of a message to find Napolean, enabled plugins, built-in skills and your own skills. Use the arrow keys and Enter, Tab or a click to choose. Try /napolean Get Notepad and Calculator ready. If the local model suggests a plan, you can review it before anything runs."],
   ["What can Napolean access?", "On first launch choose files, apps or web searches, or skip all three. Change access in Settings → Yuri. Napolean checks file names and sizes locally. It asks before working across named windows or saving a report. Some Windows controls are unavailable. Shopping requests open results in your browser. You handle sign-in and payment."],
   ["Does project search upload my files?", "Project files stay on your PC. Enabling search by meaning downloads a separate 24 MiB MiniLM model from Hugging Face. Keyword search works without that download. The optional search model is separate from the chat model."],
@@ -77,7 +80,7 @@ export default async function Home() {
   return (
     <main id="main-content" tabIndex={-1} className="launch">
       <section className="intro">
-        <a className="release-note" href="#windows"><i />Windows Beta 33 is here<ArrowUpRight size={14} /></a>
+        <a className="release-note" href="#studio"><i />Windows Beta 34 is here<ArrowUpRight size={14} /></a>
         <h1>Your AI. <em>On device.</em></h1>
         <p>Chat offline on your PC or Android phone after one model download. On Windows, talk to Yuri, try 100 skills or bring your own API key and choose a model.</p>
         <PlatformHint/>
@@ -88,12 +91,13 @@ export default async function Home() {
         <a href="/download" className="quiet-link setup-guide">Installation guide &amp; checksums <ArrowUpRight size={16}/></a>
       </section>
       <DemoVideo />
+      <StudioPreview />
       <section className="voice-tour" id="windows" aria-labelledby="windows-title">
         <div>
           <Sunrise />
-          <div className="kicker">Windows · Beta 33</div>
+          <div className="kicker">Windows · Beta 34</div>
           <h2 id="windows-title">Start with <em>/</em></h2>
-          <p>Type <strong>/</strong> to browse commands, plugins and skills. Choose <strong>/napolean</strong> to find files or open apps on your PC. Review any suggested plan before it runs. <strong>Ctrl+Alt+Y</strong> stops a window task.</p>
+          <p>Type <strong>/</strong> to browse commands, plugins and skills. Choose <strong>/napolean</strong> for Windows tasks. Review the plan and, if a window needs your attention, resume supported steps without repeating completed ones. <strong>Ctrl+Alt+Y</strong> stops a window task.</p>
           <a className="quiet-link" href={release.downloadUrl}><ArrowDownToLine size={17}/> Download for Windows · {release.sizeLabel}</a>
           <div><a className="quiet-link" href={REPO + "/blob/main/docs/code-signing.md"}>Code signing policy</a> · <a className="quiet-link" href={REPO + "/blob/main/docs/privacy.md"}>Windows privacy policy</a></div>
           <a className="quiet-link" href={"/changelog#v"+release.version}>Read the release notes <ArrowUpRight size={15}/></a>
@@ -113,6 +117,7 @@ export default async function Home() {
           <h2>Take X1 with you.</h2>
           <p>Scan with your Android camera or tap below on your phone. Your model and chat history stay on the device when you update.</p>
           <a className="quiet-link" href="/download/android"><ArrowDownToLine size={17}/> Download Android APK</a>
+          <div><a className="quiet-link" href="/sync">Open encrypted chat companion <ArrowUpRight size={16}/></a></div>
         </div>
         <a href="/download/android"><Image src="/android-qr.png" width={172} height={172} alt="Scan to download X1 Chat for Android" unoptimized /></a>
       </section>

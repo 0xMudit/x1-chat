@@ -71,14 +71,14 @@ export default function Roadmap() {
         <div className="kicker">Released</div>
         <h2>Available today.</h2>
         <div className="release-grid">
-          <a href={REPO + "/releases/tag/v2.0.2-beta.33"}>
+          <a href={REPO + "/releases/tag/v2.0.2-beta.34"}>
             <span>
               <CheckCircle2 size={18} />
-              Windows · Beta 33
+              Windows · Beta 34
             </span>
-            <h3>Check your version</h3>
+            <h3>X1 Studio & Yuri Live</h3>
             <p>
-              The app, launcher and Yuri helpers now show the same product version in Windows. Update from Beta 32 and keep your local model.
+              Preview a draft, search local documents and schedule reports beside your chat. Configure voice interruptions and follow-ups in Yuri settings.
             </p>
             <strong>Release notes ↗</strong>
           </a>

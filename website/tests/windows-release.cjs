@@ -21,10 +21,10 @@ test("the Windows download fallback and the public pages agree on the beta", () 
   assert.ok(read("app/changelog/page.tsx").includes('beta.version === "' + beta.version + '"'));
 });
 
-test("Beta 33 explains publisher status separately from signed updates", () => {
-  if (beta.version !== "2.0.2-beta.33") return;
+test("Beta 34 explains publisher status separately from signed updates", () => {
+  if (beta.version !== "2.0.2-beta.34") return;
   const page = read("app/download/page.tsx");
-  assert.match(page, /Beta 33 has no Windows publisher signature/);
+  assert.match(page, /Beta 34 has no Windows publisher signature/);
   assert.match(page, /signed update manifest/);
   assert.match(page, /reuse intact models/);
   assert.doesNotMatch(page, /seeking SignPath|provided by SignPath/);
@@ -56,3 +56,9 @@ test("stable downloads require a final release with a verified manifest", async 
   assert.equal(await api.getLatestStable(),null);
   assert.equal((await api.getLatestRelease()).version,beta.version);
 });
+
+test("Studio and the mobile browser companion are discoverable", () => {
+  assert.match(read('app/page.tsx'), /<StudioPreview/)
+  assert.match(read('app/download/page.tsx'), /href="\/sync"/)
+  assert.match(read('app/sync/page.tsx'), /Save encrypted copy/)
+})
