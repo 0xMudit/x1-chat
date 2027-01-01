@@ -14,19 +14,19 @@ const index = (text:string) => {
   return n
 }
 const tag = "github.ref_type == 'tag'"
-const beta = tag+" && contains(github.ref_name, '-beta.') && github.ref != 'refs/tags/v2.0.2-beta.34'"
+const beta = tag+" && contains(github.ref_name, '-beta.') && github.ref != 'refs/tags/v2.0.2-beta.35'"
 
-it('limits the manifest-only exception to the Beta 34 tag and still verifies its update',()=>{
+it('limits the manifest-only exception to the Beta 35 tag and still verifies its update',()=>{
   const install=steps[index('Install, reconstruct')]
   expect(install.if).toBeUndefined()
-  expect(install.run?.match(/-and \$env:GITHUB_REF -cne 'refs\/tags\/v2\.0\.2-beta\.34'/g)).toHaveLength(2)
+  expect(install.run?.match(/-and \$env:GITHUB_REF -cne 'refs\/tags\/v2\.0\.2-beta\.35'/g)).toHaveLength(2)
   for(const name of ['Sign verified artifacts','Check the signed update','Publish the verified']){
     expect(steps[index(name)].if).toBe(tag)
   }
   const publish=steps[index('Publish the verified')].run
-  expect(publish).toContain("if ($env:GITHUB_REF -ceq 'refs/tags/v2.0.2-beta.34')")
-  expect(publish).toContain('docs/releases/2.0.2-beta.34.md')
-  expect(read('docs/releases/2.0.2-beta.34.md')).toContain('no Windows publisher signature')
+  expect(publish).toContain("if ($env:GITHUB_REF -ceq 'refs/tags/v2.0.2-beta.35')")
+  expect(publish).toContain('docs/releases/2.0.2-beta.35.md')
+  expect(read('docs/releases/2.0.2-beta.35.md')).toContain('no Windows publisher signature')
 })
 
 it('requires credentials and two separate manual approvals for other beta tags',()=>{

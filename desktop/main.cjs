@@ -288,7 +288,7 @@ if (!app.requestSingleInstanceLock()) {
         if(initial===starter)await prepareStarter()
         let devices=discovery?await discovery:[]
         if(quitting)return
-        if(!['auto','cpu',...devices.map(d=>d.id)].includes(mode))mode='auto'
+        if(!['auto','cpu',...devices.filter(d=>!d.blocked).map(d=>d.id)].includes(mode))mode='auto'
         const stopWorker=async child=>{
           if(!child.pid||child.exitCode!==null||child.signalCode!==null)return
           const ended=new Promise(resolve=>child.once('exit',resolve))
@@ -378,7 +378,7 @@ if (!app.requestSingleInstanceLock()) {
           return {devices,mode,fallback,backend:engine.backend,sample:engine.sample}
         }
         engine.processor=value=>{
-          if(!['auto','cpu',...devices.map(d=>d.id)].includes(value))throw Error('Invalid processor')
+          if(!['auto','cpu',...devices.filter(d=>!d.blocked).map(d=>d.id)].includes(value))throw Error('Invalid processor')
           fs.writeFileSync(prefs,value)
           mode=value
           fallback=false

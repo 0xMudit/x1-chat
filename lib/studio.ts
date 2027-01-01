@@ -14,13 +14,35 @@ export async function readSource(file:File):Promise<LibraryItem>{
  if(!pages.length)throw Error('No paragraphs found.')
  return {name:file.name,path,pages}
 }
+const filler = new Set('the of and what are how why who is in my this does for with that can you about which to many have has its from tell me test document documents file files please according do was when did where'.split(' '))
+function terms(text:string){
+ return Array.from(new Set((text.toLowerCase().match(/[\p{L}\p{N}]+/gu)||[]).filter(w=>!filler.has(w))))
+}
+
+// Quote the actual source for fact lookups. Keep short adjacent sentences
+// together so that a pronoun and its subject remain connected.
+export function citedEvidence(hits: {text:string}[],query:string){
+ const words=terms(query).slice(0,24)
+ if(!words.length)return ''
+ const candidates=hits.flatMap((hit,i)=>{
+  const sentences=hit.text.trim().split(/(?<=[.!?])\s+|\n+/)
+  return sentences.map((line,j)=>{
+   const excerpt=[line,sentences[j+1]].filter(Boolean).join(' ')
+   const tokens=new Set(terms(excerpt))
+   return {excerpt,ref:i+1,score:words.filter(word=>tokens.has(word)).length}
+  })
+ }).sort((a,b)=>b.score-a.score)
+ const best=candidates[0]
+ return best && best.score===words.length ? best.excerpt+' ['+best.ref+']' : ''
+}
+
 export function passages(docs:LibraryItem[],query:string){
- const words=Array.from(new Set(query.toLowerCase().match(/[\p{L}\p{N}]{2,}/gu)||[])).filter(w=>!['the','of','and','what','are','how','why','who','is','in','my','this','does','for','with','that','can','you','about','which','to'].includes(w)).slice(0,24)
+ const words=terms(query).slice(0,24)
  const hits:{ref:string;text:string;score:number}[]=[]
  for(const doc of docs)doc.pages.forEach((page,n)=>{
   for(let i=0;i<page.length;i+=650){
-   const text=page.slice(i,i+740),lower=text.toLowerCase()
-   const score=words.reduce((sum,w)=>sum+Number(lower.includes(w)),0)
+   const text=page.slice(i,i+740),tokens=new Set(terms(text))
+   const score=words.reduce((sum,w)=>sum+Number(tokens.has(w)),0)
    if(!score)continue
    const label=/\.pdf$/i.test(doc.name)?'page':/\.docx$/i.test(doc.name)?'paragraph':'section'
    hits.push({ref:doc.path+' · '+label+' '+(n+1)+(i?' · offset '+i:''),score,text})
