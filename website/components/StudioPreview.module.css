@@ -1,0 +1,17 @@
+.section{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:clamp(30px,6vw,100px);padding:clamp(36px,6vw,84px) 0;scroll-margin-top:90px}
+.section h2{font-size:clamp(34px,4.2vw,66px);line-height:1.05;letter-spacing:-.05em;margin:16px 0}
+.section p{line-height:1.6;max-width:46ch;color:inherit;opacity:.8}
+.options{display:flex;gap:8px;flex-wrap:wrap;margin-top:25px}
+.options button{display:flex;align-items:center;gap:6px;border:1px solid #87878755;border-radius:22px;padding:9px 12px;cursor:pointer;background:transparent;color:inherit;font-size:14px}
+.options button[aria-pressed=true]{background:#ffa478;color:#161319;border-color:transparent}
+.example{border-radius:26px;padding:clamp(20px,3vw,38px);min-height:340px;background:radial-gradient(ellipse at 100% 0,#57372d66,transparent 60%),#191a20;color:#fff5ed;border:1px solid #ffffff20;min-width:0}
+.example h3{font-size:24px;margin:12px 0 20px;letter-spacing:-.03em}
+.example small,.example summary,.example label{color:#ffbf99}
+.example details{border-top:1px solid #ffffff30;padding-top:18px;margin-top:30px}
+.example summary{cursor:pointer}
+.example blockquote,.example details p{margin-top:12px}
+.bar{display:grid;align-items:center;grid-template-columns:42px 1fr 30px;gap:10px;margin-bottom:10px;font-size:14px;font-variant-numeric:tabular-nums}
+.bar i{height:12px;border-radius:8px;background:linear-gradient(90deg,#ef8457,#ffd6a3)}
+.example label{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px;font-size:14px}
+.example input{accent-color:#ffa478;flex:1;min-width:90px}
+@media(max-width:820px){.section{grid-template-columns:1fr}.example{min-height:320px}.options button{padding:9px 10px}}
