@@ -1,4 +1,5 @@
 'use client'
+import { MAX_TITLE_LEN } from '@/lib/validate'
 import {focusAfterRender} from '@/lib/focus'
 import metadata from '../package.json'
 import { FestiveMark } from './NewYear'
@@ -128,6 +129,7 @@ export function Sidebar({ collapsed, open, onClose, onDesktopToggle, onSettings,
             autoFocus
             onFocus={e => e.currentTarget.select()}
             aria-label="Chat title"
+            maxLength={MAX_TITLE_LEN}
             value={renameValue}
             onChange={e => setRenameValue(e.target.value)}
             onBlur={submitRename}
