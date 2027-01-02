@@ -174,6 +174,10 @@ async function main() {
     ['2+3!', 'Local test reply.'],
     ['what is 5.5 plus 2.3?', '7.8'],
     ['6/8 as one sentence', '0.75'],
+    ['Project label: Violet. What is the project label?', 'Violet'],
+    ['The reference code for project Cedar is Amber. What is the reference code?', 'Amber'],
+    ['Owner for A is Eve. Owner for B is Adrian. Who is the owner?', 'Which one'],
+    ['When is the meeting?', 'Local test reply.'],
   ]) {
     const r = await chat(text)
     check(text, r.data.includes(expected), r.data.slice(0, 70))

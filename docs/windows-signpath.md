@@ -1,6 +1,6 @@
 # Future Windows release signing
 
-The [code signing policy](code-signing.md) names the maintainer and explains what users can verify. Betas 32 through 35 have no Windows publisher signature. The exact tag v2.0.2-beta.35 uses the signed manifest alone. Subsequent beta tags require SignPath credentials and both approvals. Missing credentials never trigger an automatic fallback.
+The [code signing policy](code-signing.md) names the maintainer and explains what users can verify. Betas 32 through 36 have no Windows publisher signature. The exact tag v2.0.2-beta.36 uses the signed manifest alone. Subsequent beta tags require SignPath credentials and both approvals. Missing credentials never trigger an automatic fallback.
 
 ## Set up after Foundation approval
 

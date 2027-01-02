@@ -2,6 +2,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {localAnswer} from '@/lib/local-answer'
 import {lookup} from '@/lib/online'
+import {statedFact} from '@/lib/stated-fact'
 import {calculate} from '@/lib/calculation'
 import {jobDue,nextAfterRun,citedEvidence,isJob,passages,readSource,type Job,type LibraryItem} from '@/lib/studio'
 import {downloadText} from '@/lib/utils'
@@ -144,7 +145,7 @@ export async function tick(){
   let text=due.text
   if(due.kind!=='reminder'){
    try{
-    const exact=calculate(due.text, true)
+    const exact=calculate(due.text, true) ?? statedFact(due.text)
     if(exact)text=exact
     else{
      const topic=due.kind==='brief'?'Prepare a briefing and checklist.':'Follow the request below. Write a concise report unless another format is specified.'

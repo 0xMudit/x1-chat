@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { isValidImageList } from '@/lib/validate'
+import { statedFact } from '@/lib/stated-fact'
 import { calculate } from '@/lib/calculation'
 import type { Message } from '@/types'
 import { buildContextWindow, replyReserve } from '@/lib/context'
@@ -131,7 +132,7 @@ export async function POST(req: NextRequest) {
   const windowed = buildContextWindow(typedMessages, { ctx: numCtx, reserve, system })
 
   const last = typedMessages[typedMessages.length - 1]
-  const answer = last.role === 'user' && !last.images?.length ? calculate(last.content, true) : undefined
+  const answer = last.role === 'user' && !last.images?.length ? calculate(last.content, true) ?? statedFact(last.content) : undefined
   if (answer) {
     const body = [{ message: { content: answer }, done: false }, { message: { content: '' }, done: true }]
     return new NextResponse(body.map(row => JSON.stringify(row) + '\n').join(''), {
