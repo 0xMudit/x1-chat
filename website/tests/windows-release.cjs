@@ -21,13 +21,13 @@ test("the Windows download fallback and the public pages agree on the beta", () 
   assert.ok(read("app/changelog/page.tsx").includes('beta.version === "' + beta.version + '"'));
 });
 
-test("Beta 36 explains publisher status separately from signed updates", () => {
-  assert.equal(beta.version, "2.0.2-beta.36");
-  assert.ok(read("app/sync/page.tsx").includes("BETA 36"));
-  assert.ok(read("components/StudioPreview.tsx").includes("Windows Beta 36"));
-  assert.match(read("app/changelog/page.tsx"), /Studio retries interrupted reports/);
+test("Beta 37 explains publisher status separately from signed updates", () => {
+  assert.equal(beta.version, "2.0.2-beta.37");
+  assert.ok(read("app/sync/page.tsx").includes("BETA 37"));
+  assert.ok(read("components/StudioPreview.tsx").includes("Windows Beta 37"));
+  assert.match(read("app/changelog/page.tsx"), /Refined/);
   const page = read("app/download/page.tsx");
-  assert.match(page, /Beta 36 has no Windows publisher signature/);
+  assert.match(page, /Beta 37 has no Windows publisher signature/);
   assert.match(page, /signed update manifest/);
   assert.match(page, /reuse intact models/);
   assert.match(page, /Radeon Vega 8 with driver 27\.20\.11044\.5003/);

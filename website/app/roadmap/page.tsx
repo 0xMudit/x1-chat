@@ -71,14 +71,14 @@ export default function Roadmap() {
         <div className="kicker">Released</div>
         <h2>Available today.</h2>
         <div className="release-grid">
-          <a href={REPO + "/releases/tag/v2.0.2-beta.36"}>
+          <a href={REPO + "/releases/tag/v2.0.2-beta.37"}>
             <span>
               <CheckCircle2 size={18} />
-              Windows · Beta 36
+              Windows · Beta 37
             </span>
-            <h3>Pick up where you left off</h3>
+            <h3>Refined · a workspace that fits</h3>
             <p>
-              Reopen X1 to retry an interrupted Studio report. Run a report early and keep its next scheduled time. Chat now flags incomplete replies and saves quick edits in order.
+              Adjust reading width and spacing, pin favorite commands and organize conversations by day. Open an answer beside chat to compare replies or edit a draft.
             </p>
             <strong>Release notes ↗</strong>
           </a>

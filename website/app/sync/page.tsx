@@ -11,7 +11,7 @@ export default function Sync(){
   try{await fn()}catch{status('Check the passphrase, file and message size. Nothing was sent.')}finally{wait(false)}
  }
  return <main id="main-content" tabIndex={-1} className={styles.wrap}>
-  <small>WINDOWS + ANDROID / BETA 36</small>
+  <small>WINDOWS + ANDROID / BETA 37</small>
   <h1>Take a chat with you.</h1>
   <p>Open a file from Studio → Sync. Your browser decrypts it locally. Add notes and export an updated copy for your PC. Keep the passphrase separate from the file.</p>
   <label>Transfer passphrase<input type="password" autoComplete="off" placeholder="At least 12 characters" maxLength={256} disabled={busy} value={password} onChange={e=>key(e.target.value)}/></label>
