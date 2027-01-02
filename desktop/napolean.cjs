@@ -110,7 +110,7 @@ function attach({register,win,app,shell,launch,voice,session,browserTasks,confir
           if(session.handsFree())return {reply:'Use “Napolean shared apps” in an existing session, or stop sharing first.'}
           try{
             session.pcTask(cancel)
-            return await require('./napolean-pc.cjs').runPC(step.instruction,{signal,confirm,engine,launch,progress:session.pcProgress})
+            return await require('./napolean-pc.cjs').runPC(step.instruction,{signal,confirm,engine,launch,bindPause:session.pcPause,progress:session.pcProgress})
           }finally{session.pcTask(undefined)}
         }
         if(step.delegate){

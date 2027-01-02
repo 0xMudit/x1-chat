@@ -1,7 +1,8 @@
 'use client'
 import {useApi} from '@/lib/api-models'
 
-import { useId, useState, type ReactNode } from 'react'
+import {useLook} from "@/lib/refined"
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import {
   BookOpen, CalendarDays, Code2, FileText, GraduationCap, Lightbulb, Lock, Brain, ArrowUpRight,
   PenLine, SearchCode, Shuffle,
@@ -58,6 +59,12 @@ function Sunrise() {
 }
 
 export function HomeWorkspace({ children, onMemory }: { children?: ReactNode; onMemory?: () => void }) {
+  const {name,layout}=useLook()
+  const [hour,time]=useState<number>()
+  useEffect(()=>{const tick=()=>time(new Date().getHours());tick();const clock=setInterval(tick,60000);return ()=>clearInterval(clock)},[])
+  const chats=useStore(s=>s.chats)
+  const shelves=useDesk(d=>d.shelves)
+  const recent=chats.find(c=>!c.id.startsWith('temp-')&&!shelves[c.id]&&c.messages.length)
   const cloud=useApi(s=>s.selected)
   const memoryOn = useDesk(d => d.memoryOn)
   const [offset, setOffset] = useState(0)
@@ -68,6 +75,7 @@ export function HomeWorkspace({ children, onMemory }: { children?: ReactNode; on
       <section className="home-content" aria-labelledby="welcome-title">
         <div className="home-intro">
           <Sunrise />
+          {!temporary&&!category&&hour!==undefined&&<span className="ref-greeting">Good {hour<12?'morning':hour<18?'afternoon':'evening'}{name.trim()?', '+name.trim():''}</span>}
           <h1 id="welcome-title">
             {temporary ? 'Temporary chat' : category || 'What’s on your mind?'}
           </h1>
@@ -75,6 +83,10 @@ export function HomeWorkspace({ children, onMemory }: { children?: ReactNode; on
           {temporary && <p>Memory is off. Messages disappear when you leave.</p>}
         </div>
         {children}
+        {!temporary&&!category&&recent&&layout!=='Essentials'&&<div className="ref-resume">
+          <button onClick={()=>useStore.getState().setActiveId(recent.id)}><span>Resume</span><b>{recent.title}</b><ArrowUpRight size={14}/></button>
+          <button onClick={()=>window.dispatchEvent(new CustomEvent('x1-compose',{detail:/code|program|debug|function/i.test(recent.title)?'Help me plan a code review for '+recent.title:'Help me plan the next steps for '+recent.title}))}>Plan next steps</button>
+        </div>}
         <div className="quick-starts" role="group" aria-label="Quick starts">
           <div className="quick-heading">
             <h2>Quick starts</h2>

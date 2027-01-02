@@ -63,6 +63,7 @@ export function Yuri({home=false}:{home?:boolean}) {
   const [lastTask,setLastTask]=useState('')
   const [resumable,setResumable]=useState(false)
   const [taskLog,setTaskLog]=useState<string[]>([])
+  const [meter,advance]=useState({index:0,total:0})
   const [taskStatus,setTaskStatus]=useState('')
   const [taskPaused,setTaskPaused]=useState(false)
   const [taskRunning,setTaskRunning]=useState(false)
@@ -70,6 +71,8 @@ export function Yuri({home=false}:{home?:boolean}) {
   const [batchResults,batch]=useState<string[]>([])
   const [dictation,transcribe]=useState('')
   const started=useRef(0)
+  const [heardLog,keep]=useState<string[]>([])
+  useEffect(()=>keep([]),[activeId])
   const [recent,setRecent]=useState<string[]>([])
   function record(kind:string,summary:string){
     if(activeId?.startsWith('temp-'))return
@@ -131,6 +134,7 @@ export function Yuri({home=false}:{home?:boolean}) {
     const off=window.yuri.onReady(()=>setPhase(v=>v==='starting'?'listening':v==='waking'?'waiting':v))
     const end=window.yuri.onEnd(()=>stop('Yuri stopped.'))
     const task=window.yuri.onTask(state=>{
+      advance({index:state.index||0,total:state.total||0})
       setTaskStatus((state.total?state.index+' / '+state.total+' · ':'')+state.message)
       if(state.log)setTaskLog(state.log)
     })
@@ -283,6 +287,7 @@ export function Yuri({home=false}:{home?:boolean}) {
         setReview(true);setHint('Check your dictation. Copy it or continue listening when ready.')
         return
       }
+      if(!typed&&!activeId?.startsWith('temp-')&&text&&!dictated)keep(old=>[text,...old].slice(0,10))
       setRequest(text)
       setReply('')
       setWebResult('')
@@ -551,10 +556,17 @@ export function Yuri({home=false}:{home?:boolean}) {
   const trigger=<Button type="button" variant="ghost" size="sm"
     className="yuri-trigger" aria-pressed={session}
     title={label} aria-label={label} onClick={toggle}>
-    {session?<Square size={15} fill="currentColor"/>:<AudioLines size={18}/>}<span>{session?'Stop Yuri':'Talk to Yuri'}</span>
+    {session?<span className="ref-wave" aria-hidden="true"><i/><i/><i/><i/><i/></span>:<AudioLines size={18}/>}<span>{session?(phase==='idle'?'Stop Yuri':phases[phase]):'Talk to Yuri'}</span>
   </Button>
   return <>
     {triggerSlot && createPortal(trigger,triggerSlot)}
+    {session&&!panel&&open&&createPortal(<section className="ref-live" aria-label="Yuri live controls">
+     <div><span className="ref-wave"><i/><i/><i/><i/><i/></span><strong>Yuri</strong><span role="status">{phases[phase]}</span>
+     {phase==='talking'&&<button onClick={()=>quiet()}>Interrupt</button>}
+     <button onClick={()=>{stop();setOpen(false)}}>Stop</button></div>
+     {taskStatus&&<p>{taskStatus}</p>}
+     {!!meter.total&&taskStatus&&<progress aria-label="Current step" max={meter.total} value={meter.index}/>}
+    </section>,document.body)}
     {inlineSlot && open && !panel && createPortal(
       <div className="mx-auto mb-2 max-w-[740px] rounded-2xl border bg-secondary/60 p-3 text-sm">
         <div className="flex items-center gap-2">
@@ -624,7 +636,7 @@ export function Yuri({home=false}:{home?:boolean}) {
                 : 'No Windows controls found. Try “Summarize app '+(i+1)+'”.'}</div>}
             </div>)}
           </div>
-          {!!taskLog.length && <ol className="max-h-28 overflow-y-auto text-muted-foreground">
+          {!!taskLog.length && <ol className="ref-timeline max-h-44 overflow-y-auto text-muted-foreground">
             {taskLog.map((line,i)=><li key={i} className="truncate">✓ {line}</li>)}
           </ol>}
           {lastTask&&lastTask.length<=500&&!/^resume /i.test(lastTask)&&!activeId?.startsWith('temp-')&&<Button size="sm" variant="outline" disabled={taskRunning} onClick={async()=>{
@@ -633,6 +645,7 @@ export function Yuri({home=false}:{home?:boolean}) {
               setLastTask('')
             }
           }}>Save completed command</Button>}
+          {!!meter.total&&taskStatus&&<progress aria-label="Task progress" className="w-full" max={meter.total} value={meter.index}/>}
           {taskStatus && <p className="text-primary" role="status">{taskStatus}</p>}
           {!activeId?.startsWith('temp-')&&<div className="flex flex-wrap gap-2">
            <Button size="sm" variant="outline" disabled={!interactive||taskRunning} onClick={()=>void recovery(resumable?'save':'restore')}>{resumable?'Save remaining steps':'Load saved steps'}</Button>
@@ -734,6 +747,9 @@ export function Yuri({home=false}:{home?:boolean}) {
         {!windows&&<VoiceTools busy={busy} live={live} review={s=>{setInput(s);setReview(true)}}/>}
         {!!recent.length && <details className="rounded-xl border p-3 text-xs">
           <summary className="cursor-pointer">Task history · this session</summary>
+          {!!heardLog.length&&<><strong>Recent voice commands</strong>
+          {heardLog.map((t,i)=><button key={i} className="block w-full truncate p-1 text-left" onClick={()=>{setInput(t);setReview(true)}}>{t}</button>)}
+          <button className="text-primary" onClick={()=>keep([])}>Clear voice history</button></>}
           <ol className="my-2 max-h-36 space-y-1 overflow-auto">{recent.map((s,i)=><li key={i}>{s}</li>)}</ol>
           <button type="button" className="underline" onClick={()=>setRecent([])}>Clear history</button>
         </details>}

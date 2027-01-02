@@ -1,9 +1,11 @@
 'use client'
+import {Design} from './Refined'
+import {useLook,setLook} from '@/lib/refined'
 import {MicTest} from './VoiceTools'
 import { confirmAction, confirmClearMemory } from '@/lib/dialogs'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ShieldCheck, ArrowLeft, AudioLines, Check, Cpu, MessageSquare, Monitor, Moon, RefreshCw, Sun } from 'lucide-react'
+import { ShieldCheck, ArrowLeft, AudioLines, Cpu, MessageSquare, Monitor, RefreshCw } from 'lucide-react'
 import { DEFAULTS, useStore } from '@/store'
 import { saveDesk, useDesk } from '@/lib/workspace'
 import type { Settings } from '@/types'
@@ -47,29 +49,15 @@ function Toggle({ title, hint, value, change }: { title: string; hint: string; v
 }
 
 function Appearance() {
-  const theme = useStore(s => s.theme)
-  const toggle = useStore(s => s.toggleTheme)
   const { font, calm, contrast, accent, compact } = useDesk()
   return <>
-    <h3>Theme</h3>
-    <div className="pref-themes">
-      {(['dark', 'light'] as const).map(mode => {
-        const Icon = mode === 'dark' ? Moon : Sun
-        return <button key={mode} type="button" className={'pref-theme pref-' + mode}
-          aria-pressed={theme === mode} onClick={() => { if (theme !== mode) toggle() }}>
-          <span className="pref-mini" aria-hidden="true"><i /><b /><span /></span>
-          <span className="pref-caption"><Icon size={16} />{mode === 'dark' ? 'Dark' : 'Light'}
-            {theme === mode && <Check size={17} className="ml-auto text-primary" />}
-          </span>
-        </button>
-      })}
-    </div>
+    <Design/>
     <h3>Display</h3>
     <Row title="Text size" hint="Adjust the size of chat text and controls." wide>
       <label className="pref-slider"><input aria-label="Text size" type="range" min="13" max="21" value={font}
         onChange={e => saveDesk({ font: +e.target.value }, 120)} /><span>{font} px</span></label>
     </Row>
-    <Row title="Accent color" hint="Choose a highlight for buttons and controls."><select aria-label="Accent color" value={accent} onChange={e=>saveDesk({accent:e.target.value})}><option value="sunrise">Sunrise</option><option value="lagoon">Lagoon</option><option value="iris">Iris</option></select></Row>
+    <Row title="Accent color" hint="Choose a highlight for buttons and controls."><select aria-label="Accent color" value={accent} onChange={e=>{setLook({tint:''});saveDesk({accent:e.target.value})}}><option value="sunrise">Sunrise</option><option value="lagoon">Lagoon</option><option value="iris">Iris</option></select></Row>
     <Toggle title="Compact replies" hint="Use less vertical space between paragraphs." value={compact} change={compact=>saveDesk({compact})}/>
     <Toggle title="High contrast" hint="Make borders and secondary text easier to see." value={contrast} change={contrast => saveDesk({ contrast })} />
     <Toggle title="Reduce motion" hint="Limit animations and transitions." value={calm} change={calm => saveDesk({ calm })} />
@@ -269,6 +257,7 @@ function Engine() {
 }
 
 function YuriSettings() {
+  const tone=useLook(s=>s.speech)
   useEffect(()=>{
     const sync=()=>window.dispatchEvent(new Event('x1-yuri-settings'))
     sync()
@@ -303,6 +292,9 @@ function YuriSettings() {
       <Button variant="outline" onClick={()=>window.dispatchEvent(new Event('x1-napolean'))}>Manage access</Button>
     </Row>
     <h3>Speech</h3>
+    <Row title="Speaking style" hint="Tone for ordinary voice answers. Task instructions stay unchanged." wide>
+      <select aria-label="Speaking style" value={tone} onChange={e=>setLook({speech:e.target.value})}>{['Balanced','Warm','Direct'].map(v=><option key={v}>{v}</option>)}</select>
+    </Row>
     <Row title="System-wide dictation" hint="With X1 running, place the cursor in a supported Windows text field. Press Ctrl+Alt+D, speak, then press it again to insert. Ctrl+Alt+Y discards the preview. Password fields and terminals are excluded." wide>
       <label className="flex items-center gap-2"><input type="checkbox" checked={dictation} onChange={async e=>{
         if(!window.yuri?.globalDictation)return setNotice('Dictation needs the updated Windows app.')
@@ -429,6 +421,9 @@ function Updates() {
 
 export function SettingsPage({ onBack, start='Appearance' }: { onBack: () => void; start?:typeof pages[number]['title'] }) {
   const [index, select] = useState(() => pages.findIndex(page => page.title === start))
+  const [term,search]=useState('')
+  const keys=['theme font display accent name size motion contrast density background schedule oled midnight light dark','memory instructions tokens response limits privacy suggestions online search personalization','gpu storage cpu speed model performance verification hardware','microphone speech voice napolean listening permissions dictation','mcp plugins permissions approvals discord notion','version install changelog beta stable release','library cmd terminal prompts','cloud keys provider groq openai claude','analytics metrics usage']
+  const results=pages.map((p,i)=>({...p,i})).filter(p=>(p.title+' '+p.detail+' '+keys[p.i]).toLowerCase().includes(term.toLowerCase().trim()))
   const page = pages[index]
   const content = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -439,10 +434,12 @@ export function SettingsPage({ onBack, start='Appearance' }: { onBack: () => voi
     <div className="pref-rail">
       <button className="pref-back" type="button" onClick={onBack}><ArrowLeft size={17} /> Back to chat</button>
       <h1>Settings</h1>
+      <input className="ref-search" type="search" aria-label="Search settings" placeholder="Search settings" value={term} onChange={e=>search(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&results.length){select(results[0].i); search('')}}}/>
+      {!results.length&&<p role="status">No matching sections</p>}
       <nav aria-label="Settings">
-        {pages.map(({ title, icon: Icon }, i) =>
+        {results.map(({ title, icon: Icon, i }) =>
           <button key={title} type="button" aria-current={i === index ? 'page' : undefined}
-            onClick={() => select(i)}><Icon size={17} />{title}</button>)}
+            onClick={() => {select(i);search('')}}><Icon size={17} />{title}</button>)}
       </nav>
       <div className="pref-brand"><X1Mark /> X1 Chat <span>v{metadata.version}</span></div>
     </div>

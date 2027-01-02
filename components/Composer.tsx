@@ -1,4 +1,5 @@
 'use client'
+import {PromptExtras} from './PromptExtras'
 import {plan as napoleanPlan} from '@/desktop/napolean-plan.cjs'
 import { confirmAction } from '@/lib/dialogs'
 import Image from 'next/image'
@@ -510,6 +511,7 @@ export function Composer({ onSubmit, onStop, home=false }: Props) {
               ta.dispatchEvent(new Event('input',{bubbles:true}))
               requestAnimationFrame(()=>ta.focus())
             }}/>
+            <PromptExtras input={textareaRef}/>
             <ModelPicker />
           </div>
           <div id="yuri-slot" className="yuri-slot"/>

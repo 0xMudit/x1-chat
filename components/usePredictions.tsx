@@ -74,6 +74,7 @@ export function usePredictions(ref:RefObject<HTMLTextAreaElement|null>, online:b
   const panel=visible && createPortal(
     <div className="plugin-popup prompt-predictions" ref={list} style={style} id="prompt-options"
       role="listbox" aria-label="Prompt suggestions" onMouseDown={e=>e.preventDefault()}>
+      <div aria-hidden="true" className="ref-ghost"><span>{query}</span>{items[Math.max(0,active)]?.text.slice(query.length)}</div>
       <div className="prediction-heading">Suggestions <span><kbd>Tab</kbd> Complete</span></div>
       {items.map(({text,recent,label},i)=>{
         const Icon=recent?History:online?Search:Sparkles

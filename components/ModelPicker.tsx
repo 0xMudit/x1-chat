@@ -24,6 +24,7 @@ export function ModelPicker() {
   const api=temporary?undefined:selected
   const chatBusy=useStore(s=>!!s.replies[s.activeId || ""])
   const auto=useDesk(s=>s.autoLocal)
+  const [filter,filterBy]=useState('All')
   const [routing,route]=useState(false)
   const { selectedModel, setSelectedModel, generating } = useStore()
   const [open, setOpen] = useState(false)
@@ -119,6 +120,7 @@ export function ModelPicker() {
         </div>}
         {machine && <div className="rounded-xl bg-secondary/60 p-3 text-[13px] leading-relaxed">
           <strong>{size(machine.total)} RAM · {size(machine.free)} available · {machine.cores} CPU threads</strong>
+          <progress className="ref-model-meter" aria-label="RAM in use" max={machine.total||1} value={Math.max(0,machine.total-machine.free)}/>
           <p className="text-muted-foreground">{size(machine.disk)} free disk space · Graphics · {machine.gpu}</p>
           <p>{size(info?.rows.reduce((n,m)=>n+(m.cached?m.bytes:m.partial||0),0)||0)} used by models · Only 0.8B supports images.</p>
           {hw && <fieldset disabled={busy||generating||!!progress} className="mt-2 border-t pt-2">
@@ -146,13 +148,16 @@ export function ModelPicker() {
         </div>}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         {generating && <p className="text-sm">Finish this response before switching.</p>}
-        <div className="divide-y">
-          {info?.rows.map(m => <div className="flex flex-wrap items-center justify-between gap-2 py-3" key={m.id}>
+        {info&&<><div className="ref-filters">{['All','Ready','Vision','Text','Installed'].map(t=><button key={t} aria-pressed={filter===t} onClick={()=>filterBy(t)}>{t}</button>)}</div>
+</>}
+        <div className="ref-models">
+          {info?.rows.filter(m=>filter==='All'||(filter==='Installed'?m.active||m.cached:filter==='Ready'?!m.reason:filter==='Vision'?m.vision:!m.vision)).map(m => <div className="flex flex-wrap items-center justify-between gap-2 py-3" key={m.id}>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2 text-sm font-medium">{m.id}
                 {info.recommended === m.id && <span className="text-xs text-primary">Recommended</span>}
               </div>
               <p className="text-xs text-muted-foreground">{m.repo.split('/')[0]} · {size(m.bytes)} · {m.vision ? 'Text and images' : 'Text only'}</p>
+              <p className="text-xs text-muted-foreground">{m.ram?m.ram+' GB RAM':'Imported model'} · {m.vision?'Pictures and everyday chat':m.bytes<3e9?'Quick drafts and summaries':m.bytes<10e9?'Writing and code review':'Detailed analysis · higher compute'}</p>
               {m.reason && <p className="text-xs text-muted-foreground">{m.reason}</p>}
               {!!m.partial && <p className="text-xs">{size(m.partial)} downloaded · select Download to resume</p>}
               {!m.active&&!m.vision&&(m.cached||!!m.partial)&&<button className="text-xs text-muted-foreground underline" disabled={busy||generating||!!progress} onClick={()=>manage('remove',m.id)}>Remove from PC</button>}

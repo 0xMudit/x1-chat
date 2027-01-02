@@ -290,10 +290,11 @@ export function useGenerate() {
         if(external.current){push({role:'assistant',content:'Another task is running. Please wait.'});return}
         external.current=chatId
         try{
+          window.dispatchEvent(new CustomEvent('x1-task-dock',{detail:{input,chatId}}))
           const answer=await window.yuri.napolean(input)
           push({role:'assistant',content:answer.content||answer.reply})
         }catch{push({role:'assistant',content:'Napolean was interrupted. Check the windows that opened.'})}
-        finally{external.current=null}
+        finally{external.current=null;window.dispatchEvent(new Event('x1-task-done'))}
         return
       }
       if(/^\/cmd(?:\s|$)/i.test(input)){

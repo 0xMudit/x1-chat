@@ -1,6 +1,7 @@
 'use client'
 import {useEffect,useState} from 'react'
-import {Bookmark,Command,FileText,Mic,Search,Upload} from 'lucide-react'
+import {useLook,setLook} from "@/lib/refined"
+import {Star,Bookmark,Command,FileText,Mic,Search,Upload} from 'lucide-react'
 import {useStore} from '@/store'
 import {saveDesk,useDesk} from '@/lib/workspace'
 import {downloadText} from '@/lib/utils'
@@ -31,6 +32,7 @@ function preview(source:string){
 
 export function ChatTools(){
   useReminders()
+  const favorites=useLook(s=>s.favorites)
   const [page,show]=useState('')
   const [query,search]=useState('')
   const [text,change]=useState('')
@@ -48,7 +50,7 @@ export function ChatTools(){
     root.dataset.compact=String(compact)
   },[accent,compact])
   useEffect(()=>{
-    const menu=(e:Event)=>{search('');show((e as CustomEvent).detail==='today'?'Daily briefing':'Commands')}
+    const menu=(e:Event)=>{const detail=(e as CustomEvent).detail;search(detail?.favorite||'');show(detail==='today'?'Daily briefing':'Commands')}
     const canvas=(e:Event)=>{
       const body=(e as CustomEvent<string>).detail
       change(body.match(/\x60{3}(?:html|css|javascript|ts|python)?\s*\n([\s\S]*?)\x60{3}/i)?.[1]||body)
@@ -75,6 +77,9 @@ export function ChatTools(){
     finally{record(false)}
   }
   const commands=[
+    {name:'Open Studio',action:()=>run(()=>open('x1-studio'))},
+    {name:'Napolean task',action:()=>run(()=>insert('/napolean '))},
+    {name:'Split workspace',action:()=>run(()=>open('x1-split'))},
     {name:'Prompt library & bookmarks',action:()=>show('Library')},
     {name:'Compare models',action:()=>show('Compare models')},
     {name:'API usage and limits',action:()=>show('API usage')},
@@ -115,7 +120,7 @@ export function ChatTools(){
       {page==='API usage'&&<Usage/>}
       {page==='Commands'&&<>
         <label className="flex items-center gap-2 rounded-xl border px-3"><Search size={16}/><input autoFocus aria-label="Search commands" placeholder="Find a command…" className="w-full bg-transparent py-3 outline-none" value={query} onChange={e=>search(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!recording&&!e.nativeEvent.isComposing)commands[0]?.action()}}/></label>
-        <div>{commands.map(c=><button key={c.name} className="flex w-full items-center gap-3 rounded-xl p-2 text-left text-sm hover:bg-accent" disabled={recording} onClick={c.action}>{/Dictate|Listening/.test(c.name)?<Mic size={16}/>:<FileText size={16}/>}{c.name}</button>)}
+        <div>{commands.map(c=><div className="flex items-center" key={c.name}><button className="flex w-full items-center gap-3 rounded-xl p-2 text-left text-sm hover:bg-accent" disabled={recording} onClick={c.action}>{/Dictate|Listening/.test(c.name)?<Mic size={16}/>:<FileText size={16}/>}{c.name}</button>{!c.name.startsWith('Listening')&&<button className="p-2 text-muted-foreground" aria-label={'Favorite '+c.name} aria-pressed={favorites.includes(c.name)} onClick={()=>setLook({favorites:favorites.includes(c.name)?favorites.filter(k=>k!==c.name):[c.name,...favorites].slice(0,6)})}><Star size={15} fill={favorites.includes(c.name)?'currentColor':'none'}/></button>}</div>)}
           {!commands.length&&<p className="text-sm text-muted-foreground">No commands match.</p>}</div>
       </>}
       {page==='Library'&&<>
