@@ -71,14 +71,14 @@ export default function Roadmap() {
         <div className="kicker">Released</div>
         <h2>Available today.</h2>
         <div className="release-grid">
-          <a href={REPO + "/releases/tag/v2.0.2-beta.35"}>
+          <a href={REPO + "/releases/tag/v2.0.2-beta.36"}>
             <span>
               <CheckCircle2 size={18} />
-              Windows · Beta 35
+              Windows · Beta 36
             </span>
-            <h3>Local answers in Studio</h3>
+            <h3>Pick up where you left off</h3>
             <p>
-              Check a quote against the original document, schedule a report or calculate a simple sum in chat. Yuri Live controls are available in Settings.
+              Reopen X1 to retry an interrupted Studio report. Run a report early and keep its next scheduled time. Chat now flags incomplete replies and saves quick edits in order.
             </p>
             <strong>Release notes ↗</strong>
           </a>
