@@ -59,7 +59,16 @@ export function chartData(input:string){
   return m&&Number.isFinite(+m[2])?[{name:m[1],value:+m[2]}]:[]
  })
 }
-export type Job={id:string;kind:'reminder'|'brief'|'report';text:string;next:number;repeat:'once'|'daily'|'weekly';result?:string;ran?:number}
+export type Job={id:string;kind:'reminder'|'brief'|'report';text:string;next:number;repeat:'once'|'daily'|'weekly';result?:string;ran?:number;requested?:boolean}
+// Interrupted drafts are safe to retry. Reminders may contain any literal text.
+export function jobDue(job:Job, now:number) {
+ return job.requested===true || (job.next>0 && job.next<=now) ||
+   (job.kind!=='reminder' && job.result==='Running…')
+}
+export function nextAfterRun(job:Job, now:number){
+ if(job.repeat==='once')return 0
+ return job.next>now ? job.next : advance(job,now)
+}
 export function advance(job:Job,now:number){
  if(job.repeat==='once')return 0
  const d=new Date(job.next)
@@ -68,7 +77,7 @@ export function advance(job:Job,now:number){
  return d.getTime()
 }
 export function isJob(x:Job){
- return x&&typeof x.id==='string'&&['report','brief','reminder'].includes(x.kind)&&typeof x.text==='string'&&x.text.length<=500&&typeof x.next==='number'&&(x.next===0||x.next>1e12&&x.next<5e12)&&['once','daily','weekly'].includes(x.repeat)&&(!x.result||typeof x.result==='string')
+ return x&&typeof x.id==='string'&&['report','brief','reminder'].includes(x.kind)&&typeof x.text==='string'&&x.text.length<=500&&typeof x.next==='number'&&(x.next===0||x.next>1e12&&x.next<5e12)&&['once','daily','weekly'].includes(x.repeat)&&(x.result===undefined||typeof x.result==='string')&&(x.requested===undefined||typeof x.requested==='boolean')
 }
 export function draftSource(input:string){
  return (input.match(/\x60\x60\x60(?:html|jsx|tsx|javascript|js|csv|markdown)?[ \t]*\r?\n([\s\S]+?)\x60\x60\x60/i)?.[1]||input).trim().slice(0,60000)
