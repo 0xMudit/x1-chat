@@ -37,6 +37,7 @@ export function Connections() {
   const [fixed, setFixed] = useState<Record<string,string>>({})
   const selected = tools.find(t => t.name === tool)
   const remaining = selected?.required.filter(k => k !== field) ?? []
+  const [term,search]=useState('')
   const available = presets.filter(p => !items.some(item => item.service.toLowerCase() === p.service.toLowerCase()))
   const preset = presets.find(p => p.url === url)
   const mcp = kind === 'mcp'
@@ -98,8 +99,10 @@ export function Connections() {
     <p>Use a service credential or a trusted MCP server. Credentials are encrypted on this Windows account. Only enter them here. Tool results in saved chats stay in chat history.</p>
     {!desktop && <p role="status" className="pref-help">Open the Windows desktop app to manage connections.</p>}
     {!active && <p role="status" className="pref-help">{busy?'Checking the plugin…':status}</p>}
+    {available.some(p=>p.tool)&&<input type="search" className="ref-search" aria-label="Search plugin catalog" placeholder="Search available plugins" value={term} onChange={e=>search(e.target.value)}/>}
+    {term&&!available.some(p=>p.tool&&p.name.toLowerCase().includes(term.toLowerCase()))&&<span role="status">No matching plugins</span>}
     {available.some(p=>p.tool) && <div className="my-4 grid gap-2" style={{gridTemplateColumns:'repeat(auto-fit,minmax(min(100%, 190px),1fr))'}}>
-      {available.filter(p=>p.tool).map(p=><div key={p.service} className="flex min-w-0 flex-col gap-2 rounded-xl border p-3">
+      {available.filter(p=>p.tool&&p.name.toLowerCase().includes(term.toLowerCase())).map(p=><div key={p.service} className="flex min-w-0 flex-col gap-2 rounded-xl border p-3">
         <strong>{p.name}</strong>
         <p className="flex-1">{p.hint} · No key needed</p>
         <Button variant="outline" disabled={!desktop||busy||!!active} onClick={()=>submit('preset',p.service)}>Enable /{pluginName(p.service)}</Button>

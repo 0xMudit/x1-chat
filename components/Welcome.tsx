@@ -1,7 +1,7 @@
 'use client'
 
 import {useEffect,useState} from 'react'
-import {AudioLines,ImagePlus,MessagesSquare,ShieldCheck} from 'lucide-react'
+import {Sunrise,AudioLines,ImagePlus,MessagesSquare,ShieldCheck} from 'lucide-react'
 import {Dialog,DialogContent,DialogTitle,DialogDescription} from '@/components/ui/dialog'
 import {Button} from '@/components/ui/button'
 import {NapoleanAccess} from './NapoleanAccess'
@@ -9,7 +9,8 @@ import metadata from '../package.json'
 const {version}=metadata
 
 const releases=[
-  [version,'Chat and report recovery','X1 flags interrupted replies and retries unfinished reports on return. Chat names save more reliably. Try simple decimals, fractions or a direct question about a fact in your message. Beta 36 verifies signed updates without a Windows publisher signature.'],
+  [version,'Refined','Customize your sunrise, resize the sidebar, pin favorite commands and open a split workspace alongside chat.'],
+  ['2.0.2-beta.36','Chat and report recovery','X1 flags interrupted replies and retries unfinished reports on return. Chat names save more reliably. Try simple decimals, fractions or a direct question about a fact in your message. Beta 36 verifies signed updates without a Windows publisher signature.'],
   ['2.0.2-beta.35','Local answers and startup','Knowledge quotes matching passages. Chat and reports calculate basic arithmetic directly. X1 avoids a startup failure on an affected Radeon Vega 8 driver. Beta 35 has a signed update manifest and no Windows publisher signature.'],
   ['2.0.2-beta.34','Open Studio','Find Studio in Tools for research, local documents, scheduled reports, previews and encrypted transfers. Try Ctrl+Shift+Space for X1 Quick. Beta 34 verifies signed updates without a Windows publisher signature.'],
   ['2.0.2-beta.33','Windows updates','X1 verifies the signed update manifest and reuses intact model files. Beta 33 has no Windows publisher signature. For a new installation, compare the installer checksum with the one on our download page.'],
@@ -69,6 +70,10 @@ export function Welcome(){
         <DialogTitle className="text-2xl">{intro?'Welcome to X1 Chat':'What’s new'}</DialogTitle>
       </div>
       <DialogDescription>{intro?'Connect to the internet for the first download (model and image support), additional models and updates. Once the model is on this PC, you can chat offline.':'Recent changes to the Windows beta'}</DialogDescription>
+      <div className="ref-tour">
+        <Sunrise size={32}/><strong>{intro?'Make this space yours':'Beta 37 · Refined'}</strong>
+        <div className="flex flex-wrap gap-2">{[['Commands','x1-commands'],['Studio','x1-studio'],['Split workspace','x1-split']].map(([name,action])=><Button key={name} size="sm" variant="outline" onClick={()=>{dismiss();requestAnimationFrame(()=>window.dispatchEvent(new Event(action)))}}>{name}</Button>)}</div>
+      </div>
       {intro?<div className="space-y-4 text-sm">
         <div className="flex gap-3"><MessagesSquare className="shrink-0 text-primary" size={19}/><div><strong>Ask a question</strong><p className="text-muted-foreground">Saved chats remember preferences and recent questions on this PC. Select Memory to review or pause it. Use Temporary chat on a shared PC.</p></div></div>
         <div className="flex gap-3"><ImagePlus className="shrink-0 text-primary" size={19}/><div><strong>Try a picture</strong><p className="text-muted-foreground">Attach an image and ask what’s in it. Check important answers for mistakes.</p></div></div>

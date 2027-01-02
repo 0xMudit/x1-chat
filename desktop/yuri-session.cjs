@@ -7,7 +7,7 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
   function appPath(){return require('electron').app.getPath('userData')}
   let deadline=0
   register('remaining',()=>Math.max(0,Math.ceil((deadline-Date.now())/1000)))
-  let browserController,webCancel,pcCancel,pcStep
+  let browserController,webCancel,pcCancel,pcStep,pcPause
   let starting=false,taskSpace,guard,taskBusy=false
   const dialog=require('./popup.cjs')
   const { app, BrowserWindow, globalShortcut, screen, ipcMain }=require('electron')
@@ -32,7 +32,7 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
     generation++
     browserController?.abort()
     pcCancel?.()
-    pcCancel=pcStep=undefined
+    pcCancel=pcStep=pcPause=undefined
     webCancel?.()
     webCancel=undefined
     busy=false
@@ -286,7 +286,7 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
     return {ok:true}
   }))
   register('remove',index=>!taskBusy&&!!taskSpace?.remove(index))
-  register('pause-task',value=>win.isFocused()&&taskBusy&&!!taskSpace?.pause(value))
+  register('pause-task',value=>win.isFocused()&&(pcPause?!!pcPause(value):taskBusy&&!!taskSpace?.pause(value)))
   const runSharedTask=safe(async text=>{
     if(!taskSpace || (!live&&!expanded&&!win.isFocused()))throw Error('Start hands-free tasks first.')
     if(taskBusy)throw Error('Wait for this task to finish.')
@@ -368,6 +368,7 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
   }
   function pcTask(cancel){
     if(cancel && (sharing||webCancel||starting||taskBusy))throw Error('Stop sharing or browser tasks first.')
+    pcPause=undefined
     pcCancel=cancel
     pcStep='Napolean'
     if(!win.isDestroyed())badgeState()
@@ -378,6 +379,6 @@ function connect(win, register, stopVoice, {engine,speech,launch}) {
     refresh()
     emit('task-progress',state)
   }
-  return {pcTask,pcProgress,runSharedTask,webTask,stop,restore,activate:mode=>{restore();emit('activate',mode)},background:()=>expanded,handsFree:()=>!!taskSpace,labels:()=>taskSpace?taskSpace.commands():desktop.labels(),live:()=>live,generation:()=>generation}
+  return {pcTask,pcPause:fn=>{if(pcCancel)pcPause=fn},pcProgress,runSharedTask,webTask,stop,restore,activate:mode=>{restore();emit('activate',mode)},background:()=>expanded,handsFree:()=>!!taskSpace,labels:()=>taskSpace?taskSpace.commands():desktop.labels(),live:()=>live,generation:()=>generation}
 }
 module.exports={connect}

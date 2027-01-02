@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
 import './workspace.css'
+import './refined.css'
 import './popups.css'
 import {PopupHost} from '@/components/PopupHost'
 import { AppErrorBoundary } from '@/components/ErrorBoundary'

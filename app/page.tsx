@@ -1,4 +1,7 @@
 'use client'
+import {TaskDock} from '@/components/TaskDock'
+import {Split} from '@/components/Reading'
+import {AppearanceSync,Toast} from '@/components/Refined'
 import {useDesk} from '@/lib/workspace'
 import {SideDraft} from '@/components/SideDraft'
 import {focusAfterRender} from '@/lib/focus'
@@ -50,11 +53,12 @@ export default function Home() {
   const [showExport, setShowExport]       = useState(false)
   const [errorMsg, setErrorMsg]           = useState('')
   const importRef = useRef<HTMLInputElement>(null)
+  const [loadingHistory,loading]=useState(true)
   const cameFromChat = useRef(false)
 
   // Hydrate store from localStorage then signal Header to load models
   useEffect(() => {
-    void hydrate().then(()=>{performance.mark('x1-history-ready');window.dispatchEvent(new Event('qq-hydrated'))})
+    void hydrate().then(()=>{performance.mark('x1-history-ready');window.dispatchEvent(new Event('qq-hydrated'))}).finally(()=>loading(false))
   }, [hydrate])
 
   useEffect(() => {
@@ -218,7 +222,7 @@ export default function Home() {
 
   return (
     <TooltipProvider delayDuration={350}>
-      <ChatTools/>
+      <TaskDock/><AppearanceSync/><Toast/><ChatTools/>
       {showSettings && <SettingsPage onBack={closeSettings} start={settingsStart} />}
       <div className={cn('h-screen overflow-hidden bg-background', showSettings ? 'hidden' : 'flex')}>
         {/* Mobile sidebar overlay */}
@@ -273,6 +277,7 @@ export default function Home() {
             </div>
           )}
 
+          {home&&loadingHistory?<div className="ref-loading" role="status" aria-label="Loading chats"><i/><i/><i/></div>:null}
           {home
           ? <HomeWorkspace onMemory={() => {
               cameFromChat.current = true
@@ -281,6 +286,7 @@ export default function Home() {
             }}><Composer key={activeId || (pendingCategory ? 'folder:'+pendingCategory : 'new')} home onSubmit={send} onStop={stop}/></HomeWorkspace>
             : <Composer key={activeId||"new"} onSubmit={send} onStop={stop}/>}
         </main>
+        <Split/>
 
         <Studio/>
         <SideDraft key={activeId||'new'} chat={activeId}/>

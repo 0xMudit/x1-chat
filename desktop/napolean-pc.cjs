@@ -40,7 +40,7 @@ function resolveWindows(request,windows){
   if(!apps.length||apps.length>6)throw Error(unsupported)
   return apps
 }
-async function runPC(request,{signal,confirm,launch,engine,invoke=native,progress=()=>{}}){
+async function runPC(request,{signal,confirm,launch,engine,invoke=native,bindPause=undefined,progress=()=>{}}){
   if(protectedAction.test(request))return {reply:'Complete purchases, sign-in and sensitive changes yourself.'}
   const check=()=>signal.throwIfAborted()
   check()
@@ -66,6 +66,7 @@ async function runPC(request,{signal,confirm,launch,engine,invoke=native,progres
     model:(messages,s)=>infer(engine,messages,s),
     guard:control=>{if(protectedAction.test(control.name))throw Error('Complete sensitive steps yourself.')}
   })
+  bindPause?.(desk.pause)
   const abort=()=>desk.stop()
   signal.addEventListener('abort',abort,{once:true})
   try{
@@ -84,6 +85,7 @@ async function runPC(request,{signal,confirm,launch,engine,invoke=native,progres
     const report=[reply,...result.log].join('\n').replace(/[\x60~\u202a-\u202e\u2066-\u2069]/g,'_')
     return {reply,content:'Napolean · '+result.log.length+' completed steps\n\n~~~text\n'+report+'\n~~~'}
   }finally{
+    bindPause?.(undefined)
     signal.removeEventListener('abort',abort)
     desk.stop()
   }

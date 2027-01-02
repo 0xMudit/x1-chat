@@ -1,4 +1,5 @@
 'use client'
+import {compose,Outline,ReadingActions} from './Reading'
 import {ReplyChart} from './Office'
 import {ReplyIdeas} from './ReplyIdeas'
 import {quiet,say} from '@/lib/voice'
@@ -66,6 +67,8 @@ function AttachmentPreview({ src, index }: { src: string; index: number }) {
 }
 
 function UserMessage({ msg }: { msg: Message }) {
+  const [editing,edit]=useState(false)
+  const [text,change]=useState(msg.content)
   return (
     <article className="flex animate-msg-in flex-col items-end gap-2">
       {msg.images && msg.images.length > 0 && (
@@ -75,9 +78,10 @@ function UserMessage({ msg }: { msg: Message }) {
           ))}
         </div>
       )}
-      <div className="user-message">
-        {msg.content}
-      </div>
+      {editing?<div className="grid w-full gap-2">
+        <textarea className="min-h-28 rounded-xl border bg-card p-4" aria-label="Edit prompt" value={text} onChange={e=>change(e.target.value)}/>
+        <div className="flex justify-end gap-2"><Button variant="ghost" onClick={()=>edit(false)}>Cancel</Button><Button disabled={!text.trim()} onClick={()=>{edit(false);compose(text)}}>Use as new prompt</Button></div>
+      </div>:<><div className="user-message">{msg.content}</div>{!!msg.content&&<button className="ref-edit" aria-label="Edit prompt" title="Edit as a new prompt" onClick={()=>{change(msg.content);edit(true)}}><PenLine size={14}/></button>}</>}
     </article>
   )
 }
@@ -110,6 +114,7 @@ function AssistantMessage({ msg, isLast, onRegenerate }: { msg: Message; isLast:
   const isPending = isLast && generating && !msg.content
   const isStreaming = isLast && generating && !!msg.content
   const article = useRef<HTMLElement>(null)
+  const [fold,collapse]=useState(false)
   const [reading,setReading]=useState(false)
   const suggestions=useDesk(d=>d.suggestions)
   const [copied, setCopied] = useState(false)
@@ -131,13 +136,13 @@ function AssistantMessage({ msg, isLast, onRegenerate }: { msg: Message; isLast:
         {isStreaming && <span role="status" className="sr-only">Generating…</span>}
       </div>
       <div className="min-w-0">
-        {isPending ? (
+        {fold&&!generating&&msg.content.length>700?<button className="text-left text-sm text-muted-foreground" onClick={()=>collapse(false)}>{msg.content.slice(0,155)}… Show answer</button>:isPending ? (
           state==='queued'?<span role="status" className="text-sm text-muted-foreground">Queued · waiting for the previous reply</span>:<TypingDots />
         ) : (
           isStreaming ? <MarkdownContent content={msg.content} streaming /> : <PluginResult content={msg.content}/>
         )}
 
-        {!isStreaming&&!isPending&&<ReplyChart text={msg.content}/>}
+        {!fold&&!isStreaming&&!isPending&&<ReplyChart text={msg.content}/>}
         {msg.stopped && (
           <p className="mt-2 inline-flex items-center rounded-full border border-border/60 bg-secondary/50 px-2 py-0.5 text-[11px] italic text-muted-foreground">
             Generation stopped.
@@ -146,6 +151,7 @@ function AssistantMessage({ msg, isLast, onRegenerate }: { msg: Message; isLast:
 
         {!generating && (
           <div className="reply-actions">
+            <ReadingActions text={msg.content} fold={fold} toggle={()=>collapse(v=>!v)}/>
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
@@ -325,8 +331,9 @@ export function MessageList({ onRegenerate }: Props) {
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
+      <Outline/>
       <span role="status" className="sr-only">{generating?"Generating reply":"Ready"}</span><div ref={ref} onScroll={handleScroll} onWheel={e=>{if(e.deltaY<0 && e.currentTarget.scrollTop>3)atBottomRef.current=false}} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <div className="mx-auto flex min-h-full w-full max-w-[804px] flex-col gap-6 px-5 py-7 sm:px-8">
+        <div className="ref-reading mx-auto flex min-h-full w-full max-w-[804px] flex-col gap-6 px-5 py-7 sm:px-8">
           {first > 0 && <Button variant="ghost" onClick={() => shift(-1)}>Earlier messages</Button>}
           {chat?.messages.slice(first, end).map((msg, offset) =>
               msg.role === 'user'

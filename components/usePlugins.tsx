@@ -1,4 +1,6 @@
 'use client'
+import {useStore} from '@/store'
+import {rememberTool} from '@/lib/refined'
 import {useEffect,useLayoutEffect,useRef,useState,type RefObject,type KeyboardEvent} from 'react'
 import {createPortal} from 'react-dom'
 import {Monitor,Puzzle,Settings2,Sparkles,Terminal} from 'lucide-react'
@@ -67,6 +69,7 @@ export function usePlugins(ref:RefObject<HTMLTextAreaElement|null>){
     const el=ref.current
     if(!el||!token)return
     if(item){
+      if(!useStore.getState().activeId?.startsWith('temp-'))rememberTool(item.id)
       const end=token.end+(el.value[token.end]===' '?1:0)
       el.setRangeText('/'+item.id+' ',token.start,end,'end')
       el.dispatchEvent(new Event('input',{bubbles:true}))
