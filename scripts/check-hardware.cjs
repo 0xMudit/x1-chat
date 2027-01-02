@@ -27,7 +27,7 @@ async function main(){
  const runtime=join(root,'engine')
  const devices=await probe(runtime)
  console.log(os.cpus()[0].model,'RAM MiB',Math.round(os.totalmem()/1048576),devices)
- const modes=[{mode:'Quiet'},{mode:'Fast'},...devices.filter(d=>d.free>=1024).map(({id})=>({device:id}))]
+ const modes=[{mode:'Quiet'},{mode:'Fast'},...devices.filter(d=>!d.blocked&&d.free>=1024).map(({id})=>({device:id}))]
  for(const mode of modes){
   const start=Date.now()
   const listen=await port()

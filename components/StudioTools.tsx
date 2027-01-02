@@ -2,8 +2,9 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {localAnswer} from '@/lib/local-answer'
 import {lookup} from '@/lib/online'
+import {statedFact} from '@/lib/stated-fact'
 import {calculate} from '@/lib/calculation'
-import {advance,citedEvidence,isJob,passages,readSource,type Job,type LibraryItem} from '@/lib/studio'
+import {jobDue,nextAfterRun,citedEvidence,isJob,passages,readSource,type Job,type LibraryItem} from '@/lib/studio'
 import {downloadText} from '@/lib/utils'
 import {useStore} from '@/store'
 import {saveDesk,useDesk} from '@/lib/workspace'
@@ -132,17 +133,19 @@ let running=false
 export async function tick(){
  if(running||Object.keys(useStore.getState().replies).length||useStore.getState().changingModel)return
  const now=Date.now()
- const due=readJobs().find(j=>j.next&&j.next<=now)
+ const due=readJobs().find(j=>jobDue(j,now))
  if(!due)return
  running=true
  try{
-  const next=advance(due,now)
-  const save=(result:string)=>saveJobs(readJobs().map(j=>j.id===due.id?{...j,next,ran:now,result}:j))
+  const next=nextAfterRun(due,now)
+  // Keep the original due time until a result has actually been saved.
+  const save=(result:string,finished=false)=>saveJobs(readJobs().map(j=>j.id===due.id
+    ? {...j,result,...(finished?{next,requested:false,ran:Date.now()}:{})}:j))
   save('Running…')
   let text=due.text
   if(due.kind!=='reminder'){
    try{
-    const exact=calculate(due.text)
+    const exact=calculate(due.text, true) ?? statedFact(due.text)
     if(exact)text=exact
     else{
      const topic=due.kind==='brief'?'Prepare a briefing and checklist.':'Follow the request below. Write a concise report unless another format is specified.'
@@ -154,8 +157,8 @@ export async function tick(){
    }catch{text='Local generation failed. Check the model and run again.'}
   }
   if(readJobs().some(j=>j.id===due.id)){
-   save(text)
-   if(typeof Notification!=='undefined'&&Notification.permission==='granted')new Notification('X1 Studio',{body:'Scheduled '+due.kind+' ready. Open Studio → Schedule.'})
+   save(text,true)
+   if(typeof Notification!=='undefined'&&Notification.permission==='granted')new Notification('X1 Studio',{body:'Scheduled '+due.kind+(text.startsWith('Local generation failed.')?' needs attention.':' ready.')+' Open Studio → Schedule.'})
   }
  }finally{running=false}
 }
@@ -184,6 +187,6 @@ export function Schedule(){
  <input aria-label="Local date and time" type="datetime-local" value={at} onChange={e=>time(e.target.value)}/>
  <button disabled={jobs.length>=25||!text.trim()||!(new Date(at).getTime()>Date.now())} onClick={()=>{persist([...jobs,{id:crypto.randomUUID(),text,kind,next:new Date(at).getTime(),repeat}]);edit('')}}>Schedule locally</button>
  <p>{error}</p>
- {jobs.map(j=><article key={j.id}><b>{j.kind} · {j.repeat}</b><p>{j.text}</p><small>{j.next?new Date(j.next).toLocaleString():'Finished'}</small>
- {j.result&&<p>{j.result}</p>}<div className="st-actions"><button disabled={running} onClick={()=>{persist(jobs.map(x=>x===j?{...x,next:Date.now()}:x));void tick().catch(()=>fail('Could not run job.'))}}>Run now</button><button onClick={()=>persist(jobs.filter(x=>x!==j))}>Delete</button>{j.result&&<button onClick={()=>downloadText(j.result!,'X1-'+j.kind+'.txt','text/plain')}>Save result</button>}</div></article>)}</>
+ {jobs.map(j=><article key={j.id}><b>{j.kind} · {j.repeat}</b><p>{j.text}</p><small>{j.result==='Running…'&&j.kind!=='reminder'?'In progress':j.requested?'Queued':j.next?new Date(j.next).toLocaleString():j.result?.startsWith('Local generation failed.')?'Failed':'Finished'}</small>
+ {j.result&&<p>{j.result}</p>}<div className="st-actions"><button disabled={running} onClick={()=>{persist(jobs.map(x=>x===j?{...x,requested:true}:x));void tick().catch(()=>fail('Could not run job.'))}}>Run now</button><button onClick={()=>persist(jobs.filter(x=>x!==j))}>Delete</button>{j.result&&j.result!=='Running…'&&<button onClick={()=>downloadText(j.result!,'X1-'+j.kind+'.txt','text/plain')}>Save result</button>}</div></article>)}</>
 }

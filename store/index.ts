@@ -84,6 +84,7 @@ function persistPreferences({ theme, settings }: Store) {
 // Patches that arrive while the create request is in flight are kept and
 // sent once the real id is known.
 let messageWrites: Promise<void> = Promise.resolve()
+let metadataWrites: Promise<void> = Promise.resolve()
 const pendingLocalIds = new Set<string>()
 const pendingMessagePatches = new Map<string, Partial<Message>>()
 
@@ -273,15 +274,30 @@ export const useStore = create<Store>((set, get) => ({
   },
 
   updateChat: (id, patch) => {
+    const previous = get().chats.find(c => c.id === id)
+    if (!previous) return
     const chats = get().chats.map(c => c.id === id ? { ...c, ...patch } : c)
     set({ chats })
     if(id.startsWith('temp-'))return
-    apiCall(`/api/chats/${id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(patch),
-    }).catch((err) => {
-      console.error('Failed to update chat:', err)
+    // Preserve the order of quick edits. Reconcile only the fields that
+    // were still showing this optimistic change when the write failed.
+    metadataWrites = metadataWrites.then(async () => {
+      try {
+        await apiCall(`/api/chats/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(patch),
+          keepalive: true,
+        })
+      } catch {
+        const saved = await apiCall(`/api/chats/${id}`).catch(() => previous)
+        set(state => ({ chats: state.chats.map(c => c.id !== id ? c : {
+          ...c,
+          ...(patch.title !== undefined && c.title === patch.title ? { title: saved.title } : {}),
+          ...(patch.pinned !== undefined && c.pinned === patch.pinned ? { pinned: !!saved.pinned } : {}),
+        }) }))
+        if (typeof window !== 'undefined') window.dispatchEvent(new Event('x1-save-error'))
+      }
     })
   },
 

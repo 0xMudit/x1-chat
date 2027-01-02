@@ -26,7 +26,7 @@ export function checkEngine() {
 }
 
 export function imagePart(src: string) {
-  const bytes = src.replace(/^data:image\/[^;]+;base64,/, '')
+  const bytes = src.replace(/^data:image\/[^;]+;base64,/i, '')
   const mime = bytes.startsWith('/9j/') ? 'jpeg' : bytes.startsWith('UklGR') ? 'webp' :
     bytes.startsWith('R0lG') ? 'gif' : 'png'
   return { type: 'image_url', image_url: { url: 'data:image/' + mime + ';base64,' + bytes } }

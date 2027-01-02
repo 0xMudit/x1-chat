@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { isValidImageList } from '@/lib/validate'
+import { statedFact } from '@/lib/stated-fact'
 import { calculate } from '@/lib/calculation'
 import type { Message } from '@/types'
 import { buildContextWindow, replyReserve } from '@/lib/context'
@@ -91,7 +93,7 @@ export async function POST(req: NextRequest) {
     if (msg.images !== undefined && (!Array.isArray(msg.images) || msg.images.some(i => typeof i !== 'string'))) {
       return NextResponse.json({ error: 'Invalid image list' }, { status: 400 })
     }
-    if (typeof msg.role !== 'string' || typeof msg.content !== 'string') {
+    if (typeof msg.role !== 'string' || !['user','assistant','system'].includes(msg.role) || typeof msg.content !== 'string') {
       return NextResponse.json({ error: 'Invalid message fields' }, { status: 400 })
     }
     if (msg.content.length > 100000) {
@@ -101,11 +103,21 @@ export async function POST(req: NextRequest) {
     if (msg.role === 'user' && !msg.content.trim() && !hasImage) {
       return NextResponse.json({ error: 'Invalid message fields' }, { status: 400 })
     }
+    if (msg.images !== undefined && !isValidImageList(msg.images)) {
+      return NextResponse.json({ error: 'Invalid image list' }, { status: 400 })
+    }
   }
 
   // Keep the system prompt stable/first (prompt cache) and fit history to the
   // context window so the server never sends an oversized prompt upstream.
   const reqOptions = ((payload as Record<string, unknown>).options ?? {}) as Record<string, unknown>
+  const { num_ctx: ctx, num_predict: predict, temperature } = reqOptions
+  if (typeof reqOptions !== 'object' || Array.isArray(reqOptions) ||
+      (ctx !== undefined && (typeof ctx !== 'number' || !Number.isInteger(ctx) || ctx < 1)) ||
+      (predict !== undefined && (typeof predict !== 'number' || !Number.isInteger(predict) || predict < -1)) ||
+      (temperature !== undefined && (typeof temperature !== 'number' || !Number.isFinite(temperature) || temperature < 0 || temperature > 2))) {
+    return NextResponse.json({ error: 'Invalid model options' }, { status: 400 })
+  }
   const numCtx = typeof reqOptions.num_ctx === 'number' && reqOptions.num_ctx > 0 ? Math.min(reqOptions.num_ctx, 8192) : 4096
   const numPredict = typeof reqOptions.num_predict === 'number' ? reqOptions.num_predict : -1
   const reserve = replyReserve(numCtx, numPredict)
@@ -120,7 +132,7 @@ export async function POST(req: NextRequest) {
   const windowed = buildContextWindow(typedMessages, { ctx: numCtx, reserve, system })
 
   const last = typedMessages[typedMessages.length - 1]
-  const answer = last.role === 'user' && !last.images?.length ? calculate(last.content) : undefined
+  const answer = last.role === 'user' && !last.images?.length ? calculate(last.content, true) ?? statedFact(last.content) : undefined
   if (answer) {
     const body = [{ message: { content: answer }, done: false }, { message: { content: '' }, done: true }]
     return new NextResponse(body.map(row => JSON.stringify(row) + '\n').join(''), {
@@ -184,84 +196,76 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  // Stream the response back and collect the full reply for the response cache.
+  if (!upstream.body) {
+    cleanup()
+    return NextResponse.json({ error: 'The model returned an empty response.' }, { status: 502 })
+  }
+  const reader = upstream.body.getReader()
   const encoder = new TextEncoder()
-  let reader: ReadableStreamDefaultReader<Uint8Array> | null = null
   const readable = new ReadableStream({
     async start(controller) {
-      reader = upstream.body!.getReader()
       const decoder = new TextDecoder()
-      let buffer = ''
-      let fullContent = ''
-      let sawDone = false
-      let errored = false
+      let buffer = '', fullContent = ''
+      let finished = false
       let perf: CachedPerf | undefined
-
-      try {
-        while (true) {
-          const { value, done } = await reader.read()
-          if (done) break
-          buffer += decoder.decode(value, { stream: true })
-          let pos: number
-          while ((pos = buffer.indexOf('\n')) >= 0) {
-            const line = buffer.slice(0, pos).trim()
-            buffer = buffer.slice(pos + 1)
-            if (!line) continue
-            try {
-              if (!line.startsWith('data:')) continue
-              const data = line.slice(5).trim()
-              if (data === '[DONE]') continue
-              const chunk = JSON.parse(data)
-              const timing = chunk.timings
-              const item = {
-                message: { content: chunk.choices?.[0]?.delta?.content || '' },
-                done: !!chunk.usage,
-                error: chunk.error?.message,
-                eval_count: chunk.usage?.completion_tokens,
-                prompt_eval_count: chunk.usage?.prompt_tokens,
-                eval_duration: (timing?.predicted_ms || 0) * 1e6,
-                total_duration: ((timing?.prompt_ms || 0) + (timing?.predicted_ms || 0)) * 1e6,
-              } as Record<string, any>
-              const msg = item.message ?? {}
-              if (msg.content) fullContent += msg.content
-              const result: Record<string, unknown> = {
-                message: { content: msg.content ?? '' },
-                done: item.done ?? false,
-              }
-              if (item.done) {
-                sawDone = true
-                for (const k of ['total_duration','load_duration','prompt_eval_count','eval_count','eval_duration','prompt_eval_duration']) {
-                  if (k in item) result[k] = item[k]
-                }
-                if (item.eval_count && item.eval_duration) {
-                  perf = {
-                    tps: item.eval_count / (item.eval_duration / 1e9),
-                    evalCount: item.eval_count,
-                    promptTokens: item.prompt_eval_count || 0,
-                    totalMs: Math.round((item.total_duration || 0) / 1e6),
-                  }
-                }
-              }
-              if (item.error) {
-                errored = true
-                result.error = item.error
-              }
-              controller.enqueue(encoder.encode(JSON.stringify(result) + '\n'))
-            } catch { /* skip malformed line */ }
+      const emit = (row: unknown) => controller.enqueue(encoder.encode(JSON.stringify(row) + '\n'))
+      const consume = (line: string) => {
+        if (!line.startsWith('data:') || finished) return
+        const data = line.slice(5).trim()
+        const terminal = data === '[DONE]'
+        const chunk = terminal ? {} : JSON.parse(data)
+        if (!chunk || typeof chunk !== 'object' || chunk.error != null) throw Error('Invalid stream')
+        const content = chunk.choices?.[0]?.delta?.content ?? ''
+        if (typeof content !== 'string') throw Error('Invalid text')
+        fullContent += content
+        const done = terminal || !!chunk.usage
+        if (!done && !content) return
+        if (done && !fullContent.trim()) throw Error('Empty reply')
+        const usage = chunk.usage
+        const timing = chunk.timings
+        const duration = timing?.predicted_ms || 0
+        const total = (timing?.prompt_ms || 0) + duration
+        if (usage?.completion_tokens && duration > 0) {
+          perf = {
+            tps: usage.completion_tokens * 1000 / duration,
+            evalCount: usage.completion_tokens,
+            promptTokens: usage.prompt_tokens || 0,
+            totalMs: Math.round(total),
           }
         }
-      } catch { /* stream ended or client aborted */ }
-      finally {
-        cleanup()
-        if (useCache && sawDone && !errored && fullContent) {
-          setCachedResponse(key, { content: fullContent, perf })
+        emit({
+          message: { content }, done,
+          ...(usage && {
+            eval_count: usage.completion_tokens, prompt_eval_count: usage.prompt_tokens,
+            eval_duration: duration * 1e6, total_duration: total * 1e6,
+          }),
+        })
+        finished = done
+      }
+      try {
+        while (!finished) {
+          const { value, done } = await reader.read()
+          buffer += decoder.decode(value, { stream: !done })
+          const lines = buffer.split('\n')
+          buffer = done ? '' : lines.pop()!
+          for (const line of lines) consume(line.trim())
+          if (done) break
         }
-        if (!abortCtrl.signal.aborted || controller.desiredSize !== null) controller.close()
+        if (!finished) throw Error('Incomplete reply')
+        if (useCache && !abortCtrl.signal.aborted) setCachedResponse(key, { content: fullContent, perf })
+      } catch {
+        if (controller.desiredSize !== null) {
+          emit({ error: 'The local model returned an incomplete or invalid reply. Try again.', done: false })
+        }
+      } finally {
+        cleanup()
+        reader.cancel().catch(() => {})
+        if (controller.desiredSize !== null) controller.close()
       }
     },
     cancel() {
       abortCtrl.abort()
-      reader?.cancel().catch(() => {})
+      reader.cancel().catch(() => {})
     },
   })
 
