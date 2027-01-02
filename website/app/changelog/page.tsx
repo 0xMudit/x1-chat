@@ -95,7 +95,9 @@ export default async function ChangelogPage() {
   const [releases, beta] = await Promise.all([getReleases(), getLatestRelease()]);
   if (!releases.some(item => item.tag_name === "v" + beta.version)) {
     releases.unshift({ tag_name: "v" + beta.version, name: "Windows public beta", published_at: "",
-      body: beta.version === "2.0.2-beta.36"
+      body: beta.version === "2.0.2-beta.37"
+        ? "Refined adds a split workspace, four themes, searchable settings, a resizable sidebar, bookmarks and a conversation outline. Upgrading from Beta 36 reuses intact models."
+        : beta.version === "2.0.2-beta.36"
         ? "Studio retries interrupted reports when you reopen X1. Chat flags incomplete replies, saves quick edits in order and answers simple questions about labeled values in your message. Try 0.1 plus 0.2 or simplify 12/8. Beta 35 can reuse its installed models."
         : beta.version === "2.0.2-beta.35"
         ? "Knowledge quotes matching source text. Chat and reports calculate simple integer arithmetic directly. X1 skips a Radeon Vega 8 driver that can crash at startup. Updating from Beta 34 reuses existing models."
