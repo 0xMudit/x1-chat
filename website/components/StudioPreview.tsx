@@ -6,7 +6,7 @@ import s from "./StudioPreview.module.css";
 const examples=[
  {name:"Preview",icon:BarChart3,title:"See the pattern.",body:"Turn a few rows of data into a live chart. In Studio, you can also draft Markdown documents and preview static HTML or React JSX."},
  {name:"Knowledge",icon:BookOpenText,title:"Find the source.",body:"Ask a question about your documents and see the original words with a page or paragraph reference. For web sources, use Research to build a report and print it to PDF."},
- {name:"Schedule",icon:CalendarClock,title:"Plan the next step.",body:"Schedule a reminder or a draft report. Simple calculations run directly on your PC. Keep X1 open to run on time."}
+ {name:"Schedule",icon:CalendarClock,title:"Plan the next step.",body:"Keep X1 open to run reports on time. Reopen it to retry an interrupted draft, or run a report early without changing its next scheduled time."}
 ];
 export default function StudioPreview(){
  const [index,pick]=useState(0);
@@ -14,7 +14,7 @@ export default function StudioPreview(){
  const example=examples[index];
  return <section id="studio" className={s.section} aria-label="X1 Studio examples">
   <div>
-   <div className="kicker">Windows Beta 35 · Studio</div>
+   <div className="kicker">Windows Beta 36 · Studio</div>
    <h2>{example.title}</h2>
    <p>{example.body}</p>
    <div className={s.options}>{examples.map(({name,icon:Icon},i)=><button key={name} aria-pressed={index===i} onClick={()=>pick(i)}><Icon size={16}/>{name}</button>)}</div>

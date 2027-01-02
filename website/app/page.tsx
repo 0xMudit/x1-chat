@@ -48,7 +48,7 @@ const features = [
   { icon: LockKeyhole, title: "Keep your own history", text: "Search drafts and conversations, archive old chats and restore them from the sidebar. Save a favorite prompt or export a chat as text, HTML, Markdown or JSON." },
 ];
 const questions = [
-  ["What’s new in Windows Beta 35?", "Ask Studio a factual question to see the matching passage from your own files. Chat and scheduled reports calculate simple arithmetic locally. On affected Radeon Vega 8 systems, X1 skips an incompatible driver at startup."],
+  ["What’s new in Windows Beta 36?", "Studio retries interrupted reports when you reopen X1. Chat flags unfinished replies and keeps them out of the cache. Chat and reports calculate simple arithmetic locally, including decimals and fractions. On affected Radeon Vega 8 systems, X1 skips an incompatible driver at startup."],
   ["How does Yuri Live work?", "In Settings → Yuri, choose a wake phrase and enable follow-ups and interruptions. Say Wait during a spoken reply. Use headphones to reduce feedback. Follow-ups run locally."],
   ["Can I take a chat to Android?", "Studio → Sync exports a saved text conversation with optional memory notes and display preferences. Transfer the encrypted file and open it at /sync on Android. Bring an edited copy back to Studio. This is manual file transfer in the browser. Keep your passphrase safe."],
   ["How do I use slash commands?", "Type / at the beginning of a message to find Napolean, enabled plugins, built-in skills and your own skills. Use the arrow keys and Enter, Tab or a click to choose. Try /napolean Get Notepad and Calculator ready. If the local model suggests a plan, you can review it before anything runs."],
@@ -80,7 +80,7 @@ export default async function Home() {
   return (
     <main id="main-content" tabIndex={-1} className="launch">
       <section className="intro">
-        <a className="release-note" href="#studio"><i />Windows Beta 35 is here<ArrowUpRight size={14} /></a>
+        <a className="release-note" href="#studio"><i />Windows Beta 36 is here<ArrowUpRight size={14} /></a>
         <h1>Your AI. <em>On device.</em></h1>
         <p>Chat offline on your PC or Android phone after one model download. On Windows, talk to Yuri, try 100 skills or bring your own API key and choose a model.</p>
         <PlatformHint/>
@@ -95,7 +95,7 @@ export default async function Home() {
       <section className="voice-tour" id="windows" aria-labelledby="windows-title">
         <div>
           <Sunrise />
-          <div className="kicker">Windows · Beta 35</div>
+          <div className="kicker">Windows · Beta 36</div>
           <h2 id="windows-title">Start with <em>/</em></h2>
           <p>Type <strong>/</strong> to browse commands, plugins and skills. Choose <strong>/napolean</strong> for Windows tasks. Review the plan and, if a window needs your attention, resume supported steps without repeating completed ones. <strong>Ctrl+Alt+Y</strong> stops a window task.</p>
           <a className="quiet-link" href={release.downloadUrl}><ArrowDownToLine size={17}/> Download for Windows · {release.sizeLabel}</a>
